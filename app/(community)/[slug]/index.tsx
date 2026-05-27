@@ -337,7 +337,12 @@ export default function CommunityDetailScreen() {
                             </View>
                         ) : (
                             events.map((event: CommunityEvent) => (
-                                <View key={event.id} style={styles.eventCard}>
+                                <TouchableOpacity
+                                    key={event.id}
+                                    style={styles.eventCard}
+                                    onPress={() => router.push(`/(event)/${event.slug}`)}
+                                    activeOpacity={0.7}
+                                >
                                     <View style={styles.eventDateBox}>
                                         <Text style={styles.eventDateText}>
                                             {formatEventDate(event.starts_at)}
@@ -364,7 +369,7 @@ export default function CommunityDetailScreen() {
                                             </Text>
                                         ) : null}
                                     </View>
-                                </View>
+                                </TouchableOpacity>
                             ))
                         )}
                     </View>

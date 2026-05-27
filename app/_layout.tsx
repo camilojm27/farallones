@@ -83,7 +83,7 @@ export default function Layout() {
           <Stack initialRouteName="login">
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="(community)" options={{ headerShown: false }} />
-            <Stack.Screen name="communities" options={{ headerShown: false }} />
+            <Stack.Screen name="(event)" options={{ headerShown: false }} />
             <Stack.Screen name="login" options={{ headerShown: false }} />
             <Stack.Screen name="register" options={{ headerShown: false }} />
             <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
