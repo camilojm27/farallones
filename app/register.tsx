@@ -5,13 +5,13 @@ import {
   StyleSheet,
   Platform,
   TouchableOpacity,
-  ActivityIndicator,
   KeyboardAvoidingView,
   ScrollView,
 } from "react-native";
 import React, { useState, useContext } from "react";
 import { router } from "expo-router";
 import FormTextField from "../components/FormTextField";
+import { Button } from "../components/ui";
 import { register, loadUser } from "../services/AuthService";
 import { AuthContext } from "../context/AuthContext";
 import { useForm, Controller } from "react-hook-form";
@@ -19,6 +19,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../constants/Colors";
+import { spacing } from "../constants/spacing";
+import { typography } from "../constants/typography";
 
 const RegisterSchema = z
   .object({
@@ -175,17 +177,13 @@ export default function Register() {
             )}
           />
 
-          <TouchableOpacity
-            style={[styles.button, isLoading && styles.buttonDisabled]}
+          <Button
+            title="Crear Cuenta"
             onPress={handleSubmit(handleRegister)}
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <ActivityIndicator color={COLORS.text} />
-            ) : (
-              <Text style={styles.buttonText}>Crear Cuenta</Text>
-            )}
-          </TouchableOpacity>
+            variant="primary"
+            loading={isLoading}
+            style={{ marginTop: spacing.xl }}
+          />
 
           <View style={styles.loginLinkContainer}>
             <Text style={styles.loginText}>¿Ya tienes una cuenta?</Text>
@@ -210,21 +208,21 @@ const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: 32,
-    paddingVertical: 40,
+    paddingHorizontal: spacing["2xl"],
+    paddingVertical: spacing["3xl"],
   },
   header: {
     alignItems: "center",
-    marginBottom: 40,
+    marginBottom: spacing["3xl"],
   },
   iconContainer: {
     width: 80,
     height: 80,
     backgroundColor: COLORS.primary,
     borderRadius: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 20,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: spacing.xl,
     shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.4,
@@ -232,58 +230,34 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   title: {
-    fontSize: 28,
-    fontWeight: "bold",
+    fontSize: typography.sizes["3xl"],
+    fontWeight: typography.weights.bold,
     color: COLORS.text,
-    marginTop: 8,
+    marginTop: spacing.sm,
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: typography.sizes.base,
     color: COLORS.gray,
-    marginTop: 8,
+    marginTop: spacing.sm,
   },
   errorContainer: {
-    backgroundColor: 'rgba(255, 107, 107, 0.1)',
+    backgroundColor: "rgba(255, 107, 107, 0.1)",
     padding: 14,
     borderRadius: 12,
-    marginBottom: 20,
+    marginBottom: spacing.xl,
     borderWidth: 1,
-    borderColor: 'rgba(255, 107, 107, 0.3)',
+    borderColor: "rgba(255, 107, 107, 0.3)",
   },
   generalError: {
     color: COLORS.accent,
-    fontSize: 14,
-    fontWeight: "600",
+    fontSize: typography.sizes.sm,
+    fontWeight: typography.weights.semibold,
     textAlign: "center",
-  },
-  button: {
-    backgroundColor: COLORS.secondary,
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    marginTop: 24,
-    shadowColor: COLORS.secondary,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 6,
-  },
-  buttonDisabled: {
-    backgroundColor: COLORS.lightGray,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  buttonText: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "bold",
   },
   loginLinkContainer: {
     flexDirection: "row",
     justifyContent: "center",
-    marginTop: 32,
+    marginTop: spacing["2xl"],
   },
   loginText: {
     color: COLORS.gray,
@@ -292,7 +266,7 @@ const styles = StyleSheet.create({
   loginLink: {
     color: COLORS.primary,
     fontSize: 15,
-    fontWeight: "bold",
-    marginLeft: 6,
+    fontWeight: typography.weights.bold,
+    marginLeft: spacing.xs,
   },
 });

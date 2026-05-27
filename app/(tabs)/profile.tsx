@@ -15,6 +15,9 @@ import { logout, loadUser, updateUser } from "../../services/AuthService";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../../constants/Colors";
+import { spacing } from "../../constants/spacing";
+import { typography } from "../../constants/typography";
+import { Button, Avatar } from "../../components/ui";
 
 const Settings = () => {
   const { user, setUser } = useContext(AuthContext);
@@ -149,22 +152,19 @@ const Settings = () => {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       <View style={styles.header}>
-        <View style={styles.avatarContainer}>
-          <Text style={styles.avatarText}>
-            {user.first_name?.charAt(0).toUpperCase()}
-            {user.last_name?.charAt(0).toUpperCase()}
-          </Text>
-        </View>
+        <Avatar name={`${user.first_name} ${user.last_name}`} size={100} style={styles.avatarContainer} />
         <Text style={styles.userName}>
           {user.first_name} {user.last_name}
         </Text>
         {user.username && (
           <Text style={styles.userUsername}>@{user.username}</Text>
         )}
-        <TouchableOpacity style={styles.editButton} onPress={openEditModal}>
-          <Ionicons name="pencil" size={16} color={COLORS.text} />
-          <Text style={styles.editButtonText}>Editar Perfil</Text>
-        </TouchableOpacity>
+        <Button
+          title="Editar Perfil"
+          onPress={openEditModal}
+          variant="secondary"
+          style={styles.editButton}
+        />
       </View>
 
       <View style={styles.section}>
@@ -221,10 +221,11 @@ const Settings = () => {
       </View>
 
       <View style={styles.section}>
-        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-          <Ionicons name="log-out-outline" size={20} color={COLORS.white} />
-          <Text style={styles.logoutButtonText}>Cerrar Sesión</Text>
-        </TouchableOpacity>
+        <Button
+          title="Cerrar Sesión"
+          onPress={handleLogout}
+          variant="primary"
+        />
       </View>
 
       {/* Edit Profile Modal */}
@@ -335,24 +336,20 @@ const Settings = () => {
                 secureTextEntry
               />
 
-              <TouchableOpacity
-                style={[styles.saveButton, isLoading && styles.saveButtonDisabled]}
+              <Button
+                title="Guardar Cambios"
                 onPress={handleUpdateProfile}
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <ActivityIndicator color={COLORS.text} />
-                ) : (
-                  <Text style={styles.saveButtonText}>Guardar Cambios</Text>
-                )}
-              </TouchableOpacity>
+                variant="secondary"
+                loading={isLoading}
+                style={{ marginTop: spacing["2xl"] }}
+              />
 
-              <TouchableOpacity
-                style={styles.cancelButton}
+              <Button
+                title="Cancelar"
                 onPress={() => setIsEditModalVisible(false)}
-              >
-                <Text style={styles.cancelButtonText}>Cancelar</Text>
-              </TouchableOpacity>
+                variant="ghost"
+                style={{ marginTop: spacing.md }}
+              />
               <View style={styles.bottomPadding} />
             </ScrollView>
           </View>
@@ -368,88 +365,52 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   scrollContent: {
-    paddingBottom: 100, // Safe area for floating bottom bar
+    paddingBottom: 100,
   },
   header: {
     backgroundColor: COLORS.primary,
-    paddingTop: 60,
-    paddingBottom: 30,
+    paddingTop: spacing["3xl"] + 12,
+    paddingBottom: spacing["2xl"] - 2,
     alignItems: "center",
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
+    borderBottomLeftRadius: spacing["2xl"] - 2,
+    borderBottomRightRadius: spacing["2xl"] - 2,
   },
   avatarContainer: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: COLORS.secondary,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 16,
+    marginBottom: spacing.lg,
     borderWidth: 4,
     borderColor: COLORS.background,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  avatarText: {
-    fontSize: 36,
-    fontWeight: "bold",
-    color: COLORS.text,
   },
   userName: {
-    fontSize: 28,
-    fontWeight: "bold",
+    fontSize: typography.sizes["3xl"],
+    fontWeight: typography.weights.bold,
     color: COLORS.white,
-    marginBottom: 4,
+    marginBottom: spacing.xs,
   },
   userUsername: {
-    fontSize: 16,
+    fontSize: typography.sizes.base,
     color: "rgba(255, 255, 255, 0.8)",
-    fontWeight: "500",
-    marginBottom: 12,
+    fontWeight: typography.weights.medium,
+    marginBottom: spacing.sm,
   },
   editButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: COLORS.secondary,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 24,
-    marginTop: 8,
-    shadowColor: COLORS.secondary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  editButtonText: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: "bold",
-    marginLeft: 6,
+    marginTop: spacing.sm,
   },
   section: {
-    paddingHorizontal: 20,
-    marginTop: 24,
+    paddingHorizontal: spacing.xl,
+    marginTop: spacing.xl,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
+    fontSize: typography.sizes.lg,
+    fontWeight: typography.weights.bold,
     color: COLORS.text,
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
   infoCard: {
     backgroundColor: COLORS.white,
     borderRadius: 20,
-    padding: 20,
+    padding: spacing.xl,
     shadowColor: COLORS.text,
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.06,
     shadowRadius: 10,
     elevation: 3,
@@ -457,64 +418,41 @@ const styles = StyleSheet.create({
     borderColor: COLORS.lightGray,
   },
   infoRow: {
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
   infoLabel: {
-    fontSize: 12,
+    fontSize: typography.sizes.xs,
     color: COLORS.gray,
-    fontWeight: "600",
-    marginBottom: 6,
+    fontWeight: typography.weights.semibold,
+    marginBottom: spacing.xs,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   infoValue: {
-    fontSize: 16,
+    fontSize: typography.sizes.base,
     color: COLORS.text,
-    fontWeight: "500",
+    fontWeight: typography.weights.medium,
   },
   verifiedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(90, 140, 111, 0.1)',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(90, 140, 111, 0.1)",
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
     borderRadius: 12,
     alignSelf: "flex-start",
-    marginBottom: 20,
-    gap: 6,
+    marginBottom: spacing.xl,
+    gap: spacing.xs,
   },
   verifiedText: {
     color: COLORS.success,
     fontSize: 13,
-    fontWeight: "600",
-  },
-  logoutButton: {
-    backgroundColor: COLORS.accent,
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    gap: 8,
-    shadowColor: COLORS.accent,
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  logoutButtonText: {
-    color: COLORS.white,
-    fontSize: 16,
-    fontWeight: "bold",
+    fontWeight: typography.weights.semibold,
   },
   centered: {
     justifyContent: "center",
     alignItems: "center",
   },
-  // Modal styles
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(61, 61, 92, 0.6)",
@@ -522,45 +460,45 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: COLORS.background,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    borderTopLeftRadius: spacing["2xl"],
+    borderTopRightRadius: spacing["2xl"],
     maxHeight: "90%",
-    paddingTop: 24,
+    paddingTop: spacing.xl,
   },
   modalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 24,
-    paddingBottom: 20,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xl,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.lightGray,
   },
   modalTitle: {
-    fontSize: 24,
-    fontWeight: "bold",
+    fontSize: typography.sizes["2xl"],
+    fontWeight: typography.weights.bold,
     color: COLORS.text,
   },
   modalBody: {
-    paddingHorizontal: 24,
-    paddingTop: 20,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
   },
   sectionLabel: {
-    fontSize: 18,
-    fontWeight: "700",
+    fontSize: typography.sizes.lg,
+    fontWeight: typography.weights.bold,
     color: COLORS.primary,
-    marginBottom: 16,
-    marginTop: 8,
+    marginBottom: spacing.lg,
+    marginTop: spacing.sm,
   },
   passwordSectionLabel: {
-    marginTop: 32,
+    marginTop: spacing["2xl"],
   },
   inputLabel: {
-    fontSize: 14,
-    fontWeight: "600",
+    fontSize: typography.sizes.sm,
+    fontWeight: typography.weights.semibold,
     color: COLORS.text,
-    marginBottom: 8,
-    marginTop: 16,
+    marginBottom: spacing.sm,
+    marginTop: spacing.lg,
   },
   input: {
     backgroundColor: COLORS.white,
@@ -568,61 +506,27 @@ const styles = StyleSheet.create({
     borderColor: COLORS.lightGray,
     borderRadius: 12,
     paddingVertical: 14,
-    paddingHorizontal: 16,
-    fontSize: 16,
+    paddingHorizontal: spacing.lg,
+    fontSize: typography.sizes.base,
     color: COLORS.text,
   },
   errorContainer: {
-    backgroundColor: 'rgba(255, 107, 107, 0.1)',
-    padding: 12,
+    backgroundColor: "rgba(255, 107, 107, 0.1)",
+    padding: spacing.md,
     borderRadius: 12,
-    marginBottom: 16,
+    marginBottom: spacing.lg,
     borderWidth: 1,
-    borderColor: 'rgba(255, 107, 107, 0.3)',
+    borderColor: "rgba(255, 107, 107, 0.3)",
   },
   errorText: {
     color: COLORS.accent,
-    fontSize: 14,
-    fontWeight: "500",
+    fontSize: typography.sizes.sm,
+    fontWeight: typography.weights.medium,
     textAlign: "center",
   },
-  saveButton: {
-    backgroundColor: COLORS.secondary,
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: "center",
-    marginTop: 32,
-    shadowColor: COLORS.secondary,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 6,
-  },
-  saveButtonDisabled: {
-    backgroundColor: COLORS.lightGray,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  saveButtonText: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-  cancelButton: {
-    backgroundColor: "transparent",
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: "center",
-    marginTop: 12,
-  },
-  cancelButtonText: {
-    color: COLORS.gray,
-    fontSize: 16,
-    fontWeight: "bold",
-  },
   bottomPadding: {
-    height: 40,
-  }
+    height: spacing["3xl"],
+  },
 });
 
 export default Settings;

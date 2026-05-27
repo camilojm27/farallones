@@ -2,6 +2,9 @@ import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity } from "rea
 import React, { useContext } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import { COLORS } from "../../constants/Colors";
+import { spacing } from "../../constants/spacing";
+import { typography } from "../../constants/typography";
+import { Button, Badge } from "../../components/ui";
 import { Ionicons } from "@expo/vector-icons";
 
 const Home = () => {
@@ -33,9 +36,7 @@ const Home = () => {
           <TouchableOpacity key={event.id} style={styles.card}>
             <Image source={{ uri: event.image }} style={styles.cardImage} />
             <View style={styles.cardOverlay}>
-              <View style={styles.tagContainer}>
-                <Text style={styles.tagText}>{event.community}</Text>
-              </View>
+              <Badge label={event.community} variant="purple" />
             </View>
             <View style={styles.cardContent}>
               <Text style={styles.cardTitle}>{event.title}</Text>
@@ -43,10 +44,9 @@ const Home = () => {
                 <Ionicons name="calendar-outline" size={16} color={COLORS.gray} />
                 <Text style={styles.cardDate}>{event.date}</Text>
               </View>
-              <TouchableOpacity style={styles.actionBtn}>
-                <Text style={styles.actionBtnText}>Ver detalles</Text>
-                <Ionicons name="arrow-forward" size={16} color={COLORS.white} />
-              </TouchableOpacity>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm }}>
+                <Button title="Ver detalles" onPress={() => {}} variant="primary" style={{ flex: 1 }} />
+              </View>
             </View>
           </TouchableOpacity>
         ))}
@@ -62,35 +62,35 @@ const styles = StyleSheet.create({
   },
   header: {
     backgroundColor: COLORS.primary,
-    paddingTop: 60,
-    paddingBottom: 30,
-    paddingHorizontal: 24,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    paddingTop: spacing["3xl"] + 12,
+    paddingBottom: spacing["2xl"] - 2,
+    paddingHorizontal: spacing.xl,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    borderBottomLeftRadius: spacing.xl,
+    borderBottomRightRadius: spacing.xl,
   },
   greeting: {
     color: COLORS.white,
-    fontSize: 24,
-    fontWeight: 'bold',
+    fontSize: typography.sizes["2xl"],
+    fontWeight: typography.weights.bold,
   },
   subtitle: {
-    color: 'rgba(255, 255, 255, 0.8)',
-    fontSize: 14,
-    marginTop: 4,
+    color: "rgba(255, 255, 255, 0.8)",
+    fontSize: typography.sizes.sm,
+    marginTop: spacing.xs,
   },
   notificationBtn: {
     width: 44,
     height: 44,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
     borderRadius: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   badge: {
-    position: 'absolute',
+    position: "absolute",
     top: 10,
     right: 12,
     width: 8,
@@ -99,78 +99,53 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.secondary,
   },
   scrollContent: {
-    padding: 20,
-    paddingBottom: 100, // Make room for floating tab bar
+    padding: spacing.xl,
+    paddingBottom: 100,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontSize: typography.sizes.xl,
+    fontWeight: typography.weights.bold,
     color: COLORS.text,
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
   card: {
     backgroundColor: COLORS.white,
     borderRadius: 20,
-    marginBottom: 20,
+    marginBottom: spacing.xl,
     shadowColor: COLORS.text,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
     elevation: 4,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   cardImage: {
-    width: '100%',
+    width: "100%",
     height: 180,
   },
   cardOverlay: {
-    position: 'absolute',
-    top: 16,
-    left: 16,
-  },
-  tagContainer: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-  tagText: {
-    color: COLORS.white,
-    fontSize: 12,
-    fontWeight: '600',
+    position: "absolute",
+    top: spacing.lg,
+    left: spacing.lg,
   },
   cardContent: {
-    padding: 16,
+    padding: spacing.lg,
   },
   cardTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: typography.sizes.lg,
+    fontWeight: typography.weights.bold,
     color: COLORS.text,
-    marginBottom: 8,
+    marginBottom: spacing.sm,
   },
   cardRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: spacing.lg,
   },
   cardDate: {
     color: COLORS.gray,
-    fontSize: 14,
-    marginLeft: 6,
-  },
-  actionBtn: {
-    backgroundColor: COLORS.accent,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: 12,
-    gap: 8,
-  },
-  actionBtnText: {
-    color: COLORS.white,
-    fontWeight: 'bold',
-    fontSize: 16,
+    fontSize: typography.sizes.sm,
+    marginLeft: spacing.xs,
   },
 });
 
