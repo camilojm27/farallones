@@ -5,12 +5,12 @@ import {
   StyleSheet,
   Platform,
   TouchableOpacity,
-  ActivityIndicator,
   KeyboardAvoidingView,
 } from "react-native";
 import React, { useState, useContext } from "react";
 import { router } from "expo-router";
 import FormTextField from "../components/FormTextField";
+import { Button } from "../components/ui";
 import { loadUser, login } from "../services/AuthService";
 import { AuthContext } from "../context/AuthContext";
 import { useForm, Controller } from "react-hook-form";
@@ -18,6 +18,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../constants/Colors";
+import { spacing } from "../constants/spacing";
+import { typography } from "../constants/typography";
 
 const LoginSchema = z.object({
   email: z.email("Please enter a valid email address."),
@@ -123,17 +125,12 @@ export default function Login() {
           <Text style={styles.forgotPasswordText}>¿Olvidaste tu contraseña?</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.button, isLoading && styles.buttonDisabled]}
+        <Button
+          title="Iniciar Sesión"
           onPress={handleSubmit(handleLogin)}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <ActivityIndicator color={COLORS.text} />
-          ) : (
-            <Text style={styles.buttonText}>Iniciar Sesión</Text>
-          )}
-        </TouchableOpacity>
+          variant="primary"
+          loading={isLoading}
+        />
 
         <View style={styles.registerLinkContainer}>
           <Text style={styles.registerText}>¿No tienes una cuenta?</Text>
@@ -154,20 +151,20 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "center",
-    paddingHorizontal: 32,
+    paddingHorizontal: spacing["2xl"],
   },
   header: {
     alignItems: "center",
-    marginBottom: 48,
+    marginBottom: spacing["3xl"],
   },
   iconContainer: {
     width: 80,
     height: 80,
     backgroundColor: COLORS.primary,
     borderRadius: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 20,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: spacing.xl,
     shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.4,
@@ -175,66 +172,43 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   title: {
-    fontSize: 28,
-    fontWeight: "bold",
+    fontSize: typography.sizes["3xl"],
+    fontWeight: typography.weights.bold,
     color: COLORS.text,
-    marginTop: 8,
+    marginTop: spacing.sm,
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: typography.sizes.base,
     color: COLORS.gray,
-    marginTop: 8,
+    marginTop: spacing.sm,
   },
   errorContainer: {
-    backgroundColor: 'rgba(255, 107, 107, 0.1)',
+    backgroundColor: "rgba(255, 107, 107, 0.1)",
     padding: 14,
     borderRadius: 12,
-    marginBottom: 20,
+    marginBottom: spacing.xl,
     borderWidth: 1,
-    borderColor: 'rgba(255, 107, 107, 0.3)',
+    borderColor: "rgba(255, 107, 107, 0.3)",
   },
   generalError: {
     color: COLORS.accent,
-    fontSize: 14,
-    fontWeight: "600",
+    fontSize: typography.sizes.sm,
+    fontWeight: typography.weights.semibold,
     textAlign: "center",
   },
   forgotPassword: {
     alignSelf: "flex-end",
-    marginBottom: 32,
+    marginBottom: spacing["2xl"],
   },
   forgotPasswordText: {
     color: COLORS.primary,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  button: {
-    backgroundColor: COLORS.secondary,
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    shadowColor: COLORS.secondary,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 6,
-  },
-  buttonDisabled: {
-    backgroundColor: COLORS.lightGray,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  buttonText: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "bold",
+    fontSize: typography.sizes.sm,
+    fontWeight: typography.weights.semibold,
   },
   registerLinkContainer: {
     flexDirection: "row",
     justifyContent: "center",
-    marginTop: 32,
+    marginTop: spacing["2xl"],
   },
   registerText: {
     color: COLORS.gray,
@@ -243,7 +217,7 @@ const styles = StyleSheet.create({
   registerLink: {
     color: COLORS.primary,
     fontSize: 15,
-    fontWeight: "bold",
-    marginLeft: 6,
+    fontWeight: typography.weights.bold,
+    marginLeft: spacing.xs,
   },
 });

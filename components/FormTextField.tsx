@@ -9,6 +9,8 @@ import {
 import React, { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../constants/Colors";
+import { spacing } from "../constants/spacing";
+import { typography } from "../constants/typography";
 
 interface Props extends TextInputProps {
   label: string;
@@ -68,13 +70,13 @@ export default function FormTextField({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
   label: {
     color: COLORS.text,
-    fontWeight: "600",
-    marginBottom: 6,
-    fontSize: 14,
+    fontWeight: typography.weights.semibold,
+    marginBottom: spacing.xs,
+    fontSize: typography.sizes.sm,
   },
   inputContainer: {
     flexDirection: "row",
@@ -96,7 +98,7 @@ const styles = StyleSheet.create({
     height: 48,
     paddingHorizontal: 14,
     color: COLORS.text,
-    fontSize: 16,
+    fontSize: typography.sizes.base,
   },
   icon: {
     padding: 10,
@@ -104,8 +106,8 @@ const styles = StyleSheet.create({
   },
   error: {
     color: COLORS.accent,
-    marginTop: 6,
-    fontSize: 12,
-    fontWeight: "500",
+    marginTop: spacing.xs,
+    fontSize: typography.sizes.xs,
+    fontWeight: typography.weights.medium,
   },
 });

@@ -84,6 +84,10 @@ export default function Layout() {
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="register" options={{ headerShown: false }} />
           <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="playground"
+            options={{ headerShown: true, title: "Design System" }}
+          />
         </Stack>
       </AuthContext.Provider>
     </QueryClientProvider>

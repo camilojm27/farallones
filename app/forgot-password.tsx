@@ -5,18 +5,20 @@ import {
   StyleSheet,
   Platform,
   TouchableOpacity,
-  ActivityIndicator,
   KeyboardAvoidingView,
 } from "react-native";
 import React, { useState } from "react";
 import { router } from "expo-router";
 import FormTextField from "../components/FormTextField";
+import { Button } from "../components/ui";
 import { sendPasswordResetLink } from "../services/AuthService";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../constants/Colors";
+import { spacing } from "../constants/spacing";
+import { typography } from "../constants/typography";
 
 const ForgotPasswordSchema = z.object({
   email: z.string().email("Please enter a valid email address."),
@@ -99,17 +101,13 @@ export default function ForgotPassword() {
           )}
         />
 
-        <TouchableOpacity
-          style={[styles.button, isLoading && styles.buttonDisabled]}
+        <Button
+          title="Enviar enlace"
           onPress={handleSubmit(handleForgotPassword)}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <ActivityIndicator color={COLORS.text} />
-          ) : (
-            <Text style={styles.buttonText}>Enviar enlace</Text>
-          )}
-        </TouchableOpacity>
+          variant="primary"
+          loading={isLoading}
+          style={{ marginTop: spacing.lg }}
+        />
 
         <TouchableOpacity
           style={styles.backLink}
@@ -131,20 +129,20 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "center",
-    paddingHorizontal: 32,
+    paddingHorizontal: spacing["2xl"],
   },
   header: {
     alignItems: "center",
-    marginBottom: 48,
+    marginBottom: spacing["3xl"],
   },
   iconContainer: {
     width: 80,
     height: 80,
     backgroundColor: COLORS.primary,
     borderRadius: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 20,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: spacing.xl,
     shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.4,
@@ -152,29 +150,29 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   title: {
-    fontSize: 28,
-    fontWeight: "bold",
+    fontSize: typography.sizes["3xl"],
+    fontWeight: typography.weights.bold,
     color: COLORS.text,
-    marginTop: 8,
+    marginTop: spacing.sm,
     textAlign: "center",
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: typography.sizes.base,
     color: COLORS.gray,
-    marginTop: 8,
+    marginTop: spacing.sm,
     textAlign: "center",
-    lineHeight: 24,
+    lineHeight: typography.lineHeights.normal * typography.sizes.base,
   },
   successContainer: {
     flexDirection: "row",
     alignItems: "flex-start",
-    backgroundColor: 'rgba(90, 140, 111, 0.1)',
-    padding: 16,
+    backgroundColor: "rgba(90, 140, 111, 0.1)",
+    padding: spacing.lg,
     borderRadius: 12,
-    marginBottom: 24,
+    marginBottom: spacing.xl,
     gap: 10,
     borderWidth: 1,
-    borderColor: 'rgba(90, 140, 111, 0.3)',
+    borderColor: "rgba(90, 140, 111, 0.3)",
   },
   successIcon: {
     marginTop: 2,
@@ -182,44 +180,20 @@ const styles = StyleSheet.create({
   successText: {
     color: COLORS.success,
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: typography.weights.semibold,
     flex: 1,
     lineHeight: 22,
-  },
-  button: {
-    backgroundColor: COLORS.secondary,
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    marginTop: 16,
-    shadowColor: COLORS.secondary,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 6,
-  },
-  buttonDisabled: {
-    backgroundColor: COLORS.lightGray,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  buttonText: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "bold",
   },
   backLink: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 32,
-    gap: 8,
+    marginTop: spacing["2xl"],
+    gap: spacing.sm,
   },
   backText: {
     color: COLORS.primary,
     fontSize: 15,
-    fontWeight: "bold",
+    fontWeight: typography.weights.bold,
   },
 });
