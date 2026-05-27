@@ -54,7 +54,7 @@ export default function CommunitiesScreen() {
     const renderCommunityItem = ({ item }: { item: Community }) => (
         <TouchableOpacity
             style={styles.card}
-            onPress={() => router.push(`/communities/${item.id}`)}
+            onPress={() => router.push(`/(community)/${item.slug ?? item.id}`)}
         >
             <View style={styles.cardHeader}>
                 <Text style={styles.cardTitle}>{item.name}</Text>
@@ -96,7 +96,7 @@ export default function CommunitiesScreen() {
                 <Text style={styles.headerTitle}>Comunidades</Text>
                 <TouchableOpacity
                     style={styles.createButton}
-                    onPress={() => router.push('/(tabs)/communities/create')}
+                    onPress={() => router.push('/(community)/create')}
                 >
                     <FontAwesome name="plus" size={16} color={COLORS.primary} />
                     <Text style={styles.createButtonText}>Crear</Text>
