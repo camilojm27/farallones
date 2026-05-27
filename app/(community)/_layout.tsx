@@ -1,0 +1,13 @@
+import { Stack } from 'expo-router';
+import React from 'react';
+
+export default function CommunityLayout() {
+    return (
+        <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="create" />
+            <Stack.Screen name="[slug]/index" />
+            <Stack.Screen name="[slug]/edit" />
+            <Stack.Screen name="[slug]/members" />
+        </Stack>
+    );
+}
