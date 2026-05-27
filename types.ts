@@ -64,7 +64,7 @@ export interface CommunityEvent {
     cover_image_url: string | null;
     community?: { id: number; slug: string; name: string } | null;
     creator_id: number;
-    mode: 'in_person' | 'online' | 'hybrid';
+    mode: 'in_person' | 'virtual' | 'hybrid';
     location: {
         name: string | null;
         address: string | null;
@@ -99,3 +99,82 @@ export interface CommunityMember {
 
 // Legacy alias used by older screens
 export type Event = CommunityEvent;
+
+export type EventAttendeeStatus = 'going' | 'maybe' | 'not_going' | 'pending_approval' | 'waitlist';
+export type VerificationStatus = 'approved' | 'pending_verification' | 'rejected' | null;
+
+export interface EventAttendee {
+    id: number;
+    user: {
+        id: number;
+        first_name: string;
+        last_name: string;
+        username: string;
+    } | null;
+    status: EventAttendeeStatus;
+    verification_status: VerificationStatus;
+}
+
+export interface EventDetail extends CommunityEvent {
+    capacity: number | null;
+    attendee_count: number;
+    requires_transport: boolean;
+    registration?: {
+        id: number;
+        status: EventAttendeeStatus;
+        verification_status: VerificationStatus;
+        review_note?: string | null;
+    } | null;
+}
+
+export type FieldVerificationLevel = 'self_declared' | 'org_verified' | 'system_verified';
+
+export interface RegistrationRequirement {
+    type: 'global' | 'custom';
+    field_key: string | null;
+    custom_field_id: number | null;
+    label: string;
+    is_required: boolean;
+    verification_level: FieldVerificationLevel;
+    display_order: number;
+    constraints: Record<string, unknown>;
+    source?: string | null;
+    already_satisfied: boolean;
+    current_value?: unknown;
+}
+
+export interface RegistrationFormResponse {
+    event_id: number;
+    event_slug: string;
+    requirements: RegistrationRequirement[];
+    capacity_status: {
+        current: number;
+        max: number | null;
+        would_be_waitlist: boolean;
+    };
+}
+
+export interface RegisterForEventPayload {
+    extra_data: Record<string, unknown>;
+}
+
+export interface RegisterForEventResponse {
+    id: number;
+    event_id: number;
+    user_id: number;
+    status: EventAttendeeStatus;
+    verification_status: VerificationStatus;
+    is_community_member_at_register: boolean;
+    extra_data: Record<string, unknown>;
+    registered_at: string | null;
+}
+
+export interface UpdateAttendancePayload {
+    status: 'maybe' | 'not_going' | 'going';
+}
+
+export interface FeedResponse {
+    communities: Community[];
+    upcoming_events: EventDetail[];
+    discover: EventDetail[];
+}

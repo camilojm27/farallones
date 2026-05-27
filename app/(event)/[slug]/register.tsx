@@ -1,0 +1,337 @@
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  TextInput,
+} from "react-native";
+import { useLocalSearchParams, router } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { colors } from "../../../constants/Colors";
+import { typography } from "../../../constants/typography";
+import { spacing } from "../../../constants/spacing";
+import { Button } from "../../../components/ui";
+import { useEventRegistrationForm, useRegisterForEvent } from "../../../hooks/useEvent";
+import { useState } from "react";
+import type { RegisterForEventPayload, RegistrationRequirement } from "../../../types";
+
+// Stable per-field key for local form state. Globals use their field_key;
+// custom fields fall back to their id (they don't carry a field_key).
+function fieldId(field: RegistrationRequirement): string {
+  return field.field_key ?? `custom:${field.custom_field_id}`;
+}
+
+export default function RegisterScreen() {
+  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const formQuery = useEventRegistrationForm(slug);
+  const registerMutation = useRegisterForEvent(slug!);
+
+  const [formValues, setFormValues] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [generalError, setGeneralError] = useState("");
+
+  const form = formQuery.data;
+  const loading = formQuery.isLoading;
+  const error = formQuery.error;
+  const requirements = form?.requirements ?? [];
+  const pendingFields = requirements.filter((r) => !r.already_satisfied);
+  const satisfiedCount = requirements.filter((r) => r.already_satisfied).length;
+  const totalCount = requirements.length;
+
+  const validate = (): boolean => {
+    const newErrors: Record<string, string> = {};
+    for (const field of pendingFields) {
+      const value = formValues[fieldId(field)]?.trim();
+      if (field.is_required && !value) {
+        newErrors[fieldId(field)] = `${field.label} es requerido`;
+      }
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = async () => {
+    if (!validate()) return;
+    setGeneralError("");
+
+    const extraData: Record<string, string> = {};
+    for (const field of pendingFields) {
+      if (field.field_key) {
+        const value = formValues[fieldId(field)];
+        if (value !== undefined && value !== "") {
+          extraData[field.field_key] = value;
+        }
+      }
+    }
+    const payload: RegisterForEventPayload = { extra_data: extraData };
+
+    registerMutation.mutate(payload, {
+      onSuccess: (response) => {
+        if (response.verification_status === "pending_verification") {
+          router.replace({
+            pathname: `/(event)/${slug}` as any,
+            params: { registered: "1", pending: "1" },
+          });
+        } else {
+          router.replace(`/(event)/${slug}`);
+        }
+      },
+      onError: (err: any) => {
+        if (err.response?.status === 422) {
+          const missingFields: string[] = err.response.data?.missing_fields ?? [];
+          if (missingFields.length > 0) {
+            const newErrors: Record<string, string> = {};
+            missingFields.forEach((key) => {
+              newErrors[key] = "Este campo es requerido";
+            });
+            setErrors(newErrors);
+            setGeneralError("Faltan algunos datos. Por favor completa los campos indicados.");
+          } else {
+            const serverErrors = err.response.data?.errors;
+            setGeneralError(serverErrors ? Object.values(serverErrors).flat().join("\n") : "Error al registrarse.");
+          }
+        } else {
+          setGeneralError("Ocurrió un error. Intenta de nuevo.");
+        }
+      },
+    });
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.centered} edges={["top"]}>
+        <ActivityIndicator size="large" color={colors.mountainPurple} />
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !form) {
+    return (
+      <SafeAreaView style={styles.centered} edges={["top"]}>
+        <Ionicons name="alert-circle-outline" size={48} color={colors.gray} />
+        <Text style={styles.errorText}>No se pudo cargar el formulario</Text>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Text style={styles.backLink}>Volver</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  const allSatisfied = pendingFields.length === 0;
+
+  return (
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.headerBack}>
+          <Ionicons name="chevron-back" size={22} color={colors.rockGray} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Inscripción</Text>
+        <View style={styles.headerBack} />
+      </View>
+
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.flex}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {!allSatisfied && (
+            <View style={styles.summaryBox}>
+              <Ionicons name="checkmark-circle-outline" size={20} color={colors.trailGreen} />
+              <Text style={styles.summaryText}>
+                Ya tienes {satisfiedCount} de {totalCount} datos. Solo te faltan {pendingFields.length}.
+              </Text>
+            </View>
+          )}
+
+          {allSatisfied && (
+            <View style={styles.allSetBox}>
+              <Ionicons name="checkmark-circle" size={24} color={colors.trailGreen} />
+              <Text style={styles.allSetText}>
+                Tienes todos los datos necesarios. Confirma tu inscripción.
+              </Text>
+            </View>
+          )}
+
+          {generalError ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.generalErrorText}>{generalError}</Text>
+            </View>
+          ) : null}
+
+          {pendingFields.map((field) => {
+            const id = fieldId(field);
+            return (
+              <View key={id} style={styles.fieldContainer}>
+                <Text style={styles.fieldLabel}>{field.label}</Text>
+                <TextInput
+                  style={[styles.input, errors[id] ? styles.inputError : undefined]}
+                  value={formValues[id] ?? ""}
+                  onChangeText={(text) =>
+                    setFormValues((prev) => ({ ...prev, [id]: text }))
+                  }
+                  placeholder={field.label}
+                  placeholderTextColor={colors.gray}
+                  autoCapitalize="none"
+                />
+                {errors[id] && <Text style={styles.fieldError}>{errors[id]}</Text>}
+              </View>
+            );
+          })}
+
+          {registerMutation.isError && !generalError && (
+            <View style={styles.errorBox}>
+              <Text style={styles.generalErrorText}>
+                {registerMutation.error instanceof Error
+                  ? registerMutation.error.message
+                  : "Error al inscribirse"}
+              </Text>
+            </View>
+          )}
+
+          <Button
+            title="Confirmar inscripción"
+            onPress={handleSubmit}
+            variant="primary"
+            loading={registerMutation.isPending}
+            style={{ marginTop: spacing.lg }}
+          />
+          <View style={{ height: spacing["3xl"] }} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.mistWhite,
+  },
+  flex: {
+    flex: 1,
+  },
+  centered: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: colors.mistWhite,
+    gap: spacing.md,
+  },
+  errorText: {
+    fontSize: typography.sizes.sm,
+    color: colors.gray,
+  },
+  backLink: {
+    fontSize: typography.sizes.sm,
+    color: colors.mountainPurple,
+    fontWeight: typography.weights.semibold,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.lightGray,
+    backgroundColor: colors.white,
+  },
+  headerBack: {
+    width: 36,
+    height: 36,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  headerTitle: {
+    fontSize: typography.sizes.sm,
+    fontWeight: typography.weights.semibold,
+    color: colors.rockGray,
+  },
+  scrollContent: {
+    padding: spacing.xl,
+  },
+  summaryBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.md,
+    backgroundColor: "rgba(90, 140, 111, 0.08)",
+    padding: spacing.md,
+    borderRadius: 8,
+    marginBottom: spacing.xl,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.trailGreen,
+  },
+  summaryText: {
+    flex: 1,
+    fontSize: typography.sizes.sm,
+    color: colors.rockGray,
+    lineHeight: 20,
+  },
+  allSetBox: {
+    alignItems: "center",
+    gap: spacing.md,
+    backgroundColor: "rgba(90, 140, 111, 0.08)",
+    padding: spacing.xl,
+    borderRadius: 8,
+    marginBottom: spacing.xl,
+  },
+  allSetText: {
+    fontSize: typography.sizes.sm,
+    color: colors.rockGray,
+    fontWeight: typography.weights.medium,
+    textAlign: "center",
+  },
+  errorBox: {
+    backgroundColor: "rgba(255, 107, 107, 0.06)",
+    padding: spacing.md,
+    borderRadius: 6,
+    marginBottom: spacing.lg,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.adventureCoral,
+  },
+  generalErrorText: {
+    color: colors.adventureCoral,
+    fontSize: typography.sizes.xs,
+    fontWeight: typography.weights.medium,
+    lineHeight: 18,
+  },
+  fieldContainer: {
+    marginBottom: spacing.lg,
+  },
+  fieldLabel: {
+    fontSize: typography.sizes.xs,
+    fontWeight: typography.weights.medium,
+    color: colors.gray,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: 6,
+  },
+  input: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.lightGray,
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    fontSize: typography.sizes.sm,
+    color: colors.rockGray,
+  },
+  inputError: {
+    borderColor: colors.adventureCoral,
+  },
+  fieldError: {
+    color: colors.adventureCoral,
+    fontSize: typography.sizes.xs,
+    fontWeight: typography.weights.medium,
+    marginTop: 4,
+  },
+});

@@ -1,0 +1,68 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { EventService } from '../services/EventService';
+import { feedKeys } from './useFeed';
+import type { RegisterForEventPayload, UpdateAttendancePayload } from '../types';
+
+export const eventKeys = {
+    all: ['events'] as const,
+    discover: () => [...eventKeys.all, 'discover'] as const,
+    detail: (slug: string) => [...eventKeys.all, 'detail', slug] as const,
+    attendees: (slug: string) => [...eventKeys.all, slug, 'attendees'] as const,
+    registrationForm: (slug: string) => [...eventKeys.all, slug, 'registration-form'] as const,
+};
+
+export function useDiscoverEvents() {
+    return useQuery({
+        queryKey: eventKeys.discover(),
+        queryFn: () => EventService.discover(),
+    });
+}
+
+export function useEvent(slug: string | undefined) {
+    return useQuery({
+        queryKey: slug ? eventKeys.detail(slug) : ['events', 'detail', 'none'],
+        queryFn: () => EventService.getBySlug(slug as string),
+        enabled: !!slug,
+    });
+}
+
+export function useEventAttendees(slug: string | undefined) {
+    return useQuery({
+        queryKey: slug ? eventKeys.attendees(slug) : ['events', 'none', 'attendees'],
+        queryFn: () => EventService.listAttendees(slug as string),
+        enabled: !!slug,
+    });
+}
+
+export function useEventRegistrationForm(slug: string | undefined, enabled = true) {
+    return useQuery({
+        queryKey: slug ? eventKeys.registrationForm(slug) : ['events', 'none', 'registration-form'],
+        queryFn: () => EventService.getRegistrationForm(slug as string),
+        enabled: !!slug && enabled,
+    });
+}
+
+export function useRegisterForEvent(slug: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (payload: RegisterForEventPayload) => EventService.register(slug, payload),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: eventKeys.detail(slug) });
+            qc.invalidateQueries({ queryKey: eventKeys.attendees(slug) });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+        },
+    });
+}
+
+export function useUpdateAttendance(slug: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({ attendeeId, ...payload }: UpdateAttendancePayload & { attendeeId: number }) =>
+            EventService.updateAttendance(attendeeId, payload),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: eventKeys.detail(slug) });
+            qc.invalidateQueries({ queryKey: eventKeys.attendees(slug) });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+        },
+    });
+}
