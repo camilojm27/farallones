@@ -129,6 +129,21 @@ export interface EventDetail extends CommunityEvent {
 
 export type FieldVerificationLevel = 'self_declared' | 'org_verified' | 'system_verified';
 
+export type ProfileFieldDataType =
+    | 'string'
+    | 'text'
+    | 'enum'
+    | 'date'
+    | 'phone'
+    | 'json'
+    | 'number'
+    | 'boolean'
+    | 'identity_document'
+    | 'select'
+    | 'radio'
+    | 'checkbox'
+    | 'textarea';
+
 export interface RegistrationRequirement {
     type: 'global' | 'custom';
     field_key: string | null;
@@ -139,6 +154,10 @@ export interface RegistrationRequirement {
     display_order: number;
     constraints: Record<string, unknown>;
     source?: string | null;
+    data_type?: ProfileFieldDataType | string | null;
+    options?: string[] | null;
+    is_pii?: boolean;
+    validation_rules?: Record<string, unknown>;
     already_satisfied: boolean;
     current_value?: unknown;
 }
