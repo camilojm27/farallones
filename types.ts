@@ -197,3 +197,46 @@ export interface FeedResponse {
     upcoming_events: EventDetail[];
     discover: EventDetail[];
 }
+
+export interface ProfileFieldDefinition {
+    field_key: string;
+    data_type: ProfileFieldDataType | string;
+    validation_rules: Record<string, unknown>;
+    is_pii: boolean;
+    countries: string[] | null;
+    i18n_label_key: string;
+}
+
+export interface ProfileDataResponse {
+    data: Record<string, unknown>;
+    definitions: ProfileFieldDefinition[];
+}
+
+export interface IdentityDocument {
+    id: number;
+    user_id: number;
+    country_code: string;
+    document_type: string;
+    document_number: string;
+    is_primary: boolean;
+    verified_at?: string | null;
+    created_at?: string;
+    updated_at?: string;
+}
+
+export type VehicleType = 'car' | 'motorcycle' | 'van' | 'suv' | 'pickup';
+
+export interface UserVehicle {
+    id: number;
+    user_id: number;
+    plate: string;
+    color: string | null;
+    vehicle_type: VehicleType | string;
+    capacity: number;
+    make: string | null;
+    model: string | null;
+    year: number | null;
+    notes: string | null;
+    created_at?: string;
+    updated_at?: string;
+}
