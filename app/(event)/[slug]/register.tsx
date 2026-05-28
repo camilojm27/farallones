@@ -7,7 +7,6 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  TextInput,
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -16,6 +15,7 @@ import { colors } from "../../../constants/Colors";
 import { typography } from "../../../constants/typography";
 import { spacing } from "../../../constants/spacing";
 import { Button } from "../../../components/ui";
+import { DynamicProfileField } from "../../../components/DynamicProfileField";
 import { useEventRegistrationForm, useRegisterForEvent } from "../../../hooks/useEvent";
 import { useState } from "react";
 import type { RegisterForEventPayload, RegistrationRequirement } from "../../../types";
@@ -31,7 +31,7 @@ export default function RegisterScreen() {
   const formQuery = useEventRegistrationForm(slug);
   const registerMutation = useRegisterForEvent(slug!);
 
-  const [formValues, setFormValues] = useState<Record<string, string>>({});
+  const [formValues, setFormValues] = useState<Record<string, unknown>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState("");
 
@@ -43,11 +43,18 @@ export default function RegisterScreen() {
   const satisfiedCount = requirements.filter((r) => r.already_satisfied).length;
   const totalCount = requirements.length;
 
+  const isPresent = (value: unknown): boolean => {
+    if (value === undefined || value === null) return false;
+    if (typeof value === "string") return value.trim().length > 0;
+    if (typeof value === "object") return Object.values(value as object).some((v) => isPresent(v));
+    return true;
+  };
+
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
     for (const field of pendingFields) {
-      const value = formValues[fieldId(field)]?.trim();
-      if (field.is_required && !value) {
+      const value = formValues[fieldId(field)];
+      if (field.is_required && !isPresent(value)) {
         newErrors[fieldId(field)] = `${field.label} es requerido`;
       }
     }
@@ -59,11 +66,11 @@ export default function RegisterScreen() {
     if (!validate()) return;
     setGeneralError("");
 
-    const extraData: Record<string, string> = {};
+    const extraData: Record<string, unknown> = {};
     for (const field of pendingFields) {
       if (field.field_key) {
         const value = formValues[fieldId(field)];
-        if (value !== undefined && value !== "") {
+        if (isPresent(value)) {
           extraData[field.field_key] = value;
         }
       }
@@ -170,20 +177,15 @@ export default function RegisterScreen() {
           {pendingFields.map((field) => {
             const id = fieldId(field);
             return (
-              <View key={id} style={styles.fieldContainer}>
-                <Text style={styles.fieldLabel}>{field.label}</Text>
-                <TextInput
-                  style={[styles.input, errors[id] ? styles.inputError : undefined]}
-                  value={formValues[id] ?? ""}
-                  onChangeText={(text) =>
-                    setFormValues((prev) => ({ ...prev, [id]: text }))
-                  }
-                  placeholder={field.label}
-                  placeholderTextColor={colors.gray}
-                  autoCapitalize="none"
-                />
-                {errors[id] && <Text style={styles.fieldError}>{errors[id]}</Text>}
-              </View>
+              <DynamicProfileField
+                key={id}
+                requirement={field}
+                value={formValues[id] as never}
+                onChange={(next) =>
+                  setFormValues((prev) => ({ ...prev, [id]: next }))
+                }
+                error={errors[id]}
+              />
             );
           })}
 
