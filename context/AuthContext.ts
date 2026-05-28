@@ -7,6 +7,7 @@ export interface User {
   email: string;
   username?: string;
   phone_number?: string | null;
+  country_code?: string | null;
   email_verified_at?: string | null;
   created_at: string;
   updated_at: string;
