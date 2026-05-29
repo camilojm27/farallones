@@ -15,26 +15,27 @@ export default function CommunitiesScreen() {
 
     const fetchCommunities = async () => {
         try {
-            const data = await CommunityService.getCommunities();
-            
-            const newSections = [];
-            
-            if (data.owned_communities && data.owned_communities.length > 0) {
-                newSections.push({ title: 'Administradas por mí', data: data.owned_communities });
-            }
-            
-            if (data.my_communities && data.my_communities.length > 0) {
-                newSections.push({ title: 'Mis Comunidades', data: data.my_communities });
-            }
+            const all = await CommunityService.listCommunities();
 
-            if (data.other_communities && data.other_communities.length > 0) {
-                newSections.push({ title: 'Descubrir Comunidades', data: data.other_communities });
+            const owned = all.filter((c) => c.viewer?.is_owner);
+            const member = all.filter((c) => c.viewer?.is_member && !c.viewer?.is_owner);
+            const discover = all.filter((c) => !c.viewer?.is_member);
+
+            const newSections: { title: string; data: Community[] }[] = [];
+            if (owned.length > 0) {
+                newSections.push({ title: 'Administradas por mí', data: owned });
+            }
+            if (member.length > 0) {
+                newSections.push({ title: 'Mis comunidades', data: member });
+            }
+            if (discover.length > 0) {
+                newSections.push({ title: 'Descubrir comunidades', data: discover });
             }
 
             setSections(newSections);
         } catch (error: any) {
             console.error('Failed to fetch communities:', error);
-            const message = error.response?.data?.message || error.message || 'Failed to fetch communities';
+            const message = error.response?.data?.message || error.message || 'No se pudieron cargar las comunidades';
             Alert.alert('Error', message);
         } finally {
             setLoading(false);
@@ -65,12 +66,19 @@ export default function CommunitiesScreen() {
             <Text style={styles.cardDescription} numberOfLines={2}>{item.description}</Text>
             
             <View style={styles.cardFooter}>
-                {item.address ? (
-                     <View style={styles.locationContainer}>
-                        <FontAwesome name="map-marker" size={12} color={COLORS.success} style={{marginRight: 6}} />
-                        <Text style={styles.locationText} numberOfLines={1}>{item.address}</Text>
-                     </View>
-                ) : <View />}
+                <View style={styles.metaPill}>
+                    <FontAwesome name="users" size={11} color={COLORS.primary} style={{ marginRight: 6 }} />
+                    <Text style={styles.metaText}>{item.member_count ?? 0} miembros</Text>
+                </View>
+                {item.viewer?.is_owner ? (
+                    <View style={styles.ownerPill}>
+                        <Text style={styles.ownerPillText}>Owner</Text>
+                    </View>
+                ) : item.viewer?.is_member ? (
+                    <View style={styles.memberPill}>
+                        <Text style={styles.memberPillText}>Miembro</Text>
+                    </View>
+                ) : null}
             </View>
         </TouchableOpacity>
     );
@@ -226,20 +234,35 @@ const styles = StyleSheet.create({
     cardFooter: {
         flexDirection: 'row',
         alignItems: 'center',
+        gap: 8,
     },
-    locationContainer: {
+    metaPill: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: 'rgba(90, 140, 111, 0.1)',
+        backgroundColor: 'rgba(107, 76, 154, 0.08)',
         paddingHorizontal: 12,
         paddingVertical: 6,
         borderRadius: 12,
     },
-    locationText: {
+    metaText: {
         fontSize: 13,
-        color: COLORS.success,
+        color: COLORS.primary,
         fontWeight: '500',
     },
+    ownerPill: {
+        backgroundColor: 'rgba(245, 184, 0, 0.15)',
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 12,
+    },
+    ownerPillText: { fontSize: 12, color: '#B07A00', fontWeight: '700' },
+    memberPill: {
+        backgroundColor: 'rgba(90, 140, 111, 0.12)',
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 12,
+    },
+    memberPillText: { fontSize: 12, color: COLORS.success, fontWeight: '700' },
     emptyContainer: {
         padding: 32,
         alignItems: 'center',
