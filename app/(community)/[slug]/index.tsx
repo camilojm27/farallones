@@ -375,6 +375,16 @@ export default function CommunityDetailScreen() {
                                         </Text>
                                     </View>
                                     <View style={styles.eventBody}>
+                                        {event.status === 'draft' ? (
+                                            <View style={styles.draftBadge}>
+                                                <Ionicons name="create-outline" size={11} color={COLORS.gray} />
+                                                <Text style={styles.draftBadgeText}>Borrador</Text>
+                                            </View>
+                                        ) : event.status === 'cancelled' ? (
+                                            <View style={styles.cancelledBadge}>
+                                                <Text style={styles.cancelledBadgeText}>Cancelado</Text>
+                                            </View>
+                                        ) : null}
                                         <Text
                                             style={styles.eventTitle}
                                             numberOfLines={1}
@@ -616,6 +626,27 @@ const styles = StyleSheet.create({
         marginBottom: 8,
     },
     adminRowText: { flex: 1, color: COLORS.text, fontWeight: '600', fontSize: 14 },
+    draftBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 3,
+        alignSelf: 'flex-start',
+        backgroundColor: 'rgba(0,0,0,0.06)',
+        paddingHorizontal: 7,
+        paddingVertical: 2,
+        borderRadius: 999,
+        marginBottom: 4,
+    },
+    draftBadgeText: { fontSize: 10, fontWeight: '700', color: COLORS.gray, letterSpacing: 0.3 },
+    cancelledBadge: {
+        alignSelf: 'flex-start',
+        backgroundColor: 'rgba(255, 107, 107, 0.12)',
+        paddingHorizontal: 7,
+        paddingVertical: 2,
+        borderRadius: 999,
+        marginBottom: 4,
+    },
+    cancelledBadgeText: { fontSize: 10, fontWeight: '700', color: '#FF6B6B', letterSpacing: 0.3 },
     emptyEvents: {
         alignItems: 'center',
         paddingVertical: 24,

@@ -116,7 +116,7 @@ export default function EventFormScreen() {
     const eventQuery = useEvent(editSlug);
     const createEvent = useCreateEvent(communitySlug);
     const updateEvent = useUpdateEvent(editSlug ?? '', communitySlug);
-    const publishEvent = usePublishEvent(editSlug ?? '', communitySlug);
+    const publishEvent = usePublishEvent(communitySlug);
 
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
@@ -242,7 +242,7 @@ export default function EventFormScreen() {
                 slug = created.slug;
             }
             if (slug) {
-                await publishEvent.mutateAsync();
+                await publishEvent.mutateAsync(slug);
             }
             Alert.alert('Publicado', 'Tu evento ya es visible.');
             router.back();
