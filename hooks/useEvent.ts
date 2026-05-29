@@ -86,15 +86,18 @@ export function useUpdateEvent(slug: string, communitySlug?: string) {
     });
 }
 
-export function usePublishEvent(slug: string, communitySlug?: string) {
+export function usePublishEvent(communitySlug?: string) {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: () => EventService.publish(slug),
+        // Slug is passed at call time so the create→publish flow can publish
+        // the freshly created event (its slug isn't known when the hook binds).
+        mutationFn: (slug: string) => EventService.publish(slug),
         onSuccess: (event) => {
-            qc.setQueryData(eventKeys.detail(slug), event);
-            qc.invalidateQueries({ queryKey: eventKeys.detail(slug) });
+            qc.setQueryData(eventKeys.detail(event.slug), event);
+            qc.invalidateQueries({ queryKey: eventKeys.detail(event.slug) });
             if (communitySlug) {
                 qc.invalidateQueries({ queryKey: communityKeys.events(communitySlug) });
+                qc.invalidateQueries({ queryKey: communityKeys.detail(communitySlug) });
             }
             qc.invalidateQueries({ queryKey: feedKeys.all });
         },
