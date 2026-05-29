@@ -1,0 +1,243 @@
+import { useMemo, useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Modal,
+  FlatList,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { colors } from "../constants/Colors";
+import { typography } from "../constants/typography";
+import { spacing } from "../constants/spacing";
+import { flagEmoji, findCountry } from "../constants/countries";
+import { useCountries } from "../hooks/useCountries";
+import type { Country } from "../types";
+
+interface CountrySelectorProps {
+  /** Selected ISO-2 code. */
+  value?: string | null;
+  onChange: (code: string) => void;
+  error?: boolean;
+  placeholder?: string;
+}
+
+/**
+ * FARA-45 — reusable country picker. Shows the flag + Spanish name and opens a
+ * searchable list. Returns the ISO-2 code. Flags are emoji derived from the
+ * code (no image assets).
+ */
+export function CountrySelector({ value, onChange, error, placeholder }: CountrySelectorProps) {
+  const { data: countries = [] } = useCountries();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const selected = useMemo(
+    () => countries.find((c) => c.code === value?.toUpperCase()) ?? findCountry(value),
+    [countries, value],
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return countries;
+    return countries.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.code.toLowerCase().includes(q) ||
+        c.dial_code.includes(q),
+    );
+  }, [countries, query]);
+
+  const close = () => {
+    setOpen(false);
+    setQuery("");
+  };
+
+  const select = (country: Country) => {
+    onChange(country.code);
+    close();
+  };
+
+  return (
+    <>
+      <TouchableOpacity
+        onPress={() => setOpen(true)}
+        activeOpacity={0.7}
+        style={[styles.field, error && styles.fieldError]}
+      >
+        {selected ? (
+          <Text style={styles.fieldValue}>
+            {flagEmoji(selected.code)}  {selected.name}
+          </Text>
+        ) : (
+          <Text style={styles.placeholder}>{placeholder ?? "Selecciona un país"}</Text>
+        )}
+        <Ionicons name="chevron-down" size={16} color={colors.gray} />
+      </TouchableOpacity>
+
+      <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
+        <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={close} />
+        <View style={styles.sheet}>
+          <View style={styles.header}>
+            <View style={styles.handle} />
+            <Text style={styles.title}>Selecciona un país</Text>
+          </View>
+
+          <View style={styles.searchBox}>
+            <Ionicons name="search" size={16} color={colors.gray} />
+            <TextInput
+              style={styles.searchInput}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Buscar país"
+              placeholderTextColor={colors.gray}
+              autoCorrect={false}
+              autoCapitalize="none"
+            />
+            {query.length > 0 && (
+              <TouchableOpacity onPress={() => setQuery("")} hitSlop={8}>
+                <Ionicons name="close-circle" size={16} color={colors.gray} />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          <FlatList
+            data={filtered}
+            keyExtractor={(item) => item.code}
+            keyboardShouldPersistTaps="handled"
+            style={styles.list}
+            initialNumToRender={20}
+            ListEmptyComponent={
+              <Text style={styles.empty}>No se encontraron países</Text>
+            }
+            renderItem={({ item }) => {
+              const isSelected = item.code === value?.toUpperCase();
+              return (
+                <TouchableOpacity
+                  style={[styles.row, isSelected && styles.rowSelected]}
+                  onPress={() => select(item)}
+                >
+                  <Text style={styles.flag}>{flagEmoji(item.code)}</Text>
+                  <Text style={styles.name}>{item.name}</Text>
+                  <Text style={styles.dial}>{item.dial_code}</Text>
+                  {isSelected && (
+                    <Ionicons name="checkmark" size={18} color={colors.mountainPurple} />
+                  )}
+                </TouchableOpacity>
+              );
+            }}
+          />
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  field: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.lightGray,
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  fieldError: {
+    borderColor: colors.adventureCoral,
+  },
+  fieldValue: {
+    fontSize: typography.sizes.sm,
+    color: colors.rockGray,
+  },
+  placeholder: {
+    fontSize: typography.sizes.sm,
+    color: colors.gray,
+  },
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(61, 61, 92, 0.5)",
+  },
+  sheet: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: "75%",
+    backgroundColor: colors.white,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+  },
+  header: {
+    alignItems: "center",
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.lightGray,
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.lightGray,
+    marginBottom: spacing.md,
+  },
+  title: {
+    fontSize: typography.sizes.lg,
+    fontWeight: typography.weights.bold,
+    color: colors.rockGray,
+  },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    margin: spacing.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    backgroundColor: colors.mistWhite,
+    borderRadius: 10,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: typography.sizes.sm,
+    color: colors.rockGray,
+    padding: 0,
+  },
+  list: {
+    flex: 1,
+    paddingHorizontal: spacing.lg,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    borderRadius: 8,
+  },
+  rowSelected: {
+    backgroundColor: "rgba(107, 76, 154, 0.08)",
+  },
+  flag: {
+    fontSize: 22,
+  },
+  name: {
+    flex: 1,
+    fontSize: typography.sizes.base,
+    color: colors.rockGray,
+  },
+  dial: {
+    fontSize: typography.sizes.sm,
+    color: colors.gray,
+  },
+  empty: {
+    textAlign: "center",
+    color: colors.gray,
+    fontSize: typography.sizes.sm,
+    paddingVertical: spacing.xl,
+  },
+});
