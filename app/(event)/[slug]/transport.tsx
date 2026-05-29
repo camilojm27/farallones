@@ -1,0 +1,838 @@
+import React, { useMemo, useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  ActivityIndicator,
+  Switch,
+  Alert,
+  RefreshControl,
+} from "react-native";
+import { useLocalSearchParams, router } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { colors } from "../../../constants/Colors";
+import { typography } from "../../../constants/typography";
+import { spacing } from "../../../constants/spacing";
+import { Avatar, Button, Sheet } from "../../../components/ui";
+import { useEvent } from "../../../hooks/useEvent";
+import { useVehicles } from "../../../hooks/useProfile";
+import {
+  useEventVehicles,
+  useOfferVehicle,
+  useDeactivateOffer,
+  useTakeSeat,
+  useCancelSeat,
+} from "../../../hooks/useTransport";
+import type { EventVehicleOffer, UserVehicle } from "../../../types";
+
+const VEHICLE_TYPE_LABELS: Record<string, string> = {
+  car: "Carro",
+  motorcycle: "Moto",
+  van: "Van",
+  suv: "SUV",
+  pickup: "Camioneta",
+};
+
+function pad2(n: number): string {
+  return n < 10 ? `0${n}` : String(n);
+}
+
+function formatTime(value: string | null): string | null {
+  if (!value) return null;
+  const m = /(\d{2}):(\d{2})/.exec(value);
+  return m ? `${m[1]}:${m[2]}` : null;
+}
+
+export default function TransportScreen() {
+  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const eventQuery = useEvent(slug);
+  const event = eventQuery.data;
+
+  const isGoing = event?.registration?.status === "going";
+  const vehiclesQuery = useEventVehicles(isGoing ? slug : undefined);
+
+  const [role, setRole] = useState<"passenger" | "driver">("passenger");
+  const [offerOpen, setOfferOpen] = useState(false);
+
+  const takeSeat = useTakeSeat(slug!);
+  const cancelSeat = useCancelSeat(slug!);
+  const deactivateOffer = useDeactivateOffer(slug!);
+
+  const offers = vehiclesQuery.data ?? [];
+  const myOffers = offers.filter((o) => o.is_mine);
+  const otherOffers = offers.filter((o) => !o.is_mine);
+
+  const summary = useMemo(() => {
+    const drivers = offers.length;
+    const confirmedPassengers = offers.reduce((sum, o) => sum + o.seats_confirmed, 0);
+    return { withTransport: drivers + confirmedPassengers, total: event?.attendee_count ?? 0 };
+  }, [offers, event?.attendee_count]);
+
+  const handleRefresh = () => {
+    eventQuery.refetch();
+    vehiclesQuery.refetch();
+  };
+
+  const handleTakeSeat = (offer: EventVehicleOffer) => {
+    takeSeat.mutate(offer.id, {
+      onError: (err: any) =>
+        Alert.alert("No se pudo pedir el cupo", err?.response?.data?.message ?? "Intenta de nuevo."),
+    });
+  };
+
+  const handleCancelSeat = (offer: EventVehicleOffer) => {
+    if (!offer.my_seat) return;
+    cancelSeat.mutate({ offerId: offer.id, seatId: offer.my_seat.id });
+  };
+
+  const handleDeactivate = (offer: EventVehicleOffer) => {
+    Alert.alert("Desactivar oferta", "Se cancelarán los cupos tomados. ¿Continuar?", [
+      { text: "Cancelar", style: "cancel" },
+      { text: "Desactivar", style: "destructive", onPress: () => deactivateOffer.mutate(offer.id) },
+    ]);
+  };
+
+  // ---- gates -------------------------------------------------------------
+
+  if (eventQuery.isLoading) {
+    return (
+      <SafeAreaView style={styles.centered} edges={["top"]}>
+        <ActivityIndicator size="large" color={colors.mountainPurple} />
+      </SafeAreaView>
+    );
+  }
+
+  if (!event) {
+    return (
+      <SafeAreaView style={styles.centered} edges={["top"]}>
+        <Ionicons name="alert-circle-outline" size={48} color={colors.gray} />
+        <Text style={styles.gateText}>No se pudo cargar el evento.</Text>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Text style={styles.link}>Volver</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  const header = (
+    <View style={styles.header}>
+      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <Ionicons name="chevron-back" size={22} color={colors.rockGray} />
+      </TouchableOpacity>
+      <Text style={styles.headerTitle}>Transporte</Text>
+      <View style={styles.backButton} />
+    </View>
+  );
+
+  if (!event.requires_transport) {
+    return (
+      <SafeAreaView style={styles.container} edges={["top"]}>
+        {header}
+        <View style={styles.centered}>
+          <Ionicons name="car-outline" size={44} color={colors.gray} />
+          <Text style={styles.gateText}>Este evento no coordina transporte.</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!isGoing) {
+    return (
+      <SafeAreaView style={styles.container} edges={["top"]}>
+        {header}
+        <View style={styles.centered}>
+          <Ionicons name="ticket-outline" size={44} color={colors.gray} />
+          <Text style={styles.gateText}>
+            Debes confirmar tu asistencia (“Asistiré”) para ofrecer o tomar cupos.
+          </Text>
+          <Button title="Ver evento" variant="primary" onPress={() => router.back()} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      {header}
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={vehiclesQuery.isFetching}
+            onRefresh={handleRefresh}
+            tintColor={colors.mountainPurple}
+          />
+        }
+      >
+        {/* Summary */}
+        <View style={styles.summaryCard}>
+          <Ionicons name="people-outline" size={20} color={colors.mountainPurple} />
+          <Text style={styles.summaryText}>
+            <Text style={styles.summaryStrong}>
+              {summary.withTransport} / {summary.total}
+            </Text>{" "}
+            van con conductores
+          </Text>
+        </View>
+
+        {/* Role toggle */}
+        <View style={styles.roleRow}>
+          <RoleButton
+            label="Buscar cupo"
+            icon="search-outline"
+            active={role === "passenger"}
+            onPress={() => setRole("passenger")}
+          />
+          <RoleButton
+            label="Ofrecer cupo"
+            icon="car-sport-outline"
+            active={role === "driver"}
+            onPress={() => setRole("driver")}
+          />
+        </View>
+
+        {role === "passenger" ? (
+          <PassengerView
+            offers={otherOffers}
+            loading={vehiclesQuery.isLoading}
+            onTake={handleTakeSeat}
+            onCancel={handleCancelSeat}
+            takingId={takeSeat.isPending ? takeSeat.variables ?? null : null}
+          />
+        ) : (
+          <DriverView
+            myOffers={myOffers}
+            loading={vehiclesQuery.isLoading}
+            onAdd={() => setOfferOpen(true)}
+            onDeactivate={handleDeactivate}
+          />
+        )}
+      </ScrollView>
+
+      <OfferSheet
+        visible={offerOpen}
+        onClose={() => setOfferOpen(false)}
+        slug={slug!}
+        eventStartsAt={event.starts_at}
+      />
+    </SafeAreaView>
+  );
+}
+
+// ===========================================================================
+// Passenger
+// ===========================================================================
+
+function PassengerView({
+  offers,
+  loading,
+  onTake,
+  onCancel,
+  takingId,
+}: {
+  offers: EventVehicleOffer[];
+  loading: boolean;
+  onTake: (offer: EventVehicleOffer) => void;
+  onCancel: (offer: EventVehicleOffer) => void;
+  takingId: number | null;
+}) {
+  const groups = useMemo(() => {
+    const map = new Map<string, EventVehicleOffer[]>();
+    for (const offer of offers) {
+      const key = offer.pickup_location?.trim() || "Sin punto de encuentro definido";
+      const arr = map.get(key) ?? [];
+      arr.push(offer);
+      map.set(key, arr);
+    }
+    return Array.from(map.entries());
+  }, [offers]);
+
+  if (loading) {
+    return <ActivityIndicator color={colors.mountainPurple} style={{ marginTop: spacing.xl }} />;
+  }
+
+  if (offers.length === 0) {
+    return (
+      <View style={styles.empty}>
+        <Ionicons name="car-outline" size={32} color={colors.gray} />
+        <Text style={styles.emptyText}>Aún nadie ofrece cupos. Vuelve más tarde.</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View>
+      {groups.map(([location, groupOffers]) => (
+        <View key={location} style={styles.group}>
+          <View style={styles.groupHeader}>
+            <Ionicons name="location-outline" size={14} color={colors.gray} />
+            <Text style={styles.groupTitle}>{location}</Text>
+          </View>
+          {groupOffers.map((offer) => (
+            <VehicleOfferCard
+              key={offer.id}
+              offer={offer}
+              onTake={() => onTake(offer)}
+              onCancel={() => onCancel(offer)}
+              taking={takingId === offer.id}
+            />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function VehicleOfferCard({
+  offer,
+  onTake,
+  onCancel,
+  taking,
+}: {
+  offer: EventVehicleOffer;
+  onTake: () => void;
+  onCancel: () => void;
+  taking: boolean;
+}) {
+  const time = formatTime(offer.pickup_time);
+  const seat = offer.my_seat;
+  const confirmed = seat?.status === "confirmed";
+
+  return (
+    <View style={styles.offerCard}>
+      <View style={styles.offerHeader}>
+        {confirmed ? (
+          <Avatar name={offer.driver.first_name ?? "?"} size={40} />
+        ) : (
+          <View style={styles.driverIcon}>
+            <Ionicons name="person-outline" size={18} color={colors.mountainPurple} />
+          </View>
+        )}
+        <View style={styles.offerHeaderText}>
+          <Text style={styles.offerDriver}>
+            {offer.driver.first_name ? `Cupo de ${offer.driver.first_name}` : "Cupo disponible"}
+          </Text>
+          <Text style={styles.offerMeta}>
+            {offer.seats_available} de {offer.seats_offered} cupos libres
+            {time ? ` · sale ${time}` : ""}
+          </Text>
+        </View>
+      </View>
+
+      {confirmed && offer.vehicle ? <VehicleDetailCard offer={offer} /> : null}
+      {offer.notes ? <Text style={styles.offerNotes}>“{offer.notes}”</Text> : null}
+
+      {seat ? (
+        <View style={styles.seatRow}>
+          <View
+            style={[
+              styles.statusChip,
+              confirmed ? styles.statusConfirmed : styles.statusPending,
+            ]}
+          >
+            <Ionicons
+              name={confirmed ? "checkmark-circle" : "time-outline"}
+              size={13}
+              color={confirmed ? colors.trailGreen : colors.dawnYellow}
+            />
+            <Text
+              style={[
+                styles.statusChipText,
+                { color: confirmed ? colors.trailGreen : colors.dawnYellow },
+              ]}
+            >
+              {confirmed ? "Confirmado" : "Pendiente de aprobación"}
+            </Text>
+          </View>
+          <TouchableOpacity onPress={onCancel}>
+            <Text style={styles.cancelLink}>Cancelar cupo</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <Button
+          title={offer.is_full ? "Sin cupos" : offer.requires_approval ? "Solicitar cupo" : "Pedir cupo"}
+          variant={offer.is_full ? "ghost" : "primary"}
+          onPress={onTake}
+          disabled={offer.is_full || taking}
+          loading={taking}
+          style={{ marginTop: spacing.sm }}
+        />
+      )}
+    </View>
+  );
+}
+
+function VehicleDetailCard({ offer }: { offer: EventVehicleOffer }) {
+  const v = offer.vehicle!;
+  const typeLabel = VEHICLE_TYPE_LABELS[v.vehicle_type] ?? v.vehicle_type;
+  const descr = [v.make, v.model].filter(Boolean).join(" ");
+
+  return (
+    <View style={styles.detailCard}>
+      <View style={styles.detailRow}>
+        <Ionicons name="car" size={14} color={colors.mountainPurple} />
+        <Text style={styles.detailText}>
+          {typeLabel}
+          {descr ? ` · ${descr}` : ""}
+          {v.year ? ` · ${v.year}` : ""}
+        </Text>
+      </View>
+      <View style={styles.detailRow}>
+        <Ionicons name="pricetag-outline" size={14} color={colors.mountainPurple} />
+        <Text style={styles.detailText}>
+          Placa {v.plate}
+          {v.color ? ` · ${v.color}` : ""} · {v.capacity} asientos
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+// ===========================================================================
+// Driver
+// ===========================================================================
+
+function DriverView({
+  myOffers,
+  loading,
+  onAdd,
+  onDeactivate,
+}: {
+  myOffers: EventVehicleOffer[];
+  loading: boolean;
+  onAdd: () => void;
+  onDeactivate: (offer: EventVehicleOffer) => void;
+}) {
+  if (loading) {
+    return <ActivityIndicator color={colors.mountainPurple} style={{ marginTop: spacing.xl }} />;
+  }
+
+  return (
+    <View>
+      {myOffers.length === 0 ? (
+        <View style={styles.empty}>
+          <Ionicons name="car-sport-outline" size={32} color={colors.gray} />
+          <Text style={styles.emptyText}>Aún no ofreces cupos en este evento.</Text>
+        </View>
+      ) : (
+        myOffers.map((offer) => (
+          <View key={offer.id} style={styles.offerCard}>
+            <View style={styles.offerHeader}>
+              <View style={styles.driverIcon}>
+                <Ionicons name="car-sport" size={18} color={colors.mountainPurple} />
+              </View>
+              <View style={styles.offerHeaderText}>
+                <Text style={styles.offerDriver}>Tu oferta</Text>
+                <Text style={styles.offerMeta}>
+                  {offer.seats_confirmed} confirmados · {offer.seats_available} libres de{" "}
+                  {offer.seats_offered}
+                  {formatTime(offer.pickup_time) ? ` · sale ${formatTime(offer.pickup_time)}` : ""}
+                </Text>
+              </View>
+            </View>
+
+            {offer.vehicle ? <VehicleDetailCard offer={offer} /> : null}
+
+            <Text style={styles.passengersLabel}>Pasajeros</Text>
+            {offer.seats && offer.seats.length > 0 ? (
+              offer.seats.map((seat) => (
+                <View key={seat.id} style={styles.passengerRow}>
+                  <Avatar name={`${seat.passenger?.first_name ?? ""} ${seat.passenger?.last_name ?? ""}`.trim() || "?"} size={28} />
+                  <Text style={styles.passengerName}>
+                    {seat.passenger?.first_name} {seat.passenger?.last_name}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.passengerStatus,
+                      { color: seat.status === "confirmed" ? colors.trailGreen : colors.dawnYellow },
+                    ]}
+                  >
+                    {seat.status === "confirmed" ? "Confirmado" : "Pendiente"}
+                  </Text>
+                </View>
+              ))
+            ) : (
+              <Text style={styles.noPassengers}>Nadie ha tomado un cupo todavía.</Text>
+            )}
+
+            <TouchableOpacity onPress={() => onDeactivate(offer)} style={styles.deactivateButton}>
+              <Ionicons name="close-circle-outline" size={16} color={colors.adventureCoral} />
+              <Text style={styles.deactivateText}>Desactivar oferta</Text>
+            </TouchableOpacity>
+          </View>
+        ))
+      )}
+
+      <Button
+        title="Ofrecer un cupo"
+        variant="primary"
+        onPress={onAdd}
+        style={{ marginTop: spacing.md }}
+      />
+    </View>
+  );
+}
+
+// ===========================================================================
+// Offer sheet
+// ===========================================================================
+
+function OfferSheet({
+  visible,
+  onClose,
+  slug,
+  eventStartsAt,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  slug: string;
+  eventStartsAt: string | null;
+}) {
+  const vehiclesQuery = useVehicles();
+  const offer = useOfferVehicle(slug);
+  const vehicles = vehiclesQuery.data ?? [];
+
+  const [vehicleId, setVehicleId] = useState<number | null>(null);
+  const [seats, setSeats] = useState("");
+  const [pickupLocation, setPickupLocation] = useState("");
+  const [pickupTime, setPickupTime] = useState("");
+  const [notes, setNotes] = useState("");
+  const [requiresApproval, setRequiresApproval] = useState(false);
+
+  const selectedVehicle = vehicles.find((v) => v.id === vehicleId) ?? null;
+
+  const reset = () => {
+    setVehicleId(null);
+    setSeats("");
+    setPickupLocation("");
+    setPickupTime("");
+    setNotes("");
+    setRequiresApproval(false);
+  };
+
+  const buildPickupTime = (): string | null | false => {
+    if (!pickupTime.trim()) return null;
+    const m = /^(\d{1,2}):(\d{2})$/.exec(pickupTime.trim());
+    const datePart = (eventStartsAt ?? "").slice(0, 10);
+    if (!m || !datePart) return false; // invalid
+    return `${datePart}T${pad2(Number(m[1]))}:${m[2]}:00`;
+  };
+
+  const handleSubmit = async () => {
+    if (!selectedVehicle) {
+      Alert.alert("Elige un vehículo", "Selecciona el vehículo con el que vas.");
+      return;
+    }
+    const seatsInt = parseInt(seats, 10);
+    if (!seatsInt || seatsInt < 1) {
+      Alert.alert("Cupos inválidos", "Indica cuántos cupos ofreces.");
+      return;
+    }
+    if (seatsInt > selectedVehicle.capacity) {
+      Alert.alert("Demasiados cupos", `Tu vehículo tiene ${selectedVehicle.capacity} asientos.`);
+      return;
+    }
+    const pickup = buildPickupTime();
+    if (pickup === false) {
+      Alert.alert("Hora inválida", "Usa el formato HH:MM, por ejemplo 06:30.");
+      return;
+    }
+    try {
+      await offer.mutateAsync({
+        vehicle_id: selectedVehicle.id,
+        seats_offered: seatsInt,
+        pickup_location: pickupLocation.trim() || null,
+        pickup_time: pickup,
+        notes: notes.trim() || null,
+        requires_approval: requiresApproval,
+      });
+      reset();
+      onClose();
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const message =
+        status === 422
+          ? Object.values(err.response.data?.errors ?? {}).flat().join("\n") ||
+            err.response.data?.message ||
+            "Datos inválidos."
+          : err?.response?.data?.message ?? "Intenta de nuevo.";
+      Alert.alert("No se pudo ofrecer", message);
+    }
+  };
+
+  return (
+    <Sheet visible={visible} onClose={onClose} title="Ofrecer un cupo">
+      <View style={styles.sheetBody}>
+        {vehicles.length === 0 ? (
+          <View style={styles.noVehicles}>
+            <Ionicons name="car-outline" size={28} color={colors.gray} />
+            <Text style={styles.noVehiclesText}>
+              No tienes vehículos registrados. Agrégalos en tu perfil para ofrecer cupos.
+            </Text>
+            <Button
+              title="Ir al perfil"
+              variant="secondary"
+              onPress={() => {
+                onClose();
+                router.push("/(tabs)/profile");
+              }}
+            />
+          </View>
+        ) : (
+          <>
+            <Text style={styles.sheetLabel}>Vehículo</Text>
+            {vehicles.map((v: UserVehicle) => {
+              const selected = v.id === vehicleId;
+              return (
+                <TouchableOpacity
+                  key={v.id}
+                  style={[styles.vehicleOption, selected && styles.vehicleOptionSelected]}
+                  onPress={() => setVehicleId(v.id)}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name={selected ? "radio-button-on" : "radio-button-off"}
+                    size={18}
+                    color={selected ? colors.mountainPurple : colors.gray}
+                  />
+                  <Text style={styles.vehicleOptionText}>
+                    {VEHICLE_TYPE_LABELS[v.vehicle_type] ?? v.vehicle_type} · {v.plate} ·{" "}
+                    {v.capacity} asientos
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+
+            <Text style={styles.sheetLabel}>Cupos que ofreces</Text>
+            <TextInput
+              style={styles.input}
+              value={seats}
+              onChangeText={setSeats}
+              keyboardType="number-pad"
+              placeholder={selectedVehicle ? `Máx. ${selectedVehicle.capacity}` : "Ej. 3"}
+              placeholderTextColor={colors.gray}
+            />
+
+            <Text style={styles.sheetLabel}>Punto de encuentro</Text>
+            <TextInput
+              style={styles.input}
+              value={pickupLocation}
+              onChangeText={setPickupLocation}
+              placeholder="Terminal, parque…"
+              placeholderTextColor={colors.gray}
+            />
+
+            <Text style={styles.sheetLabel}>Hora de salida (HH:MM)</Text>
+            <TextInput
+              style={styles.input}
+              value={pickupTime}
+              onChangeText={setPickupTime}
+              keyboardType="numbers-and-punctuation"
+              placeholder="06:30"
+              placeholderTextColor={colors.gray}
+              maxLength={5}
+            />
+
+            <Text style={styles.sheetLabel}>Notas</Text>
+            <TextInput
+              style={[styles.input, styles.inputMultiline]}
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Salgo puntual, llevo espacio para mochilas…"
+              placeholderTextColor={colors.gray}
+              multiline
+            />
+
+            <View style={styles.approvalRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.approvalLabel}>Aprobar cada pasajero</Text>
+                <Text style={styles.approvalHint}>
+                  Si lo activas, los cupos quedan “pendientes” hasta que los aceptes.
+                </Text>
+              </View>
+              <Switch
+                value={requiresApproval}
+                onValueChange={setRequiresApproval}
+                trackColor={{ true: colors.mountainPurple, false: colors.lightGray }}
+                thumbColor={colors.white}
+              />
+            </View>
+
+            <Button
+              title="Publicar oferta"
+              variant="primary"
+              onPress={handleSubmit}
+              loading={offer.isPending}
+              style={{ marginTop: spacing.md }}
+            />
+          </>
+        )}
+      </View>
+    </Sheet>
+  );
+}
+
+function RoleButton({
+  label,
+  icon,
+  active,
+  onPress,
+}: {
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      style={[styles.roleButton, active && styles.roleButtonActive]}
+      onPress={onPress}
+      activeOpacity={0.85}
+    >
+      <Ionicons name={icon} size={18} color={active ? colors.white : colors.mountainPurple} />
+      <Text style={[styles.roleButtonText, active && styles.roleButtonTextActive]}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.mistWhite },
+  centered: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    gap: spacing.md,
+    padding: spacing.xl,
+  },
+  gateText: { fontSize: typography.sizes.sm, color: colors.gray, textAlign: "center", lineHeight: 20 },
+  link: { color: colors.mountainPurple, fontWeight: typography.weights.semibold },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.lightGray,
+    backgroundColor: colors.white,
+  },
+  backButton: { width: 36, height: 36, justifyContent: "center", alignItems: "center" },
+  headerTitle: { fontSize: typography.sizes.sm, fontWeight: typography.weights.semibold, color: colors.rockGray },
+  content: { padding: spacing.lg },
+  summaryCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    backgroundColor: "rgba(107, 76, 154, 0.08)",
+    padding: spacing.md,
+    borderRadius: 12,
+    marginBottom: spacing.lg,
+  },
+  summaryText: { flex: 1, fontSize: typography.sizes.sm, color: colors.rockGray },
+  summaryStrong: { fontWeight: typography.weights.bold, color: colors.mountainPurple },
+  roleRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.lg },
+  roleButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.mountainPurple,
+    backgroundColor: colors.white,
+  },
+  roleButtonActive: { backgroundColor: colors.mountainPurple },
+  roleButtonText: { fontSize: typography.sizes.sm, fontWeight: typography.weights.semibold, color: colors.mountainPurple },
+  roleButtonTextActive: { color: colors.white },
+  empty: { alignItems: "center", paddingVertical: spacing["2xl"], gap: spacing.sm },
+  emptyText: { fontSize: typography.sizes.sm, color: colors.gray, textAlign: "center" },
+  group: { marginBottom: spacing.lg },
+  groupHeader: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.sm },
+  groupTitle: { fontSize: typography.sizes.xs, color: colors.gray, fontWeight: typography.weights.semibold, textTransform: "uppercase", letterSpacing: 0.5 },
+  offerCard: {
+    backgroundColor: colors.white,
+    borderRadius: 14,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.lightGray,
+  },
+  offerHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  driverIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(107, 76, 154, 0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  offerHeaderText: { flex: 1 },
+  offerDriver: { fontSize: typography.sizes.base, fontWeight: typography.weights.semibold, color: colors.rockGray },
+  offerMeta: { fontSize: typography.sizes.xs, color: colors.gray, marginTop: 2 },
+  offerNotes: { fontSize: typography.sizes.sm, color: colors.gray, fontStyle: "italic", marginTop: spacing.sm },
+  detailCard: {
+    backgroundColor: colors.mistWhite,
+    borderRadius: 10,
+    padding: spacing.sm,
+    marginTop: spacing.sm,
+    gap: 4,
+  },
+  detailRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  detailText: { fontSize: typography.sizes.xs, color: colors.rockGray },
+  seatRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: spacing.md,
+  },
+  statusChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
+  statusConfirmed: { backgroundColor: "rgba(90, 140, 111, 0.12)" },
+  statusPending: { backgroundColor: "rgba(230, 184, 0, 0.14)" },
+  statusChipText: { fontSize: 11, fontWeight: typography.weights.semibold },
+  cancelLink: { fontSize: typography.sizes.sm, color: colors.adventureCoral, fontWeight: typography.weights.medium },
+  passengersLabel: { fontSize: typography.sizes.xs, color: colors.gray, fontWeight: typography.weights.semibold, marginTop: spacing.md, marginBottom: spacing.sm, textTransform: "uppercase" },
+  passengerRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 4 },
+  passengerName: { flex: 1, fontSize: typography.sizes.sm, color: colors.rockGray },
+  passengerStatus: { fontSize: typography.sizes.xs, fontWeight: typography.weights.semibold },
+  noPassengers: { fontSize: typography.sizes.xs, color: colors.gray },
+  deactivateButton: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.md, alignSelf: "flex-start" },
+  deactivateText: { fontSize: typography.sizes.sm, color: colors.adventureCoral, fontWeight: typography.weights.medium },
+  sheetBody: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
+  sheetLabel: { fontSize: typography.sizes.xs, color: colors.gray, fontWeight: typography.weights.semibold, textTransform: "uppercase", letterSpacing: 0.5, marginTop: spacing.md, marginBottom: 6 },
+  input: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.lightGray,
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    fontSize: typography.sizes.sm,
+    color: colors.rockGray,
+  },
+  inputMultiline: { minHeight: 70, textAlignVertical: "top" },
+  vehicleOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.lightGray,
+    marginBottom: spacing.sm,
+  },
+  vehicleOptionSelected: { borderColor: colors.mountainPurple, backgroundColor: "rgba(107, 76, 154, 0.06)" },
+  vehicleOptionText: { flex: 1, fontSize: typography.sizes.sm, color: colors.rockGray },
+  approvalRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.lg },
+  approvalLabel: { fontSize: typography.sizes.sm, fontWeight: typography.weights.semibold, color: colors.rockGray },
+  approvalHint: { fontSize: typography.sizes.xs, color: colors.gray, lineHeight: 16, marginTop: 2 },
+  noVehicles: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.lg },
+  noVehiclesText: { fontSize: typography.sizes.sm, color: colors.gray, textAlign: "center", lineHeight: 20 },
+});

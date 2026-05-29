@@ -167,6 +167,63 @@ export interface EventFormPayload {
     allow_waitlist?: boolean;
 }
 
+// --------------------------------------------------------------------------
+// Transport (FARA-22 / FARA-23)
+// --------------------------------------------------------------------------
+
+export type SeatStatus = 'requested' | 'confirmed' | 'cancelled';
+
+export interface EventVehicleSeatInfo {
+    id: number;
+    status: SeatStatus;
+    passenger?: {
+        id: number | null;
+        first_name: string | null;
+        last_name: string | null;
+    };
+}
+
+export interface EventVehicleOffer {
+    id: number;
+    event_id: number;
+    seats_offered: number;
+    seats_occupied: number;
+    seats_confirmed: number;
+    seats_available: number;
+    is_full: boolean;
+    pickup_location: string | null;
+    pickup_time: string | null;
+    notes: string | null;
+    requires_approval: boolean;
+    is_active: boolean;
+    is_mine: boolean;
+    driver: { id: number | null; first_name: string | null };
+    my_seat: { id: number; status: SeatStatus } | null;
+    // Only present when the viewer may see vehicle details (driver, organizer,
+    // or a confirmed passenger of this offer).
+    vehicle?: {
+        id: number;
+        plate: string;
+        color: string | null;
+        vehicle_type: string;
+        capacity: number;
+        make: string | null;
+        model: string | null;
+        year: number | null;
+    };
+    // Only present for managers (driver / organizer).
+    seats?: EventVehicleSeatInfo[];
+}
+
+export interface OfferSeatPayload {
+    vehicle_id: number;
+    seats_offered: number;
+    pickup_location?: string | null;
+    pickup_time?: string | null;
+    notes?: string | null;
+    requires_approval?: boolean;
+}
+
 export type FieldVerificationLevel = 'self_declared' | 'org_verified' | 'system_verified';
 
 export type ProfileFieldDataType =
