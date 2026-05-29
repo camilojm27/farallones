@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from "react-native";
+import { useEffect, useState } from "react";
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../constants/Colors";
 import { typography } from "../constants/typography";
@@ -14,7 +14,7 @@ import type { RegistrationRequirement, ProfileFieldDataType } from "../types";
  * get one sub-input per shape key, etc.
  */
 
-type DynamicValue = string | number | Record<string, string> | null | undefined;
+type DynamicValue = string | number | string[] | Record<string, string> | null | undefined;
 
 interface DynamicProfileFieldProps {
   requirement: RegistrationRequirement;
@@ -82,10 +82,11 @@ function renderInput(args: {
 
   if (dataType === "date") {
     return (
-      <DateInput
+      <DatePickerField
         value={typeof value === "string" ? value : ""}
         onChange={onChange}
         error={error}
+        validationRules={requirement.validation_rules ?? {}}
       />
     );
   }
@@ -125,10 +126,20 @@ function renderInput(args: {
   }
 
   if (dataType === "json") {
+    const rules = requirement.validation_rules ?? {};
+    if (rules.array_of) {
+      return (
+        <ArrayTagInput
+          value={Array.isArray(value) ? (value as string[]) : []}
+          onChange={onChange}
+          error={error}
+        />
+      );
+    }
     return (
       <StructuredInput
-        validationRules={requirement.validation_rules ?? {}}
-        value={value && typeof value === "object" ? (value as Record<string, string>) : {}}
+        validationRules={rules}
+        value={value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string>) : {}}
         onChange={onChange}
         error={error}
       />
@@ -172,25 +183,210 @@ function PlainTextInput({ value, onChange, error, keyboardType, placeholder, mul
   );
 }
 
-interface DateInputProps {
+const MONTHS_ES = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+];
+
+function pad2(n: number): string {
+  return n < 10 ? `0${n}` : String(n);
+}
+
+function daysInMonth(year: number, month1to12: number): number {
+  return new Date(year, month1to12, 0).getDate();
+}
+
+interface DatePickerFieldProps {
   value: string;
   onChange: (value: string) => void;
   error: boolean;
+  validationRules: Record<string, unknown>;
 }
 
-function DateInput({ value, onChange, error }: DateInputProps) {
+/**
+ * JS-only date picker (no native module → no rebuild). Renders a tappable field
+ * that opens a Modal with day / month / year columns and writes back YYYY-MM-DD.
+ */
+function DatePickerField({ value, onChange, error, validationRules }: DatePickerFieldProps) {
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  // before_or_equal: today → birth-style date, only the past makes sense.
+  const pastOnly = validationRules.before_or_equal === "today";
+  const maxYear = pastOnly ? currentYear : currentYear + 10;
+  const minYear = currentYear - 120;
+  const years: number[] = [];
+  for (let y = maxYear; y >= minYear; y--) years.push(y);
+
+  const parsed = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const [open, setOpen] = useState(false);
+  const [year, setYear] = useState(parsed ? Number(parsed[1]) : currentYear - 25);
+  const [month, setMonth] = useState(parsed ? Number(parsed[2]) : 1);
+  const [day, setDay] = useState(parsed ? Number(parsed[3]) : 1);
+
+  // Keep internal state in sync if an external value arrives (e.g. profile edit).
+  useEffect(() => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (m) {
+      setYear(Number(m[1]));
+      setMonth(Number(m[2]));
+      setDay(Number(m[3]));
+    }
+  }, [value]);
+
+  const maxDay = daysInMonth(year, month);
+  const safeDay = Math.min(day, maxDay);
+  const days: number[] = [];
+  for (let d = 1; d <= maxDay; d++) days.push(d);
+
+  const confirm = () => {
+    onChange(`${year}-${pad2(month)}-${pad2(safeDay)}`);
+    setOpen(false);
+  };
+
   return (
-    <View style={[styles.input, styles.iconInputRow, error && styles.inputError]}>
-      <Ionicons name="calendar-outline" size={16} color={colors.gray} style={styles.icon} />
-      <TextInput
-        style={styles.iconInputText}
-        value={value}
-        onChangeText={onChange}
-        placeholder="AAAA-MM-DD"
-        placeholderTextColor={colors.gray}
-        keyboardType="numbers-and-punctuation"
-        autoCapitalize="none"
-      />
+    <>
+      <TouchableOpacity
+        onPress={() => setOpen(true)}
+        activeOpacity={0.7}
+        style={[styles.input, styles.iconInputRow, error && styles.inputError]}
+      >
+        <Ionicons name="calendar-outline" size={16} color={colors.gray} style={styles.icon} />
+        <Text style={[styles.pickerValue, !value && styles.placeholder]}>
+          {value || "AAAA-MM-DD"}
+        </Text>
+        <Ionicons name="chevron-down" size={16} color={colors.gray} />
+      </TouchableOpacity>
+
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setOpen(false)} />
+        <View style={styles.dateSheet}>
+          <View style={styles.dateHeader}>
+            <Text style={styles.dateTitle}>Selecciona la fecha</Text>
+          </View>
+          <View style={styles.wheelRow}>
+            <WheelColumn
+              label="Día"
+              items={days.map((d) => ({ key: d, label: String(d) }))}
+              selected={safeDay}
+              onSelect={setDay}
+            />
+            <WheelColumn
+              label="Mes"
+              items={MONTHS_ES.map((name, i) => ({ key: i + 1, label: name }))}
+              selected={month}
+              onSelect={setMonth}
+            />
+            <WheelColumn
+              label="Año"
+              items={years.map((y) => ({ key: y, label: String(y) }))}
+              selected={year}
+              onSelect={setYear}
+            />
+          </View>
+          <View style={styles.dateActions}>
+            <TouchableOpacity style={styles.dateConfirm} onPress={confirm}>
+              <Text style={styles.dateConfirmText}>Listo</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+interface WheelColumnProps {
+  label: string;
+  items: { key: number; label: string }[];
+  selected: number;
+  onSelect: (value: number) => void;
+}
+
+function WheelColumn({ label, items, selected, onSelect }: WheelColumnProps) {
+  return (
+    <View style={styles.wheelColumn}>
+      <Text style={styles.wheelLabel}>{label}</Text>
+      <ScrollView
+        style={styles.wheelScroll}
+        showsVerticalScrollIndicator={false}
+        nestedScrollEnabled
+      >
+        {items.map((item) => {
+          const isSelected = item.key === selected;
+          return (
+            <TouchableOpacity
+              key={item.key}
+              style={[styles.wheelItem, isSelected && styles.wheelItemSelected]}
+              onPress={() => onSelect(item.key)}
+            >
+              <Text style={[styles.wheelItemText, isSelected && styles.wheelItemTextSelected]}>
+                {item.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
+interface ArrayTagInputProps {
+  value: string[];
+  onChange: (value: string[]) => void;
+  error: boolean;
+}
+
+/**
+ * Editable list for json fields declared as `array_of: string`
+ * (e.g. dietary_restrictions). Renders existing entries as removable chips
+ * plus an input to append new ones.
+ */
+function ArrayTagInput({ value, onChange, error }: ArrayTagInputProps) {
+  const [draft, setDraft] = useState("");
+
+  const add = () => {
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    if (value.some((v) => v.toLowerCase() === trimmed.toLowerCase())) {
+      setDraft("");
+      return;
+    }
+    onChange([...value, trimmed]);
+    setDraft("");
+  };
+
+  const remove = (index: number) => {
+    onChange(value.filter((_, i) => i !== index));
+  };
+
+  return (
+    <View>
+      {value.length > 0 && (
+        <View style={styles.chipWrap}>
+          {value.map((tag, index) => (
+            <View key={`${tag}-${index}`} style={styles.chip}>
+              <Text style={styles.chipText}>{tag}</Text>
+              <TouchableOpacity onPress={() => remove(index)} hitSlop={6}>
+                <Ionicons name="close" size={14} color={colors.mountainPurple} />
+              </TouchableOpacity>
+            </View>
+          ))}
+        </View>
+      )}
+      <View style={[styles.input, styles.iconInputRow, error && styles.inputError]}>
+        <TextInput
+          style={styles.iconInputText}
+          value={draft}
+          onChangeText={setDraft}
+          placeholder="Agrega y presiona +"
+          placeholderTextColor={colors.gray}
+          onSubmitEditing={add}
+          returnKeyType="done"
+          blurOnSubmit={false}
+        />
+        <TouchableOpacity onPress={add} hitSlop={8}>
+          <Ionicons name="add-circle" size={22} color={colors.mountainPurple} />
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -433,5 +629,102 @@ const styles = StyleSheet.create({
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.medium,
     marginTop: 4,
+  },
+  chipWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(107, 76, 154, 0.1)",
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+  },
+  chipText: {
+    fontSize: typography.sizes.sm,
+    color: colors.mountainPurple,
+    fontWeight: typography.weights.medium,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(61, 61, 92, 0.5)",
+  },
+  dateSheet: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: colors.white,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    paddingBottom: spacing["3xl"],
+  },
+  dateHeader: {
+    alignItems: "center",
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.lightGray,
+  },
+  dateTitle: {
+    fontSize: typography.sizes.base,
+    fontWeight: typography.weights.bold,
+    color: colors.rockGray,
+  },
+  wheelRow: {
+    flexDirection: "row",
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+  },
+  wheelColumn: {
+    flex: 1,
+    alignItems: "center",
+  },
+  wheelLabel: {
+    fontSize: typography.sizes.xs,
+    color: colors.gray,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: spacing.sm,
+  },
+  wheelScroll: {
+    height: 200,
+    width: "100%",
+  },
+  wheelItem: {
+    paddingVertical: 10,
+    alignItems: "center",
+    borderRadius: 8,
+  },
+  wheelItemSelected: {
+    backgroundColor: "rgba(107, 76, 154, 0.1)",
+  },
+  wheelItemText: {
+    fontSize: typography.sizes.base,
+    color: colors.gray,
+  },
+  wheelItemTextSelected: {
+    color: colors.mountainPurple,
+    fontWeight: typography.weights.bold,
+  },
+  dateActions: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+  },
+  dateConfirm: {
+    backgroundColor: colors.mountainPurple,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  dateConfirmText: {
+    color: colors.white,
+    fontSize: typography.sizes.base,
+    fontWeight: typography.weights.semibold,
   },
 });
