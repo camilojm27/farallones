@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  Alert,
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -22,6 +23,8 @@ import {
   useUpdateAttendance,
   useEventRegistrationForm,
   useRegisterForEvent,
+  useCancelEvent,
+  useDeleteEvent,
 } from "../../../hooks/useEvent";
 import { pulseAnimation } from "../../../utils/animations";
 import { useEffect, useState } from "react";
@@ -94,6 +97,9 @@ export default function EventDetailScreen() {
   const eventQuery = useEvent(slug);
   const attendeesQuery = useEventAttendees(slug);
   const updateAttendance = useUpdateAttendance(slug!);
+  const communitySlug = eventQuery.data?.community?.slug;
+  const cancelEvent = useCancelEvent(slug!, communitySlug);
+  const deleteEvent = useDeleteEvent(slug!, communitySlug);
 
   const event = eventQuery.data;
   const attendees = attendeesQuery.data ?? [];
@@ -103,6 +109,7 @@ export default function EventDetailScreen() {
 
   const isRegistered = !!event?.registration;
   const reg = event?.registration;
+  const canChangeStatus = !!reg && ["going", "maybe", "not_going"].includes(reg.status);
 
   // Only fetch the registration form for users who haven't registered yet, so we
   // can decide whether "Asistir" can POST directly or must open the form screen.
@@ -150,6 +157,47 @@ export default function EventDetailScreen() {
     updateAttendance.mutate({ attendeeId: reg.id, status });
   };
 
+  const handleEdit = () => {
+    if (communitySlug) {
+      router.push(`/(community)/${communitySlug}/events/new?event=${slug}` as any);
+    }
+  };
+
+  const handleCancelEvent = () => {
+    Alert.alert(
+      "Cancelar evento",
+      "El evento quedará marcado como cancelado para todos los asistentes. ¿Continuar?",
+      [
+        { text: "Volver", style: "cancel" },
+        { text: "Cancelar evento", style: "destructive", onPress: () => cancelEvent.mutate() },
+      ],
+    );
+  };
+
+  const handleDeleteEvent = () => {
+    Alert.alert("Eliminar evento", "Esta acción no se puede deshacer.", [
+      { text: "Volver", style: "cancel" },
+      {
+        text: "Eliminar",
+        style: "destructive",
+        onPress: () => deleteEvent.mutate(undefined, { onSuccess: () => router.back() }),
+      },
+    ]);
+  };
+
+  const handleOrganizerMenu = () => {
+    if (!event) return;
+    const buttons: { text: string; style?: "cancel" | "destructive"; onPress?: () => void }[] = [
+      { text: "Editar evento", onPress: handleEdit },
+    ];
+    if (event.status !== "cancelled") {
+      buttons.push({ text: "Cancelar evento", onPress: handleCancelEvent });
+    }
+    buttons.push({ text: "Eliminar evento", style: "destructive", onPress: handleDeleteEvent });
+    buttons.push({ text: "Cerrar", style: "cancel" });
+    Alert.alert("Acciones del evento", undefined, buttons);
+  };
+
   if (loading) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
@@ -189,6 +237,12 @@ export default function EventDetailScreen() {
             <Ionicons name="chevron-back" size={22} color={colors.white} />
           </TouchableOpacity>
 
+          {event.viewer?.can_edit && (
+            <TouchableOpacity style={styles.menuButton} onPress={handleOrganizerMenu}>
+              <Ionicons name="ellipsis-horizontal" size={22} color={colors.white} />
+            </TouchableOpacity>
+          )}
+
           <View style={styles.heroOverlay}>
             <Text style={styles.heroTitle}>{event.title}</Text>
             {event.community && (
@@ -198,6 +252,21 @@ export default function EventDetailScreen() {
         </View>
 
         <View style={styles.body}>
+          {event.status === "cancelled" && (
+            <View style={styles.cancelledBanner}>
+              <Ionicons name="close-circle" size={18} color={colors.adventureCoral} />
+              <Text style={styles.cancelledBannerText}>Este evento fue cancelado.</Text>
+            </View>
+          )}
+          {event.status === "draft" && (
+            <View style={styles.draftBanner}>
+              <Ionicons name="create-outline" size={18} color={colors.gray} />
+              <Text style={styles.draftBannerText}>
+                Este evento es un borrador. Publícalo desde “Editar evento”.
+              </Text>
+            </View>
+          )}
+
           {showConfirmation && (
             <View style={styles.confirmationBox}>
               <Ionicons name="checkmark-circle" size={20} color={colors.trailGreen} />
@@ -209,7 +278,7 @@ export default function EventDetailScreen() {
             </View>
           )}
 
-          {reg?.verification_status && (
+          {(reg?.verification_status === "pending_verification" || reg?.verification_status === "rejected") && (
             <View style={[styles.verificationBox, reg.verification_status === "pending_verification" ? styles.verificationPending : styles.verificationRejected]}>
               <Ionicons
                 name={reg.verification_status === "pending_verification" ? "time-outline" : "close-circle-outline"}
@@ -234,22 +303,8 @@ export default function EventDetailScreen() {
 
           {reg?.status && (
             <View style={styles.statusRow}>
+              <Text style={styles.statusRowLabel}>Tu estado:</Text>
               <Badge label={statusLabel(reg.status)} variant={statusVariant(reg.status)} />
-              {reg.status === "going" && (
-                <TouchableOpacity onPress={() => handleChangeStatus("maybe")}>
-                  <Text style={styles.changeStatusLink}>Cambiar a Quizás</Text>
-                </TouchableOpacity>
-              )}
-              {reg.status === "maybe" && (
-                <TouchableOpacity onPress={() => handleChangeStatus("going")}>
-                  <Text style={styles.changeStatusLink}>Cambiar a Asistiendo</Text>
-                </TouchableOpacity>
-              )}
-              {(reg.status === "going" || reg.status === "maybe") && (
-                <TouchableOpacity onPress={() => handleChangeStatus("not_going")}>
-                  <Text style={styles.cancelLink}>No asistiré</Text>
-                </TouchableOpacity>
-              )}
             </View>
           )}
 
@@ -322,16 +377,76 @@ export default function EventDetailScreen() {
       </ScrollView>
 
       <View style={styles.bottomBar}>
-        <Animated.View style={heartbeat.animatedStyle}>
-          <Button
-            title={isRegistered ? "Cambiar inscripción" : "Asistir"}
-            onPress={handleAttend}
-            variant="primary"
-            loading={registerMutation.isPending}
-            style={styles.attendButton}
-          />
-        </Animated.View>
+        {event.status === "cancelled" ? (
+          <Text style={styles.bottomNote}>Este evento fue cancelado.</Text>
+        ) : event.status === "draft" ? (
+          <Button title="Editar / publicar" onPress={handleEdit} variant="primary" style={styles.attendButton} />
+        ) : !isRegistered ? (
+          <Animated.View style={heartbeat.animatedStyle}>
+            <Button
+              title="Asistir"
+              onPress={handleAttend}
+              variant="primary"
+              loading={registerMutation.isPending}
+              style={styles.attendButton}
+            />
+          </Animated.View>
+        ) : canChangeStatus ? (
+          <>
+            <Text style={styles.bottomBarLabel}>¿Vas a ir?</Text>
+            <StatusSegment
+              current={reg!.status}
+              onChange={handleChangeStatus}
+              loading={updateAttendance.isPending}
+            />
+          </>
+        ) : (
+          <Text style={styles.bottomNote}>{statusNote(reg!.status)}</Text>
+        )}
       </View>
+    </View>
+  );
+}
+
+function statusNote(status: string): string {
+  const map: Record<string, string> = {
+    pending_approval: "Tu inscripción está pendiente de aprobación del organizador.",
+    waitlist: "Estás en lista de espera. Te avisaremos si se libera un cupo.",
+    rejected: "Tu inscripción fue rechazada.",
+  };
+  return map[status] ?? "Estado gestionado por el organizador.";
+}
+
+function StatusSegment({
+  current,
+  onChange,
+  loading,
+}: {
+  current: string;
+  onChange: (status: "maybe" | "going" | "not_going") => void;
+  loading: boolean;
+}) {
+  const options: { value: "going" | "maybe" | "not_going"; label: string }[] = [
+    { value: "going", label: "Asistiré" },
+    { value: "maybe", label: "Quizás" },
+    { value: "not_going", label: "No iré" },
+  ];
+  return (
+    <View style={styles.segment}>
+      {options.map((opt) => {
+        const active = current === opt.value;
+        return (
+          <TouchableOpacity
+            key={opt.value}
+            style={[styles.segmentItem, active && styles.segmentItemActive]}
+            onPress={() => !active && onChange(opt.value)}
+            disabled={loading}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{opt.label}</Text>
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 }
@@ -430,11 +545,95 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  menuButton: {
+    position: "absolute",
+    top: 56,
+    right: spacing.lg,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(0,0,0,0.3)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
   heroOverlay: {
     position: "absolute",
     bottom: spacing.xl,
     left: spacing.xl,
     right: spacing.xl,
+  },
+  cancelledBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: 8,
+    marginBottom: spacing.lg,
+    backgroundColor: "rgba(255, 107, 107, 0.1)",
+    borderLeftWidth: 3,
+    borderLeftColor: colors.adventureCoral,
+  },
+  cancelledBannerText: {
+    flex: 1,
+    fontSize: typography.sizes.sm,
+    color: colors.adventureCoral,
+    fontWeight: typography.weights.semibold,
+  },
+  draftBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: 8,
+    marginBottom: spacing.lg,
+    backgroundColor: "rgba(0,0,0,0.05)",
+  },
+  draftBannerText: {
+    flex: 1,
+    fontSize: typography.sizes.sm,
+    color: colors.gray,
+  },
+  statusRowLabel: {
+    fontSize: typography.sizes.sm,
+    color: colors.gray,
+    fontWeight: typography.weights.medium,
+  },
+  segment: {
+    flexDirection: "row",
+    backgroundColor: colors.mistWhite,
+    borderRadius: 12,
+    padding: 4,
+    gap: 4,
+  },
+  segmentItem: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 9,
+    alignItems: "center",
+  },
+  segmentItemActive: {
+    backgroundColor: colors.mountainPurple,
+  },
+  segmentText: {
+    fontSize: typography.sizes.sm,
+    fontWeight: typography.weights.semibold,
+    color: colors.rockGray,
+  },
+  segmentTextActive: {
+    color: colors.white,
+  },
+  bottomBarLabel: {
+    fontSize: typography.sizes.xs,
+    color: colors.gray,
+    fontWeight: typography.weights.medium,
+    marginBottom: spacing.sm,
+  },
+  bottomNote: {
+    fontSize: typography.sizes.sm,
+    color: colors.gray,
+    textAlign: "center",
+    paddingVertical: spacing.sm,
+    lineHeight: 20,
   },
   heroTitle: {
     fontSize: typography.sizes["2xl"],

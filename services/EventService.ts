@@ -46,6 +46,15 @@ export const EventService = {
         return response.data.data;
     },
 
+    cancel: async (slug: string): Promise<EventDetail> => {
+        const response = await axios.post<SingleResource<EventDetail>>(`/events/${slug}/cancel`);
+        return response.data.data;
+    },
+
+    remove: async (slug: string): Promise<void> => {
+        await axios.delete(`/events/${slug}`);
+    },
+
     getRegistrationForm: async (slug: string): Promise<RegistrationFormResponse> => {
         const response = await axios.get<SingleResource<RegistrationFormResponse>>(
             `/events/${slug}/registration-form`,
