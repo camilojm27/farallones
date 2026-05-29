@@ -115,16 +115,56 @@ export interface EventAttendee {
     verification_status: VerificationStatus;
 }
 
+export type EventMode = 'in_person' | 'virtual' | 'hybrid';
+export type EventVisibility =
+    | 'members_only'
+    | 'public_with_community_membership'
+    | 'public_open';
+export type EventRegistrationPolicy = 'auto' | 'requires_approval';
+
 export interface EventDetail extends CommunityEvent {
     capacity: number | null;
     attendee_count: number;
     requires_transport: boolean;
+    registration_policy?: EventRegistrationPolicy;
+    auto_invite_to_community_on_register?: boolean;
+    allow_plus_ones?: boolean;
+    allow_waitlist?: boolean;
+    viewer?: {
+        is_creator: boolean;
+        can_edit: boolean;
+        can_register: boolean;
+    };
     registration?: {
         id: number;
         status: EventAttendeeStatus;
         verification_status: VerificationStatus;
         review_note?: string | null;
     } | null;
+}
+
+/**
+ * Payload for create/update of an event. All flags optional so the same shape
+ * works for PATCH; the create flow always sends the required fields.
+ */
+export interface EventFormPayload {
+    title: string;
+    description?: string | null;
+    cover_image_url?: string | null;
+    mode: EventMode;
+    location_name?: string | null;
+    location_address?: string | null;
+    virtual_url?: string | null;
+    starts_at: string;
+    ends_at: string;
+    timezone?: string | null;
+    visibility?: EventVisibility;
+    registration_policy?: EventRegistrationPolicy;
+    auto_invite_to_community_on_register?: boolean;
+    capacity?: number | null;
+    requires_transport?: boolean;
+    allow_plus_ones?: boolean;
+    allow_waitlist?: boolean;
 }
 
 export type FieldVerificationLevel = 'self_declared' | 'org_verified' | 'system_verified';

@@ -321,6 +321,18 @@ export default function CommunityDetailScreen() {
                     <View style={styles.section}>
                         <View style={styles.sectionHeader}>
                             <Text style={styles.sectionTitle}>Próximos eventos</Text>
+                            {viewer?.is_owner ? (
+                                <TouchableOpacity
+                                    style={styles.createEventButton}
+                                    onPress={() =>
+                                        router.push(`/(community)/${slug}/events/new` as any)
+                                    }
+                                    activeOpacity={0.8}
+                                >
+                                    <Ionicons name="add" size={18} color={COLORS.white} />
+                                    <Text style={styles.createEventText}>Crear</Text>
+                                </TouchableOpacity>
+                            ) : null}
                         </View>
                         {eventsQuery.isLoading ? (
                             <ActivityIndicator color={COLORS.primary} />
@@ -369,6 +381,19 @@ export default function CommunityDetailScreen() {
                                             </Text>
                                         ) : null}
                                     </View>
+                                    {viewer?.is_owner ? (
+                                        <TouchableOpacity
+                                            style={styles.eventEditButton}
+                                            onPress={() =>
+                                                router.push(
+                                                    `/(community)/${slug}/events/new?event=${event.slug}` as any,
+                                                )
+                                            }
+                                            hitSlop={8}
+                                        >
+                                            <Ionicons name="create-outline" size={18} color={COLORS.primary} />
+                                        </TouchableOpacity>
+                                    ) : null}
                                 </TouchableOpacity>
                             ))
                         )}
@@ -533,12 +558,35 @@ const styles = StyleSheet.create({
     },
     ownerBannerText: { color: COLORS.text, fontWeight: '700', fontSize: 15 },
     section: { marginBottom: 8 },
-    sectionHeader: { marginBottom: 12 },
+    sectionHeader: {
+        marginBottom: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+    },
     sectionTitle: {
         fontSize: 18,
         fontWeight: 'bold',
         color: COLORS.text,
         letterSpacing: 0.3,
+    },
+    createEventButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        backgroundColor: COLORS.secondary,
+        paddingVertical: 7,
+        paddingHorizontal: 12,
+        borderRadius: 999,
+    },
+    createEventText: { color: COLORS.white, fontWeight: '700', fontSize: 13 },
+    eventEditButton: {
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: 'rgba(107, 76, 154, 0.08)',
     },
     emptyEvents: {
         alignItems: 'center',
