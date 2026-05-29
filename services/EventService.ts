@@ -1,6 +1,7 @@
 import axios from '../utils/axios';
 import type {
     EventDetail,
+    EventFormPayload,
     RegistrationFormResponse,
     RegisterForEventPayload,
     RegisterForEventResponse,
@@ -24,6 +25,24 @@ export const EventService = {
 
     getBySlug: async (slug: string): Promise<EventDetail> => {
         const response = await axios.get<SingleResource<EventDetail>>(`/events/${slug}`);
+        return response.data.data;
+    },
+
+    create: async (communitySlug: string, payload: EventFormPayload): Promise<EventDetail> => {
+        const response = await axios.post<SingleResource<EventDetail>>(
+            `/communities/${communitySlug}/events`,
+            payload,
+        );
+        return response.data.data;
+    },
+
+    update: async (slug: string, payload: Partial<EventFormPayload>): Promise<EventDetail> => {
+        const response = await axios.patch<SingleResource<EventDetail>>(`/events/${slug}`, payload);
+        return response.data.data;
+    },
+
+    publish: async (slug: string): Promise<EventDetail> => {
+        const response = await axios.post<SingleResource<EventDetail>>(`/events/${slug}/publish`);
         return response.data.data;
     },
 

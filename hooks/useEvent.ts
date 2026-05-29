@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EventService } from '../services/EventService';
 import { feedKeys } from './useFeed';
-import type { RegisterForEventPayload, UpdateAttendancePayload } from '../types';
+import { communityKeys } from './useCommunity';
+import type {
+    EventFormPayload,
+    RegisterForEventPayload,
+    UpdateAttendancePayload,
+} from '../types';
 
 export const eventKeys = {
     all: ['events'] as const,
@@ -49,6 +54,48 @@ export function useRegisterForEvent(slug: string) {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: eventKeys.detail(slug) });
             qc.invalidateQueries({ queryKey: eventKeys.attendees(slug) });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+        },
+    });
+}
+
+export function useCreateEvent(communitySlug: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (payload: EventFormPayload) => EventService.create(communitySlug, payload),
+        onSuccess: (event) => {
+            qc.invalidateQueries({ queryKey: communityKeys.events(communitySlug) });
+            qc.invalidateQueries({ queryKey: communityKeys.detail(communitySlug) });
+            qc.setQueryData(eventKeys.detail(event.slug), event);
+        },
+    });
+}
+
+export function useUpdateEvent(slug: string, communitySlug?: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (payload: Partial<EventFormPayload>) => EventService.update(slug, payload),
+        onSuccess: (event) => {
+            qc.setQueryData(eventKeys.detail(slug), event);
+            qc.invalidateQueries({ queryKey: eventKeys.detail(slug) });
+            if (communitySlug) {
+                qc.invalidateQueries({ queryKey: communityKeys.events(communitySlug) });
+            }
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+        },
+    });
+}
+
+export function usePublishEvent(slug: string, communitySlug?: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: () => EventService.publish(slug),
+        onSuccess: (event) => {
+            qc.setQueryData(eventKeys.detail(slug), event);
+            qc.invalidateQueries({ queryKey: eventKeys.detail(slug) });
+            if (communitySlug) {
+                qc.invalidateQueries({ queryKey: communityKeys.events(communitySlug) });
+            }
             qc.invalidateQueries({ queryKey: feedKeys.all });
         },
     });
