@@ -318,16 +318,14 @@ export default function CommunityDetailScreen() {
                         )}
                     </View>
 
-                    {viewer?.is_owner ? (
+                    {viewer?.is_owner || viewer?.role_key === 'admin' || viewer?.role_key === 'moderator' ? (
                         <TouchableOpacity
                             style={styles.adminRow}
-                            onPress={() =>
-                                router.push(`/(community)/${slug}/admin/field-requirements` as any)
-                            }
+                            onPress={() => router.push(`/(community)/${slug}/admin` as any)}
                             activeOpacity={0.7}
                         >
-                            <Ionicons name="options-outline" size={18} color={COLORS.primary} />
-                            <Text style={styles.adminRowText}>Campos requeridos de la comunidad</Text>
+                            <Ionicons name="settings-outline" size={18} color={COLORS.primary} />
+                            <Text style={styles.adminRowText}>Administrar comunidad</Text>
                             <Ionicons name="chevron-forward" size={18} color={COLORS.gray} />
                         </TouchableOpacity>
                     ) : null}
