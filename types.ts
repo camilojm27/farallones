@@ -168,6 +168,42 @@ export interface EventFormPayload {
 }
 
 // --------------------------------------------------------------------------
+// Community admin: invites + join requests (FARA-14)
+// --------------------------------------------------------------------------
+
+export interface CommunityInvite {
+    id: number;
+    community_id: number;
+    code: string;
+    max_uses: number | null;
+    uses_count: number;
+    expires_at: string | null;
+    revoked_at: string | null;
+    role_on_join: CommunityRoleKey;
+    invited_email: string | null;
+    created_at: string;
+}
+
+export interface CreateInvitePayload {
+    role_on_join?: CommunityRoleKey;
+    max_uses?: number | null;
+    expires_at?: string | null;
+    invited_email?: string | null;
+}
+
+export interface JoinRequest {
+    id: number;
+    community_id: number;
+    user_id: number;
+    status: 'pending' | 'approved' | 'rejected' | 'cancelled' | string;
+    message: string | null;
+    extra_data: Record<string, unknown>;
+    source: string | null;
+    review_note: string | null;
+    created_at: string;
+}
+
+// --------------------------------------------------------------------------
 // Transport (FARA-22 / FARA-23)
 // --------------------------------------------------------------------------
 
