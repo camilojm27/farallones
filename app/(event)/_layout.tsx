@@ -5,6 +5,7 @@ export default function EventLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="[slug]/index" />
       <Stack.Screen name="[slug]/register" />
+      <Stack.Screen name="[slug]/transport" />
     </Stack>
   );
 }

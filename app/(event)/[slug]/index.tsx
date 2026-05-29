@@ -286,10 +286,15 @@ export default function EventDetailScreen() {
 
           {event.requires_transport && (
             <View style={styles.section}>
-              <View style={styles.transportBanner}>
+              <TouchableOpacity
+                style={styles.transportBanner}
+                onPress={() => router.push(`/(event)/${slug}/transport` as any)}
+                activeOpacity={0.7}
+              >
                 <Ionicons name="car-outline" size={18} color={colors.mountainPurple} />
-                <Text style={styles.transportText}>Este evento incluye coordinación de transporte</Text>
-              </View>
+                <Text style={styles.transportText}>Coordina o busca transporte para este evento</Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.mountainPurple} />
+              </TouchableOpacity>
             </View>
           )}
 
