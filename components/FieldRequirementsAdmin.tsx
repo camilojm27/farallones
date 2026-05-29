@@ -1,0 +1,432 @@
+import React, { useMemo, useState } from 'react';
+import {
+    ActivityIndicator,
+    Alert,
+    ScrollView,
+    StyleSheet,
+    Switch,
+    Text,
+    TouchableOpacity,
+    View,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { COLORS } from '../constants/Colors';
+import { Sheet } from './ui';
+import {
+    useFieldRequirements,
+    useProfileFieldCatalog,
+    useAddFieldRequirement,
+    useUpdateFieldRequirement,
+    useDeleteFieldRequirement,
+} from '../hooks/useFieldRequirements';
+import type {
+    FieldRequirement,
+    FieldRequirementScope,
+    FieldVerificationLevel,
+    ProfileFieldDefinition,
+} from '../types';
+
+interface Props {
+    scope: FieldRequirementScope;
+    slug: string;
+    title: string;
+    subtitle: string;
+}
+
+const VERIFICATION_LEVELS: {
+    value: FieldVerificationLevel;
+    label: string;
+    hint: string;
+    disabled?: boolean;
+}[] = [
+    { value: 'self_declared', label: 'Autodeclarado', hint: 'La persona lo escribe; no se verifica.' },
+    { value: 'org_verified', label: 'Verificado por la organización', hint: 'Un admin lo revisa antes de aprobar.' },
+    {
+        value: 'system_verified',
+        label: 'Verificado por el sistema',
+        hint: 'Próximamente.',
+        disabled: true,
+    },
+];
+
+export function humanizeFieldLabel(key: string | null | undefined): string {
+    if (!key) return 'Campo';
+    return key
+        .replace(/^profile\.fields\./, '')
+        .replace(/\.label$/, '')
+        .replace(/_/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }: Props) {
+    const router = useRouter();
+    const requirementsQuery = useFieldRequirements(scope, slug);
+    const catalogQuery = useProfileFieldCatalog();
+    const addRequirement = useAddFieldRequirement(scope, slug);
+    const updateRequirement = useUpdateFieldRequirement(scope, slug);
+    const deleteRequirement = useDeleteFieldRequirement(scope, slug);
+
+    const [addOpen, setAddOpen] = useState(false);
+
+    const requirements = useMemo(
+        () => [...(requirementsQuery.data ?? [])].sort((a, b) => a.display_order - b.display_order),
+        [requirementsQuery.data],
+    );
+    const catalog = catalogQuery.data ?? [];
+
+    // Catalog entries not already required (only globals can be added for now).
+    const availableFields = useMemo(() => {
+        const used = new Set(requirements.map((r) => r.field_key).filter(Boolean));
+        return catalog.filter((def) => !used.has(def.field_key));
+    }, [catalog, requirements]);
+
+    const labelFor = (requirement: FieldRequirement): string => {
+        if (requirement.field_key) {
+            const def = catalog.find((d) => d.field_key === requirement.field_key);
+            return humanizeFieldLabel(def?.i18n_label_key ?? requirement.field_key);
+        }
+        return `Campo personalizado #${requirement.custom_field_id}`;
+    };
+
+    const handleAdd = async (def: ProfileFieldDefinition) => {
+        const nextOrder = requirements.reduce((max, r) => Math.max(max, r.display_order), -1) + 1;
+        try {
+            await addRequirement.mutateAsync({
+                field_key: def.field_key,
+                is_required: true,
+                verification_level: 'self_declared',
+                display_order: nextOrder,
+            });
+            setAddOpen(false);
+        } catch (error: any) {
+            Alert.alert('No se pudo agregar', error?.response?.data?.message ?? 'Intenta de nuevo.');
+        }
+    };
+
+    const handleToggleRequired = (requirement: FieldRequirement, value: boolean) => {
+        updateRequirement.mutate({ id: requirement.id, is_required: value });
+    };
+
+    const handleVerification = (requirement: FieldRequirement, level: FieldVerificationLevel) => {
+        if (level === requirement.verification_level) return;
+        updateRequirement.mutate({ id: requirement.id, verification_level: level });
+    };
+
+    const handleMove = (index: number, direction: -1 | 1) => {
+        const target = index + direction;
+        if (target < 0 || target >= requirements.length) return;
+        const a = requirements[index];
+        const b = requirements[target];
+        // Swap display_order between the two neighbours.
+        updateRequirement.mutate({ id: a.id, display_order: b.display_order });
+        updateRequirement.mutate({ id: b.id, display_order: a.display_order });
+    };
+
+    const handleDelete = (requirement: FieldRequirement) => {
+        Alert.alert('Quitar campo', `¿Quitar "${labelFor(requirement)}" de los requisitos?`, [
+            { text: 'Cancelar', style: 'cancel' },
+            {
+                text: 'Quitar',
+                style: 'destructive',
+                onPress: () => deleteRequirement.mutate(requirement.id),
+            },
+        ]);
+    };
+
+    const requiredForPreview = requirements.filter((r) => r.is_required);
+
+    return (
+        <SafeAreaView style={styles.container} edges={['top']}>
+            <View style={styles.header}>
+                <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel="Volver">
+                    <Ionicons name="arrow-back" size={22} color={COLORS.primary} />
+                </TouchableOpacity>
+                <Text style={styles.headerTitle} numberOfLines={1}>
+                    {title}
+                </Text>
+                <View style={styles.headerSpacer} />
+            </View>
+
+            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+                <Text style={styles.subtitle}>{subtitle}</Text>
+
+                {requirementsQuery.isLoading ? (
+                    <ActivityIndicator color={COLORS.primary} style={{ marginTop: 24 }} />
+                ) : requirements.length === 0 ? (
+                    <View style={styles.empty}>
+                        <Ionicons name="list-outline" size={28} color={COLORS.gray} />
+                        <Text style={styles.emptyText}>Aún no pides ningún campo.</Text>
+                    </View>
+                ) : (
+                    requirements.map((requirement, index) => (
+                        <View key={requirement.id} style={styles.reqCard}>
+                            <View style={styles.reqHeader}>
+                                <View style={styles.reqTitleWrap}>
+                                    <Text style={styles.reqTitle}>{labelFor(requirement)}</Text>
+                                    <Text style={styles.reqType}>
+                                        {requirement.type === 'global' ? 'Catálogo' : 'Personalizado'}
+                                    </Text>
+                                </View>
+                                <View style={styles.reqActions}>
+                                    <TouchableOpacity onPress={() => handleMove(index, -1)} disabled={index === 0} hitSlop={6}>
+                                        <Ionicons
+                                            name="chevron-up"
+                                            size={20}
+                                            color={index === 0 ? COLORS.lightGray : COLORS.gray}
+                                        />
+                                    </TouchableOpacity>
+                                    <TouchableOpacity
+                                        onPress={() => handleMove(index, 1)}
+                                        disabled={index === requirements.length - 1}
+                                        hitSlop={6}
+                                    >
+                                        <Ionicons
+                                            name="chevron-down"
+                                            size={20}
+                                            color={index === requirements.length - 1 ? COLORS.lightGray : COLORS.gray}
+                                        />
+                                    </TouchableOpacity>
+                                    <TouchableOpacity onPress={() => handleDelete(requirement)} hitSlop={6}>
+                                        <Ionicons name="trash-outline" size={18} color="#FF6B6B" />
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+
+                            <View style={styles.requiredRow}>
+                                <Text style={styles.requiredLabel}>Obligatorio</Text>
+                                <Switch
+                                    value={requirement.is_required}
+                                    onValueChange={(v) => handleToggleRequired(requirement, v)}
+                                    trackColor={{ true: COLORS.primary, false: COLORS.lightGray }}
+                                    thumbColor={COLORS.white}
+                                />
+                            </View>
+
+                            <Text style={styles.verifLabel}>Nivel de verificación</Text>
+                            {VERIFICATION_LEVELS.map((level) => {
+                                const selected = requirement.verification_level === level.value;
+                                return (
+                                    <TouchableOpacity
+                                        key={level.value}
+                                        style={[
+                                            styles.verifOption,
+                                            selected && styles.verifOptionSelected,
+                                            level.disabled && styles.verifOptionDisabled,
+                                        ]}
+                                        disabled={level.disabled}
+                                        onPress={() => handleVerification(requirement, level.value)}
+                                        activeOpacity={0.8}
+                                    >
+                                        <Ionicons
+                                            name={selected ? 'radio-button-on' : 'radio-button-off'}
+                                            size={18}
+                                            color={selected ? COLORS.primary : COLORS.gray}
+                                        />
+                                        <View style={styles.verifTextWrap}>
+                                            <Text style={styles.verifText}>{level.label}</Text>
+                                            <Text style={styles.verifHint}>{level.hint}</Text>
+                                        </View>
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </View>
+                    ))
+                )}
+
+                <TouchableOpacity style={styles.addButton} onPress={() => setAddOpen(true)} activeOpacity={0.85}>
+                    <Ionicons name="add" size={20} color={COLORS.white} />
+                    <Text style={styles.addButtonText}>Agregar campo</Text>
+                </TouchableOpacity>
+
+                {/* Preview */}
+                <View style={styles.previewCard}>
+                    <View style={styles.previewHeader}>
+                        <Ionicons name="eye-outline" size={18} color={COLORS.primary} />
+                        <Text style={styles.previewTitle}>Vista previa</Text>
+                    </View>
+                    <Text style={styles.previewSubtitle}>
+                        Esto es lo que llenaría alguien que aún no tiene estos datos en su perfil:
+                    </Text>
+                    {requiredForPreview.length === 0 ? (
+                        <Text style={styles.previewEmpty}>Ningún campo obligatorio.</Text>
+                    ) : (
+                        requiredForPreview.map((r) => (
+                            <View key={r.id} style={styles.previewRow}>
+                                <Ionicons name="ellipse" size={6} color={COLORS.primary} />
+                                <Text style={styles.previewField}>{labelFor(r)}</Text>
+                                {r.verification_level === 'org_verified' ? (
+                                    <View style={styles.verifBadge}>
+                                        <Ionicons name="shield-checkmark" size={11} color={COLORS.primary} />
+                                        <Text style={styles.verifBadgeText}>Verificado</Text>
+                                    </View>
+                                ) : null}
+                            </View>
+                        ))
+                    )}
+                </View>
+            </ScrollView>
+
+            {/* Add sheet */}
+            <Sheet visible={addOpen} onClose={() => setAddOpen(false)} title="Agregar campo">
+                <View style={styles.sheetBody}>
+                    <Text style={styles.sheetSection}>Del catálogo</Text>
+                    {availableFields.length === 0 ? (
+                        <Text style={styles.sheetEmpty}>Ya agregaste todos los campos del catálogo.</Text>
+                    ) : (
+                        availableFields.map((def) => (
+                            <TouchableOpacity
+                                key={def.field_key}
+                                style={styles.catalogRow}
+                                onPress={() => handleAdd(def)}
+                                activeOpacity={0.7}
+                            >
+                                <View style={styles.catalogTextWrap}>
+                                    <Text style={styles.catalogLabel}>{humanizeFieldLabel(def.i18n_label_key)}</Text>
+                                    <Text style={styles.catalogMeta}>{def.data_type}</Text>
+                                </View>
+                                {def.is_pii ? (
+                                    <View style={styles.piiBadge}>
+                                        <Ionicons name="lock-closed-outline" size={11} color={COLORS.primary} />
+                                        <Text style={styles.piiText}>Privado</Text>
+                                    </View>
+                                ) : null}
+                                <Ionicons name="add-circle" size={22} color={COLORS.primary} />
+                            </TouchableOpacity>
+                        ))
+                    )}
+
+                    <Text style={styles.sheetSection}>Campo personalizado</Text>
+                    <View style={styles.soonRow}>
+                        <Ionicons name="construct-outline" size={16} color={COLORS.gray} />
+                        <Text style={styles.soonText}>
+                            La creación de campos personalizados llegará pronto.
+                        </Text>
+                    </View>
+                </View>
+            </Sheet>
+        </SafeAreaView>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: { flex: 1, backgroundColor: COLORS.background },
+    header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+    },
+    backButton: {
+        width: 40,
+        height: 40,
+        borderRadius: 12,
+        backgroundColor: 'rgba(107, 76, 154, 0.1)',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    headerSpacer: { width: 40 },
+    headerTitle: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: 'bold', color: COLORS.text },
+    content: { paddingHorizontal: 16, paddingBottom: 60 },
+    subtitle: { fontSize: 14, color: COLORS.gray, lineHeight: 20, marginBottom: 16 },
+    empty: { alignItems: 'center', paddingVertical: 32, gap: 10 },
+    emptyText: { color: COLORS.gray, fontSize: 14 },
+    reqCard: {
+        backgroundColor: COLORS.white,
+        borderRadius: 16,
+        padding: 16,
+        marginBottom: 12,
+        borderWidth: 1,
+        borderColor: COLORS.lightGray,
+    },
+    reqHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    reqTitleWrap: { flex: 1 },
+    reqTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text },
+    reqType: { fontSize: 12, color: COLORS.gray, marginTop: 2 },
+    reqActions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+    requiredRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginTop: 12,
+        marginBottom: 6,
+    },
+    requiredLabel: { fontSize: 15, fontWeight: '600', color: COLORS.text },
+    verifLabel: { fontSize: 13, fontWeight: '700', color: COLORS.text, marginTop: 8, marginBottom: 6 },
+    verifOption: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        paddingVertical: 8,
+        paddingHorizontal: 8,
+        borderRadius: 10,
+    },
+    verifOptionSelected: { backgroundColor: 'rgba(107, 76, 154, 0.06)' },
+    verifOptionDisabled: { opacity: 0.45 },
+    verifTextWrap: { flex: 1 },
+    verifText: { fontSize: 14, fontWeight: '600', color: COLORS.text },
+    verifHint: { fontSize: 12, color: COLORS.gray },
+    addButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        backgroundColor: COLORS.primary,
+        paddingVertical: 15,
+        borderRadius: 14,
+        marginTop: 6,
+    },
+    addButtonText: { color: COLORS.white, fontWeight: '700', fontSize: 15 },
+    previewCard: {
+        backgroundColor: COLORS.white,
+        borderRadius: 16,
+        padding: 16,
+        marginTop: 20,
+        borderWidth: 1,
+        borderColor: COLORS.lightGray,
+    },
+    previewHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+    previewTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text },
+    previewSubtitle: { fontSize: 12, color: COLORS.gray, lineHeight: 17, marginBottom: 12 },
+    previewEmpty: { fontSize: 13, color: COLORS.gray },
+    previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
+    previewField: { flex: 1, fontSize: 14, color: COLORS.text },
+    verifBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        backgroundColor: 'rgba(107, 76, 154, 0.1)',
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: 999,
+    },
+    verifBadgeText: { fontSize: 11, color: COLORS.primary, fontWeight: '600' },
+    sheetBody: { paddingHorizontal: 20, paddingTop: 12 },
+    sheetSection: { fontSize: 13, fontWeight: '700', color: COLORS.text, marginTop: 12, marginBottom: 8 },
+    sheetEmpty: { fontSize: 13, color: COLORS.gray, paddingVertical: 8 },
+    catalogRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        paddingVertical: 12,
+        borderBottomWidth: 1,
+        borderBottomColor: COLORS.lightGray,
+    },
+    catalogTextWrap: { flex: 1 },
+    catalogLabel: { fontSize: 15, fontWeight: '600', color: COLORS.text },
+    catalogMeta: { fontSize: 12, color: COLORS.gray, marginTop: 2 },
+    piiBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 3,
+        backgroundColor: 'rgba(107, 76, 154, 0.1)',
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 999,
+    },
+    piiText: { fontSize: 10, color: COLORS.primary, fontWeight: '600' },
+    soonRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
+    soonText: { flex: 1, fontSize: 13, color: COLORS.gray },
+});

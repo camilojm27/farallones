@@ -245,6 +245,30 @@ export interface FeedResponse {
     discover: EventDetail[];
 }
 
+export type FieldRequirementScope = 'community' | 'event';
+
+export interface FieldRequirement {
+    id: number;
+    type: 'global' | 'custom';
+    field_key: string | null;
+    custom_field_id: number | null;
+    is_required: boolean;
+    verification_level: FieldVerificationLevel;
+    display_order: number;
+    constraints: Record<string, unknown>;
+    created_at?: string;
+    updated_at?: string;
+}
+
+export interface FieldRequirementPayload {
+    field_key?: string | null;
+    custom_field_id?: number | null;
+    is_required?: boolean;
+    verification_level?: FieldVerificationLevel;
+    display_order?: number;
+    constraints?: Record<string, unknown>;
+}
+
 export interface ProfileFieldDefinition {
     field_key: string;
     data_type: ProfileFieldDataType | string;
