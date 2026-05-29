@@ -571,6 +571,10 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
   const [model, setModel] = useState("");
   const [year, setYear] = useState("");
   const [typePickerOpen, setTypePickerOpen] = useState(false);
+  const [yearPickerOpen, setYearPickerOpen] = useState(false);
+
+  const currentYear = new Date().getFullYear();
+  const yearOptions = Array.from({ length: 40 }, (_, i) => currentYear - i);
 
   const reset = () => {
     setPlate("");
@@ -658,13 +662,16 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
           <TextInput style={styles.input} value={model} onChangeText={setModel} />
         </FormField>
         <FormField label="Año">
-          <TextInput
-            style={styles.input}
-            value={year}
-            onChangeText={setYear}
-            keyboardType="number-pad"
-            maxLength={4}
-          />
+          <TouchableOpacity
+            onPress={() => setYearPickerOpen(true)}
+            activeOpacity={0.7}
+            style={[styles.input, styles.pickerRow]}
+          >
+            <Text style={[styles.pickerText, !year && styles.pickerPlaceholder]}>
+              {year || "Selecciona el año"}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={colors.gray} />
+          </TouchableOpacity>
         </FormField>
         <Button title="Guardar vehículo" variant="secondary" onPress={handleSubmit} loading={create.isPending} />
       </View>
@@ -686,6 +693,29 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
               ) : null}
             </TouchableOpacity>
           ))}
+        </View>
+      </Sheet>
+
+      <Sheet visible={yearPickerOpen} onClose={() => setYearPickerOpen(false)} title="Año del vehículo">
+        <View style={styles.sheetBody}>
+          {yearOptions.map((y) => {
+            const label = String(y);
+            return (
+              <TouchableOpacity
+                key={y}
+                style={styles.option}
+                onPress={() => {
+                  setYear(label);
+                  setYearPickerOpen(false);
+                }}
+              >
+                <Text style={styles.optionText}>{label}</Text>
+                {year === label ? (
+                  <Ionicons name="checkmark" size={18} color={colors.mountainPurple} />
+                ) : null}
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </Sheet>
     </Sheet>
@@ -1073,6 +1103,9 @@ const styles = StyleSheet.create({
   pickerText: {
     fontSize: typography.sizes.sm,
     color: colors.rockGray,
+  },
+  pickerPlaceholder: {
+    color: colors.gray,
   },
   option: {
     flexDirection: "row",
