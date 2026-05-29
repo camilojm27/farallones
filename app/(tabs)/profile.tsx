@@ -20,6 +20,8 @@ import { spacing } from "../../constants/spacing";
 import { typography } from "../../constants/typography";
 import { Button, Avatar, Badge, Sheet } from "../../components/ui";
 import { DynamicProfileField } from "../../components/DynamicProfileField";
+import { CountrySelector } from "../../components/CountrySelector";
+import { flagEmoji, findCountry } from "../../constants/countries";
 import {
   useProfileData,
   useUpdateProfileData,
@@ -223,8 +225,9 @@ function ProfileHeader({ user }: { user: User }) {
         ) : null}
         {user.country_code ? (
           <View style={styles.metaChip}>
-            <Ionicons name="flag-outline" size={12} color={colors.white} />
-            <Text style={styles.metaChipText}>{user.country_code}</Text>
+            <Text style={styles.metaChipText}>
+              {flagEmoji(user.country_code)} {findCountry(user.country_code)?.name ?? user.country_code}
+            </Text>
           </View>
         ) : null}
       </View>
@@ -521,14 +524,8 @@ function AddIdentityDocumentSheet({
   return (
     <Sheet visible={visible} onClose={onClose} title="Nuevo documento">
       <View style={styles.sheetBody}>
-        <FormField label="País (ISO-2)">
-          <TextInput
-            style={styles.input}
-            value={country}
-            onChangeText={setCountry}
-            autoCapitalize="characters"
-            maxLength={2}
-          />
+        <FormField label="País">
+          <CountrySelector value={country} onChange={setCountry} />
         </FormField>
         <FormField label="Tipo (ej. CC, CE, Pasaporte)">
           <TextInput

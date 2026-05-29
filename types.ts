@@ -139,10 +139,17 @@ export type ProfileFieldDataType =
     | 'number'
     | 'boolean'
     | 'identity_document'
+    | 'country'
     | 'select'
     | 'radio'
     | 'checkbox'
     | 'textarea';
+
+export interface Country {
+    code: string;
+    name: string;
+    dial_code: string;
+}
 
 export interface RegistrationRequirement {
     type: 'global' | 'custom';

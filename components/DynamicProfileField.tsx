@@ -5,6 +5,7 @@ import { colors } from "../constants/Colors";
 import { typography } from "../constants/typography";
 import { spacing } from "../constants/spacing";
 import { Sheet } from "./ui";
+import { CountrySelector } from "./CountrySelector";
 import type { RegistrationRequirement, ProfileFieldDataType } from "../types";
 
 /**
@@ -67,6 +68,16 @@ function renderInput(args: {
   error: boolean;
 }) {
   const { requirement, dataType, value, onChange, error } = args;
+
+  if (dataType === "country" || requirement.field_key === "country_code") {
+    return (
+      <CountrySelector
+        value={typeof value === "string" ? value : null}
+        onChange={onChange}
+        error={error}
+      />
+    );
+  }
 
   if (isEnumWithOptions(requirement) || dataType === "select" || dataType === "radio") {
     return (
