@@ -104,6 +104,36 @@ export function usePublishEvent(communitySlug?: string) {
     });
 }
 
+export function useCancelEvent(slug: string, communitySlug?: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: () => EventService.cancel(slug),
+        onSuccess: (event) => {
+            qc.setQueryData(eventKeys.detail(slug), event);
+            qc.invalidateQueries({ queryKey: eventKeys.detail(slug) });
+            if (communitySlug) {
+                qc.invalidateQueries({ queryKey: communityKeys.events(communitySlug) });
+            }
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+        },
+    });
+}
+
+export function useDeleteEvent(slug: string, communitySlug?: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: () => EventService.remove(slug),
+        onSuccess: () => {
+            qc.removeQueries({ queryKey: eventKeys.detail(slug) });
+            if (communitySlug) {
+                qc.invalidateQueries({ queryKey: communityKeys.events(communitySlug) });
+                qc.invalidateQueries({ queryKey: communityKeys.detail(communitySlug) });
+            }
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+        },
+    });
+}
+
 export function useUpdateAttendance(slug: string) {
     const qc = useQueryClient();
     return useMutation({
