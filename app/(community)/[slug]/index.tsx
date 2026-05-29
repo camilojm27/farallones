@@ -318,6 +318,20 @@ export default function CommunityDetailScreen() {
                         )}
                     </View>
 
+                    {viewer?.is_owner ? (
+                        <TouchableOpacity
+                            style={styles.adminRow}
+                            onPress={() =>
+                                router.push(`/(community)/${slug}/admin/field-requirements` as any)
+                            }
+                            activeOpacity={0.7}
+                        >
+                            <Ionicons name="options-outline" size={18} color={COLORS.primary} />
+                            <Text style={styles.adminRowText}>Campos requeridos de la comunidad</Text>
+                            <Ionicons name="chevron-forward" size={18} color={COLORS.gray} />
+                        </TouchableOpacity>
+                    ) : null}
+
                     <View style={styles.section}>
                         <View style={styles.sectionHeader}>
                             <Text style={styles.sectionTitle}>Próximos eventos</Text>
@@ -588,6 +602,20 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         backgroundColor: 'rgba(107, 76, 154, 0.08)',
     },
+    adminRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        backgroundColor: COLORS.white,
+        borderWidth: 1,
+        borderColor: COLORS.lightGray,
+        borderRadius: 14,
+        paddingHorizontal: 14,
+        paddingVertical: 14,
+        marginHorizontal: 20,
+        marginBottom: 8,
+    },
+    adminRowText: { flex: 1, color: COLORS.text, fontWeight: '600', fontSize: 14 },
     emptyEvents: {
         alignItems: 'center',
         paddingVertical: 24,

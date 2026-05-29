@@ -9,6 +9,8 @@ export default function CommunityLayout() {
             <Stack.Screen name="[slug]/edit" />
             <Stack.Screen name="[slug]/members" />
             <Stack.Screen name="[slug]/events/new" />
+            <Stack.Screen name="[slug]/admin/field-requirements" />
+            <Stack.Screen name="[slug]/events/[eventSlug]/field-requirements" />
         </Stack>
     );
 }
