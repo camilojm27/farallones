@@ -25,17 +25,22 @@ import {
 } from '../../../hooks/useCommunity';
 import type { CommunityEvent } from '../../../types';
 
-function formatEventDate(value: string | null | undefined) {
-    if (!value) {
-        return '';
-    }
+function getEventDay(value: string | null | undefined) {
+    if (!value) return '';
     const date = new Date(value);
-    return date.toLocaleDateString('es-CO', {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    return date.toLocaleDateString('es-CO', { day: 'numeric' });
+}
+
+function getEventMonth(value: string | null | undefined) {
+    if (!value) return '';
+    const date = new Date(value);
+    return date.toLocaleDateString('es-CO', { month: 'short' }).toUpperCase().replace('.', '');
+}
+
+function getEventTime(value: string | null | undefined) {
+    if (!value) return '';
+    const date = new Date(value);
+    return date.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
 }
 
 export default function CommunityDetailScreen() {
@@ -250,38 +255,50 @@ export default function CommunityDetailScreen() {
 
                     <View style={styles.actionContainer}>
                         {viewer?.is_owner ? (
-                            <View style={styles.ownerBanner}>
+                            <TouchableOpacity
+                                style={[styles.actionButton, styles.adminButton]}
+                                onPress={() => router.push(`/(community)/${slug}/admin` as any)}
+                                activeOpacity={0.8}
+                            >
                                 <Ionicons
-                                    name="star"
-                                    size={16}
-                                    color={COLORS.secondary}
+                                    name="settings-outline"
+                                    size={20}
+                                    color={COLORS.white}
+                                    style={{ marginRight: 8 }}
                                 />
-                                <Text style={styles.ownerBannerText}>
-                                    Eres el creador
+                                <Text style={styles.adminButtonText}>
+                                    Administrar comunidad
                                 </Text>
-                            </View>
+                            </TouchableOpacity>
                         ) : viewer?.is_member ? (
                             <>
-                                <View style={styles.memberBanner}>
-                                    <Ionicons
-                                        name="checkmark-circle"
-                                        size={18}
-                                        color={COLORS.success}
-                                    />
-                                    <Text style={styles.memberBannerText}>
-                                        Eres miembro
-                                    </Text>
-                                </View>
+                                {(viewer?.role_key === 'admin' || viewer?.role_key === 'moderator') && (
+                                    <TouchableOpacity
+                                        style={[styles.actionButton, styles.adminButton]}
+                                        onPress={() => router.push(`/(community)/${slug}/admin` as any)}
+                                        activeOpacity={0.8}
+                                    >
+                                        <Ionicons
+                                            name="settings-outline"
+                                            size={20}
+                                            color={COLORS.white}
+                                            style={{ marginRight: 8 }}
+                                        />
+                                        <Text style={styles.adminButtonText}>
+                                            Administrar comunidad
+                                        </Text>
+                                    </TouchableOpacity>
+                                )}
                                 <TouchableOpacity
                                     style={[styles.actionButton, styles.leaveButton]}
                                     onPress={handleLeave}
                                     disabled={actionLoading}
                                 >
                                     {leave.isPending ? (
-                                        <ActivityIndicator color={COLORS.primary} />
+                                        <ActivityIndicator color={COLORS.accent} />
                                     ) : (
                                         <Text style={styles.leaveButtonText}>
-                                            Abandonar
+                                            Abandonar comunidad
                                         </Text>
                                     )}
                                 </TouchableOpacity>
@@ -309,7 +326,7 @@ export default function CommunityDetailScreen() {
                                         />
                                         <Text style={styles.joinButtonText}>
                                             {community.visibility === 'public_request'
-                                                ? 'Unirse'
+                                                ? 'Unirse a la comunidad'
                                                 : 'Solicitar unirse'}
                                         </Text>
                                     </>
@@ -317,18 +334,6 @@ export default function CommunityDetailScreen() {
                             </TouchableOpacity>
                         )}
                     </View>
-
-                    {viewer?.is_owner || viewer?.role_key === 'admin' || viewer?.role_key === 'moderator' ? (
-                        <TouchableOpacity
-                            style={styles.adminRow}
-                            onPress={() => router.push(`/(community)/${slug}/admin` as any)}
-                            activeOpacity={0.7}
-                        >
-                            <Ionicons name="settings-outline" size={18} color={COLORS.primary} />
-                            <Text style={styles.adminRowText}>Administrar comunidad</Text>
-                            <Ionicons name="chevron-forward" size={18} color={COLORS.gray} />
-                        </TouchableOpacity>
-                    ) : null}
 
                     <View style={styles.section}>
                         <View style={styles.sectionHeader}>
@@ -368,8 +373,11 @@ export default function CommunityDetailScreen() {
                                     activeOpacity={0.7}
                                 >
                                     <View style={styles.eventDateBox}>
-                                        <Text style={styles.eventDateText}>
-                                            {formatEventDate(event.starts_at)}
+                                        <Text style={styles.eventMonthText}>
+                                            {getEventMonth(event.starts_at)}
+                                        </Text>
+                                        <Text style={styles.eventDayText}>
+                                            {getEventDay(event.starts_at)}
                                         </Text>
                                     </View>
                                     <View style={styles.eventBody}>
@@ -389,19 +397,29 @@ export default function CommunityDetailScreen() {
                                         >
                                             {event.title}
                                         </Text>
-                                        {event.location?.name ? (
-                                            <Text
-                                                style={styles.eventLocation}
-                                                numberOfLines={1}
-                                            >
+                                        <View style={styles.eventMetaRow}>
+                                            <Text style={styles.eventMetaText}>
                                                 <Ionicons
-                                                    name="location-outline"
+                                                    name="time-outline"
                                                     size={12}
                                                     color={COLORS.gray}
                                                 />{' '}
-                                                {event.location.name}
+                                                {getEventTime(event.starts_at)}
                                             </Text>
-                                        ) : null}
+                                            {event.location?.name ? (
+                                                <Text
+                                                    style={[styles.eventMetaText, { flex: 1 }]}
+                                                    numberOfLines={1}
+                                                >
+                                                    <Ionicons
+                                                        name="location-outline"
+                                                        size={12}
+                                                        color={COLORS.gray}
+                                                    />{' '}
+                                                    {event.location.name}
+                                                </Text>
+                                            ) : null}
+                                        </View>
                                     </View>
                                     {viewer?.is_owner ? (
                                         <TouchableOpacity
@@ -502,7 +520,7 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 26,
         fontWeight: 'bold',
-        color: COLORS.primary,
+        color: COLORS.text,
         marginBottom: 10,
     },
     metaRow: {
@@ -547,38 +565,20 @@ const styles = StyleSheet.create({
     },
     joinButtonText: { color: COLORS.white, fontSize: 17, fontWeight: 'bold' },
     leaveButton: {
-        backgroundColor: 'rgba(107, 76, 154, 0.08)',
+        backgroundColor: 'rgba(255, 107, 107, 0.04)',
         borderWidth: 1,
-        borderColor: 'rgba(107, 76, 154, 0.3)',
+        borderColor: 'rgba(255, 107, 107, 0.2)',
     },
-    leaveButtonText: { color: COLORS.primary, fontSize: 16, fontWeight: '700' },
-    memberBanner: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: 'rgba(90, 140, 111, 0.12)',
-        paddingVertical: 12,
-        paddingHorizontal: 16,
-        borderRadius: 14,
-        gap: 8,
+    leaveButtonText: { color: '#FF6B6B', fontSize: 16, fontWeight: '600' },
+    adminButton: {
+        backgroundColor: COLORS.primary,
+        shadowColor: COLORS.primary,
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.25,
+        shadowRadius: 8,
+        elevation: 5,
     },
-    memberBannerText: {
-        color: COLORS.success,
-        fontWeight: '700',
-        fontSize: 15,
-    },
-    ownerBanner: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: 'rgba(245, 184, 0, 0.18)',
-        borderColor: 'rgba(245, 184, 0, 0.45)',
-        borderWidth: 1,
-        paddingVertical: 14,
-        paddingHorizontal: 18,
-        borderRadius: 14,
-        gap: 8,
-        alignSelf: 'flex-start',
-    },
-    ownerBannerText: { color: COLORS.text, fontWeight: '700', fontSize: 15 },
+    adminButtonText: { color: COLORS.white, fontSize: 17, fontWeight: 'bold' },
     section: { marginBottom: 8 },
     sectionHeader: {
         marginBottom: 12,
@@ -610,20 +610,6 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         backgroundColor: 'rgba(107, 76, 154, 0.08)',
     },
-    adminRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        backgroundColor: COLORS.white,
-        borderWidth: 1,
-        borderColor: COLORS.lightGray,
-        borderRadius: 14,
-        paddingHorizontal: 14,
-        paddingVertical: 14,
-        marginHorizontal: 20,
-        marginBottom: 8,
-    },
-    adminRowText: { flex: 1, color: COLORS.text, fontWeight: '600', fontSize: 14 },
     draftBadge: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -662,14 +648,38 @@ const styles = StyleSheet.create({
         borderColor: COLORS.lightGray,
     },
     eventDateBox: {
-        backgroundColor: 'rgba(107, 76, 154, 0.1)',
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: 10,
-        marginRight: 12,
+        backgroundColor: 'rgba(107, 76, 154, 0.06)',
+        width: 52,
+        height: 56,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: 12,
+        marginRight: 14,
     },
-    eventDateText: { color: COLORS.primary, fontWeight: '700', fontSize: 12 },
+    eventMonthText: {
+        color: COLORS.primary,
+        fontSize: 10,
+        fontWeight: '800',
+        letterSpacing: 1,
+    },
+    eventDayText: {
+        color: COLORS.text,
+        fontSize: 18,
+        fontWeight: '800',
+        marginTop: 2,
+    },
     eventBody: { flex: 1 },
     eventTitle: { color: COLORS.text, fontWeight: '700', fontSize: 15 },
-    eventLocation: { color: COLORS.gray, fontSize: 12, marginTop: 2 },
+    eventMetaRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        marginTop: 4,
+    },
+    eventMetaText: {
+        color: COLORS.gray,
+        fontSize: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
 });
