@@ -1,56 +1,55 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, SectionList, StatusBar, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CommunityService } from '../../../services/CommunityService';
 import { Community } from '../../../types';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontAwesome } from '@expo/vector-icons';
 import { COLORS } from '../../../constants/Colors';
+import { useCommunityList } from '../../../hooks/useCommunity';
 
 export default function CommunitiesScreen() {
     const router = useRouter();
-    const [sections, setSections] = useState<{ title: string; data: Community[] }[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
+    const communityQuery = useCommunityList();
 
-    const fetchCommunities = async () => {
-        try {
-            const all = await CommunityService.listCommunities();
+    const sections = useMemo(() => {
+        const all = communityQuery.data ?? [];
+        const owned = all.filter((c) => c.viewer?.is_owner);
+        const member = all.filter((c) => c.viewer?.is_member && !c.viewer?.is_owner);
+        const discover = all.filter((c) => !c.viewer?.is_member);
 
-            const owned = all.filter((c) => c.viewer?.is_owner);
-            const member = all.filter((c) => c.viewer?.is_member && !c.viewer?.is_owner);
-            const discover = all.filter((c) => !c.viewer?.is_member);
-
-            const newSections: { title: string; data: Community[] }[] = [];
-            if (owned.length > 0) {
-                newSections.push({ title: 'Administradas por mí', data: owned });
-            }
-            if (member.length > 0) {
-                newSections.push({ title: 'Mis comunidades', data: member });
-            }
-            if (discover.length > 0) {
-                newSections.push({ title: 'Descubrir comunidades', data: discover });
-            }
-
-            setSections(newSections);
-        } catch (error: any) {
-            console.error('Failed to fetch communities:', error);
-            const message = error.response?.data?.message || error.message || 'No se pudieron cargar las comunidades';
-            Alert.alert('Error', message);
-        } finally {
-            setLoading(false);
-            setRefreshing(false);
+        const newSections: { title: string; data: Community[] }[] = [];
+        if (owned.length > 0) {
+            newSections.push({ title: 'Administradas por mí', data: owned });
         }
-    };
-
-    useEffect(() => {
-        fetchCommunities();
-    }, []);
+        if (member.length > 0) {
+            newSections.push({ title: 'Mis comunidades', data: member });
+        }
+        if (discover.length > 0) {
+            newSections.push({ title: 'Descubrir comunidades', data: discover });
+        }
+        return newSections;
+    }, [communityQuery.data]);
 
     const onRefresh = () => {
-        setRefreshing(true);
-        fetchCommunities();
+        communityQuery.refetch();
     };
+
+    if (communityQuery.isLoading) {
+        return (
+            <SafeAreaView style={styles.container} edges={['top']}>
+                <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+                <View style={styles.centered}>
+                    <ActivityIndicator size="large" color={COLORS.primary} />
+                </View>
+            </SafeAreaView>
+        );
+    }
+
+    if (communityQuery.isError) {
+        const err = communityQuery.error;
+        const message = (err as any)?.response?.data?.message || (err as any)?.message || 'No se pudieron cargar las comunidades';
+        Alert.alert('Error', message);
+    }
 
     const renderCommunityItem = ({ item }: { item: Community }) => (
         <TouchableOpacity
@@ -89,14 +88,6 @@ export default function CommunitiesScreen() {
         </View>
     );
 
-    if (loading) {
-        return (
-            <View style={styles.centered}>
-                <ActivityIndicator size="large" color={COLORS.primary} />
-            </View>
-        );
-    }
-
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
             <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
@@ -117,7 +108,7 @@ export default function CommunitiesScreen() {
                 renderItem={renderCommunityItem}
                 renderSectionHeader={renderSectionHeader}
                 refreshControl={
-                    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />
+                    <RefreshControl refreshing={communityQuery.isFetching} onRefresh={onRefresh} colors={[COLORS.primary]} />
                 }
                 ListEmptyComponent={() => (
                     <View style={styles.emptyContainer}>

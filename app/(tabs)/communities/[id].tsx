@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -12,33 +12,29 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CommunityService } from '../../../services/CommunityService';
-import { Community } from '../../../types';
 import { COLORS } from '../../../constants/Colors';
 import { Ionicons, FontAwesome } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useCommunityById } from '../../../hooks/useCommunity';
 
 export default function CommunityDetailsScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
-  const [community, setCommunity] = useState<Community | null>(null);
-  const [loading, setLoading] = useState(true);
+  const communityQuery = useCommunityById(typeof id === 'string' ? id : undefined);
   const [actionLoading, setActionLoading] = useState(false);
 
-  const fetchDetails = useCallback(async () => {
-    try {
-      const data = await CommunityService.getCommunityDetails(Number(id));
-      setCommunity(data);
-    } catch {
+  const community = communityQuery.data ?? null;
+
+  const errorRef = useRef(false);
+  useEffect(() => {
+    if (communityQuery.isError && !errorRef.current) {
+      errorRef.current = true;
       Alert.alert('Error', 'No se pudo cargar la información de la comunidad');
       router.back();
-    } finally {
-      setLoading(false);
     }
-  }, [id, router]);
+  }, [communityQuery.isError, router]);
 
-  useEffect(() => {
-    fetchDetails();
-  }, [fetchDetails]);
+  const fetchDetails = () => { communityQuery.refetch(); };
 
   const handleJoin = async () => {
     setActionLoading(true);
@@ -75,7 +71,7 @@ export default function CommunityDetailsScreen() {
     ]);
   };
 
-  if (loading || !community) {
+  if (communityQuery.isLoading || (!community && !communityQuery.isError)) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator size="large" color={COLORS.primary} />

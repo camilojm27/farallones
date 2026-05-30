@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../constants/Colors";
@@ -229,20 +229,13 @@ function DatePickerField({ value, onChange, error, validationRules }: DatePicker
   for (let y = maxYear; y >= minYear; y--) years.push(y);
 
   const parsed = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const defaultYear = parsed ? Number(parsed[1]) : currentYear - 25;
+  const defaultMonth = parsed ? Number(parsed[2]) : 1;
+  const defaultDay = parsed ? Number(parsed[3]) : 1;
   const [open, setOpen] = useState(false);
-  const [year, setYear] = useState(parsed ? Number(parsed[1]) : currentYear - 25);
-  const [month, setMonth] = useState(parsed ? Number(parsed[2]) : 1);
-  const [day, setDay] = useState(parsed ? Number(parsed[3]) : 1);
-
-  // Keep internal state in sync if an external value arrives (e.g. profile edit).
-  useEffect(() => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-    if (m) {
-      setYear(Number(m[1]));
-      setMonth(Number(m[2]));
-      setDay(Number(m[3]));
-    }
-  }, [value]);
+  const [year, setYear] = useState(defaultYear);
+  const [month, setMonth] = useState(defaultMonth);
+  const [day, setDay] = useState(defaultDay);
 
   const maxDay = daysInMonth(year, month);
   const safeDay = Math.min(day, maxDay);
@@ -254,10 +247,20 @@ function DatePickerField({ value, onChange, error, validationRules }: DatePicker
     setOpen(false);
   };
 
+  const handleOpen = () => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (m) {
+      setYear(Number(m[1]));
+      setMonth(Number(m[2]));
+      setDay(Number(m[3]));
+    }
+    setOpen(true);
+  };
+
   return (
     <>
       <TouchableOpacity
-        onPress={() => setOpen(true)}
+        onPress={handleOpen}
         activeOpacity={0.7}
         style={[styles.input, styles.iconInputRow, error && styles.inputError]}
       >

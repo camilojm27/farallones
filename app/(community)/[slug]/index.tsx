@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -45,7 +45,7 @@ export default function CommunityDetailScreen() {
     const router = useRouter();
     const { slug, requestSent } = useLocalSearchParams<{ slug: string; requestSent?: string }>();
     const [refreshing, setRefreshing] = useState(false);
-    const [requestAlertShown, setRequestAlertShown] = useState(false);
+    const requestAlertShownRef = useRef(false);
 
     const communityQuery = useCommunity(slug);
     const eventsQuery = useCommunityEvents(slug);
@@ -53,14 +53,14 @@ export default function CommunityDetailScreen() {
     const leave = useLeaveCommunity(slug ?? '');
 
     useEffect(() => {
-        if (requestSent === '1' && !requestAlertShown) {
-            setRequestAlertShown(true);
+        if (requestSent === '1' && !requestAlertShownRef.current) {
+            requestAlertShownRef.current = true;
             Alert.alert(
                 'Solicitud enviada',
                 'Te avisaremos cuando un administrador revise tu solicitud.',
             );
         }
-    }, [requestSent, requestAlertShown]);
+    }, [requestSent]);
 
     const onRefresh = useCallback(async () => {
         setRefreshing(true);

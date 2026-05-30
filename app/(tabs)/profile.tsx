@@ -100,6 +100,7 @@ export default function Profile() {
   const [addDocumentOpen, setAddDocumentOpen] = useState(false);
   const [addVehicleOpen, setAddVehicleOpen] = useState(false);
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
+  const [editModalKey, setEditModalKey] = useState(0);
 
   const isLoading = profileQuery.isLoading || documentsQuery.isLoading || vehiclesQuery.isLoading;
 
@@ -170,7 +171,7 @@ export default function Profile() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Cuenta</Text>
         <View style={styles.card}>
-          <AccountRow icon="create-outline" label="Editar perfil" onPress={() => setIsEditModalVisible(true)} />
+          <AccountRow icon="create-outline" label="Editar perfil" onPress={() => { setIsEditModalVisible(true); setEditModalKey((k) => k + 1); }} />
           <AccountRow icon="log-out-outline" label="Cerrar sesión" onPress={handleLogout} destructive />
         </View>
         <Text style={styles.deleteHint}>
@@ -179,6 +180,7 @@ export default function Profile() {
       </View>
 
       <ProfileFieldEditor
+        key={editingField?.field_key ?? '_none'}
         definition={editingField}
         currentValue={editingField ? profileQuery.data?.data?.[editingField.field_key] : null}
         onClose={() => setEditingField(null)}
@@ -196,6 +198,7 @@ export default function Profile() {
       />
 
       <EditProfileModal
+        key={editModalKey}
         visible={isEditModalVisible}
         onClose={() => setIsEditModalVisible(false)}
         onSaved={async () => {
@@ -244,6 +247,11 @@ function PersonalDataSection({
   values: Record<string, unknown>;
   onEdit: (def: ProfileFieldDefinition) => void;
 }) {
+  const sorted = useMemo(
+    () => [...definitions].sort((a, b) => a.field_key.localeCompare(b.field_key)),
+    [definitions],
+  );
+
   if (definitions.length === 0) {
     return (
       <View style={styles.section}>
@@ -256,11 +264,6 @@ function PersonalDataSection({
       </View>
     );
   }
-
-  const sorted = useMemo(
-    () => [...definitions].sort((a, b) => a.field_key.localeCompare(b.field_key)),
-    [definitions],
-  );
 
   return (
     <View style={styles.section}>
@@ -432,10 +435,6 @@ function ProfileFieldEditor({
   const update = useUpdateProfileData();
   const remove = useDeleteProfileField();
   const [value, setValue] = useState<unknown>(currentValue);
-
-  React.useEffect(() => {
-    setValue(currentValue);
-  }, [currentValue, definition?.field_key]);
 
   if (!definition) return null;
 
@@ -774,20 +773,6 @@ function EditProfileModal({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [editError, setEditError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-
-  React.useEffect(() => {
-    if (visible) {
-      setFirstName(user.first_name || "");
-      setLastName(user.last_name || "");
-      setUsername(user.username || "");
-      setPhoneNumber(user.phone_number || "");
-      setEmail(user.email || "");
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setEditError("");
-    }
-  }, [visible, user]);
 
   const handleUpdate = async () => {
     setEditError("");
