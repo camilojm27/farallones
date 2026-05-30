@@ -2,6 +2,8 @@ import axios from '../utils/axios';
 import type {
     Community,
     CommunityEvent,
+    CommunityJoinFormResponse,
+    CommunityJoinRequestPayload,
     CommunityMember,
     CommunityVisibility,
 } from '../types';
@@ -89,9 +91,18 @@ export const CommunityService = {
         return response.data;
     },
 
-    requestJoin: async (slug: string, customFields: Record<string, unknown> = {}) => {
+    getJoinForm: async (slug: string): Promise<CommunityJoinFormResponse> => {
+        const response = await axios.get<SingleResource<CommunityJoinFormResponse>>(
+            `/communities/${slug}/join-form`,
+        );
+        return response.data.data;
+    },
+
+    requestJoin: async (slug: string, payload: CommunityJoinRequestPayload = {}) => {
         const response = await axios.post(`/communities/${slug}/join-requests`, {
-            custom_fields: customFields,
+            ...payload,
+            extra_data: payload.extra_data ?? {},
+            source: payload.source ?? 'mobile_app',
         });
         return response.data;
     },

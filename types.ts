@@ -203,6 +203,22 @@ export interface JoinRequest {
     created_at: string;
 }
 
+export interface CommunityJoinFormResponse {
+    community: {
+        slug: string;
+        name: string;
+        description: string | null;
+        visibility: CommunityVisibility;
+    };
+    field_requirements: RegistrationRequirement[];
+}
+
+export interface CommunityJoinRequestPayload {
+    message?: string | null;
+    extra_data?: Record<string, unknown>;
+    source?: string | null;
+}
+
 // --------------------------------------------------------------------------
 // Transport (FARA-22 / FARA-23)
 // --------------------------------------------------------------------------
@@ -288,6 +304,7 @@ export interface RegistrationRequirement {
     type: 'global' | 'custom';
     field_key: string | null;
     custom_field_id: number | null;
+    custom_field_slug?: string | null;
     label: string;
     is_required: boolean;
     verification_level: FieldVerificationLevel;
