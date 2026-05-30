@@ -74,7 +74,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
         () => [...(requirementsQuery.data ?? [])].sort((a, b) => a.display_order - b.display_order),
         [requirementsQuery.data],
     );
-    const catalog = catalogQuery.data ?? [];
+    const catalog = useMemo(() => catalogQuery.data ?? [], [catalogQuery.data]);
 
     // Catalog entries not already required (only globals can be added for now).
     const availableFields = useMemo(() => {

@@ -30,6 +30,15 @@ export function useCommunity(slug: string | undefined) {
     });
 }
 
+export function useCommunityById(id: number | string | undefined) {
+    const numericId = typeof id === 'string' ? Number(id) : id;
+    return useQuery({
+        queryKey: ['communities', 'byId', numericId],
+        queryFn: () => CommunityService.getCommunityDetails(numericId!),
+        enabled: !!numericId && !Number.isNaN(numericId),
+    });
+}
+
 export function useCommunityMembers(slug: string | undefined) {
     return useQuery({
         queryKey: slug ? communityKeys.members(slug) : ['communities', 'none', 'members'],

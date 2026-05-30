@@ -62,7 +62,7 @@ export default function TransportScreen() {
   const cancelSeat = useCancelSeat(slug!);
   const deactivateOffer = useDeactivateOffer(slug!);
 
-  const offers = vehiclesQuery.data ?? [];
+  const offers = useMemo(() => vehiclesQuery.data ?? [], [vehiclesQuery.data]);
   const myOffers = offers.filter((o) => o.is_mine);
   const otherOffers = offers.filter((o) => !o.is_mine);
 

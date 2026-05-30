@@ -54,7 +54,7 @@ export default function CommunityJoinScreen() {
   const [generalError, setGeneralError] = useState("");
 
   const form = formQuery.data;
-  const requirements = form?.field_requirements ?? [];
+  const requirements = useMemo(() => form?.field_requirements ?? [], [form?.field_requirements]);
   const pendingFields = useMemo(
     () => requirements.filter((field) => !field.already_satisfied),
     [requirements],

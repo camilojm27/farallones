@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -9,7 +9,6 @@ import {
     StyleSheet,
     Switch,
     Text,
-    TextInput,
     TouchableOpacity,
     View,
 } from 'react-native';
@@ -20,6 +19,7 @@ import { COLORS } from '../../../../constants/Colors';
 import FormTextField from '../../../../components/FormTextField';
 import { useEvent, useCreateEvent, useUpdateEvent, usePublishEvent } from '../../../../hooks/useEvent';
 import type {
+    EventDetail,
     EventFormPayload,
     EventMode,
     EventRegistrationPolicy,
@@ -107,62 +107,68 @@ function formatParts(value: string): string {
 // ===========================================================================
 
 export default function EventFormScreen() {
-    const router = useRouter();
     const params = useLocalSearchParams<{ slug: string; event?: string }>();
     const communitySlug = params.slug;
     const editSlug = params.event;
     const isEdit = !!editSlug;
-
     const eventQuery = useEvent(editSlug);
+
+    if (isEdit && eventQuery.isLoading) {
+        return (
+            <View style={styles.centered}>
+                <ActivityIndicator size="large" color={COLORS.primary} />
+            </View>
+        );
+    }
+
+    return (
+        <EventForm
+            key={editSlug ?? '_new'}
+            communitySlug={communitySlug}
+            editSlug={editSlug}
+            isEdit={isEdit}
+            event={eventQuery.data}
+        />
+    );
+}
+
+function EventForm({
+    communitySlug,
+    editSlug,
+    isEdit,
+    event,
+}: {
+    communitySlug: string;
+    editSlug: string | undefined;
+    isEdit: boolean;
+    event: EventDetail | undefined;
+}) {
+    const router = useRouter();
     const createEvent = useCreateEvent(communitySlug);
     const updateEvent = useUpdateEvent(editSlug ?? '', communitySlug);
     const publishEvent = usePublishEvent(communitySlug);
 
-    const [title, setTitle] = useState('');
-    const [description, setDescription] = useState('');
-    const [coverImageUrl, setCoverImageUrl] = useState('');
-    const [mode, setMode] = useState<EventMode>('in_person');
-    const [locationName, setLocationName] = useState('');
-    const [locationAddress, setLocationAddress] = useState('');
-    const [virtualUrl, setVirtualUrl] = useState('');
-    const [startsAt, setStartsAt] = useState('');
-    const [endsAt, setEndsAt] = useState('');
-    const [visibility, setVisibility] = useState<EventVisibility>('members_only');
-    const [registrationPolicy, setRegistrationPolicy] = useState<EventRegistrationPolicy>('auto');
-    const [autoInvite, setAutoInvite] = useState(false);
-    const [capacityEnabled, setCapacityEnabled] = useState(false);
-    const [capacity, setCapacity] = useState('');
-    const [allowPlusOnes, setAllowPlusOnes] = useState(false);
-    const [allowWaitlist, setAllowWaitlist] = useState(false);
-    const [requiresTransport, setRequiresTransport] = useState(false);
+    const [title, setTitle] = useState(event?.title ?? '');
+    const [description, setDescription] = useState(event?.description ?? '');
+    const [coverImageUrl, setCoverImageUrl] = useState(event?.cover_image_url ?? '');
+    const [mode, setMode] = useState<EventMode>((event?.mode as EventMode) ?? 'in_person');
+    const [locationName, setLocationName] = useState(event?.location?.name ?? '');
+    const [locationAddress, setLocationAddress] = useState(event?.location?.address ?? '');
+    const [virtualUrl, setVirtualUrl] = useState(event?.virtual_url ?? '');
+    const [startsAt, setStartsAt] = useState(event?.starts_at ?? '');
+    const [endsAt, setEndsAt] = useState(event?.ends_at ?? '');
+    const [visibility, setVisibility] = useState<EventVisibility>((event?.visibility as EventVisibility) ?? 'members_only');
+    const [registrationPolicy, setRegistrationPolicy] = useState<EventRegistrationPolicy>(event?.registration_policy ?? 'auto');
+    const [autoInvite, setAutoInvite] = useState(!!event?.auto_invite_to_community_on_register);
+    const [capacityEnabled, setCapacityEnabled] = useState(event?.capacity != null);
+    const [capacity, setCapacity] = useState(event?.capacity != null ? String(event.capacity) : '');
+    const [allowPlusOnes, setAllowPlusOnes] = useState(!!event?.allow_plus_ones);
+    const [allowWaitlist, setAllowWaitlist] = useState(!!event?.allow_waitlist);
+    const [requiresTransport, setRequiresTransport] = useState(!!event?.requires_transport);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
-    const event = eventQuery.data;
     const status = event?.status;
     const isDraft = !isEdit || status === 'draft';
-
-    // Prefill when editing.
-    useEffect(() => {
-        if (!event) return;
-        setTitle(event.title ?? '');
-        setDescription(event.description ?? '');
-        setCoverImageUrl(event.cover_image_url ?? '');
-        setMode((event.mode as EventMode) ?? 'in_person');
-        setLocationName(event.location?.name ?? '');
-        setLocationAddress(event.location?.address ?? '');
-        setVirtualUrl(event.virtual_url ?? '');
-        setStartsAt(event.starts_at ?? '');
-        setEndsAt(event.ends_at ?? '');
-        setVisibility((event.visibility as EventVisibility) ?? 'members_only');
-        setRegistrationPolicy(event.registration_policy ?? 'auto');
-        setAutoInvite(!!event.auto_invite_to_community_on_register);
-        setCapacityEnabled(event.capacity != null);
-        setCapacity(event.capacity != null ? String(event.capacity) : '');
-        setAllowPlusOnes(!!event.allow_plus_ones);
-        setAllowWaitlist(!!event.allow_waitlist);
-        setRequiresTransport(!!event.requires_transport);
-    }, [event]);
-
     const showLocation = mode === 'in_person' || mode === 'hybrid';
     const showVirtual = mode === 'virtual' || mode === 'hybrid';
     const showAutoInvite = visibility === 'public_open';
@@ -252,14 +258,6 @@ export default function EventFormScreen() {
     };
 
     const busy = createEvent.isPending || updateEvent.isPending || publishEvent.isPending;
-
-    if (isEdit && eventQuery.isLoading) {
-        return (
-            <View style={styles.centered}>
-                <ActivityIndicator size="large" color={COLORS.primary} />
-            </View>
-        );
-    }
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
@@ -596,10 +594,7 @@ function DateTimeField({
     const [open, setOpen] = useState(false);
     const now = new Date();
     const currentYear = now.getFullYear();
-    const years = useMemo(
-        () => Array.from({ length: 4 }, (_, i) => currentYear + i),
-        [currentYear],
-    );
+    const years = Array.from({ length: 4 }, (_, i) => currentYear + i);
 
     const parsed = parseIso(value);
     const [draft, setDraft] = useState<DateParts>(
@@ -612,11 +607,6 @@ function DateTimeField({
         },
     );
 
-    useEffect(() => {
-        const p = parseIso(value);
-        if (p) setDraft(p);
-    }, [value]);
-
     const daysInMonth = new Date(draft.year, draft.month, 0).getDate();
     const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
     const hours = Array.from({ length: 24 }, (_, i) => i);
@@ -628,12 +618,18 @@ function DateTimeField({
         setOpen(false);
     };
 
+    const handleOpen = () => {
+        const p = parseIso(value);
+        if (p) setDraft(p);
+        setOpen(true);
+    };
+
     return (
         <View style={styles.dtWrap}>
             <FieldLabel>{label}</FieldLabel>
             <TouchableOpacity
                 style={[styles.dtField, error && styles.dtFieldError]}
-                onPress={() => setOpen(true)}
+                onPress={handleOpen}
                 activeOpacity={0.7}
             >
                 <Ionicons name="time-outline" size={16} color={COLORS.gray} />
