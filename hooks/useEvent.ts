@@ -146,3 +146,26 @@ export function useUpdateAttendance(slug: string) {
         },
     });
 }
+
+export function useReviewEventAttendee(slug: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({
+            attendeeId,
+            action,
+            reviewNote,
+        }: {
+            attendeeId: number;
+            action: 'approve' | 'reject';
+            reviewNote?: string;
+        }) =>
+            action === 'approve'
+                ? EventService.approveAttendee(slug, attendeeId, reviewNote)
+                : EventService.rejectAttendee(slug, attendeeId, reviewNote),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: eventKeys.detail(slug) });
+            qc.invalidateQueries({ queryKey: eventKeys.attendees(slug) });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+        },
+    });
+}

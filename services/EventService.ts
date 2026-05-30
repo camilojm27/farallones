@@ -87,4 +87,20 @@ export const EventService = {
         );
         return response.data.data ?? [];
     },
+
+    approveAttendee: async (slug: string, attendeeId: number, reviewNote?: string): Promise<EventAttendee> => {
+        const response = await axios.post<SingleResource<EventAttendee>>(
+            `/events/${slug}/attendees/${attendeeId}/approve`,
+            reviewNote ? { review_note: reviewNote } : {},
+        );
+        return response.data.data;
+    },
+
+    rejectAttendee: async (slug: string, attendeeId: number, reviewNote?: string): Promise<EventAttendee> => {
+        const response = await axios.post<SingleResource<EventAttendee>>(
+            `/events/${slug}/attendees/${attendeeId}/reject`,
+            reviewNote ? { review_note: reviewNote } : {},
+        );
+        return response.data.data;
+    },
 };
