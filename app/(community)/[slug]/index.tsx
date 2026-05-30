@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -19,9 +19,7 @@ import { RoleBadge } from '../../../components/RoleBadge';
 import {
     useCommunity,
     useCommunityEvents,
-    useJoinCommunity,
     useLeaveCommunity,
-    useRequestJoinCommunity,
 } from '../../../hooks/useCommunity';
 import type { CommunityEvent } from '../../../types';
 
@@ -45,15 +43,24 @@ function getEventTime(value: string | null | undefined) {
 
 export default function CommunityDetailScreen() {
     const router = useRouter();
-    const { slug } = useLocalSearchParams<{ slug: string }>();
+    const { slug, requestSent } = useLocalSearchParams<{ slug: string; requestSent?: string }>();
     const [refreshing, setRefreshing] = useState(false);
+    const [requestAlertShown, setRequestAlertShown] = useState(false);
 
     const communityQuery = useCommunity(slug);
     const eventsQuery = useCommunityEvents(slug);
 
-    const join = useJoinCommunity(slug ?? '');
-    const requestJoin = useRequestJoinCommunity(slug ?? '');
     const leave = useLeaveCommunity(slug ?? '');
+
+    useEffect(() => {
+        if (requestSent === '1' && !requestAlertShown) {
+            setRequestAlertShown(true);
+            Alert.alert(
+                'Solicitud enviada',
+                'Te avisaremos cuando un administrador revise tu solicitud.',
+            );
+        }
+    }, [requestSent, requestAlertShown]);
 
     const onRefresh = useCallback(async () => {
         setRefreshing(true);
@@ -67,23 +74,14 @@ export default function CommunityDetailScreen() {
 
     const handleJoin = async () => {
         if (!community) return;
-        try {
-            if (community.visibility === 'public_request') {
-                await join.mutateAsync();
-                Alert.alert('¡Bienvenido!', 'Te uniste a la comunidad.');
-            } else {
-                await requestJoin.mutateAsync();
-                Alert.alert(
-                    'Solicitud enviada',
-                    'Te avisaremos cuando un admin la apruebe.',
-                );
-            }
-        } catch (error: any) {
-            Alert.alert(
-                'Error',
-                error?.response?.data?.message ?? 'No se pudo completar la acción.',
-            );
+        if (community.visibility === 'public_request') {
+            router.push(`/(community)/${slug}/join` as any);
+            return;
         }
+        Alert.alert(
+            'Comunidad privada',
+            'Para entrar a esta comunidad necesitas una invitación vigente.',
+        );
     };
 
     const handleLeave = () => {
@@ -135,7 +133,7 @@ export default function CommunityDetailScreen() {
         );
     }
 
-    const actionLoading = join.isPending || requestJoin.isPending || leave.isPending;
+    const actionLoading = leave.isPending;
     const events = eventsQuery.data ?? [];
 
     return (

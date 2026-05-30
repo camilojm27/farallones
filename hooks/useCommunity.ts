@@ -4,11 +4,13 @@ import {
     type CreateCommunityPayload,
     type UpdateCommunityPayload,
 } from '../services/CommunityService';
+import type { CommunityJoinRequestPayload } from '../types';
 
 export const communityKeys = {
     all: ['communities'] as const,
     list: () => [...communityKeys.all, 'list'] as const,
     detail: (slug: string) => [...communityKeys.all, 'detail', slug] as const,
+    joinForm: (slug: string) => [...communityKeys.all, slug, 'join-form'] as const,
     members: (slug: string) => [...communityKeys.all, slug, 'members'] as const,
     events: (slug: string) => [...communityKeys.all, slug, 'events'] as const,
 };
@@ -32,6 +34,14 @@ export function useCommunityMembers(slug: string | undefined) {
     return useQuery({
         queryKey: slug ? communityKeys.members(slug) : ['communities', 'none', 'members'],
         queryFn: () => CommunityService.listMembers(slug as string),
+        enabled: !!slug,
+    });
+}
+
+export function useCommunityJoinForm(slug: string | undefined) {
+    return useQuery({
+        queryKey: slug ? communityKeys.joinForm(slug) : ['communities', 'none', 'join-form'],
+        queryFn: () => CommunityService.getJoinForm(slug as string),
         enabled: !!slug,
     });
 }
@@ -83,9 +93,10 @@ export function useJoinCommunity(slug: string) {
 export function useRequestJoinCommunity(slug: string) {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: () => CommunityService.requestJoin(slug),
+        mutationFn: (payload: CommunityJoinRequestPayload = {}) => CommunityService.requestJoin(slug, payload),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.joinForm(slug) });
         },
     });
 }
