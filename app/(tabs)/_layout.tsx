@@ -1,7 +1,7 @@
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Tabs } from "expo-router";
 import { useContext } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, ColorValue } from "react-native";
 import { AuthContext } from "../../context/AuthContext";
 import { COLORS } from "../../constants/Colors";
 
@@ -36,7 +36,7 @@ function TabIcon({
   size = 24,
 }: {
   name: React.ComponentProps<typeof FontAwesome>["name"];
-  color: string;
+  color: ColorValue;
   size?: number;
 }) {
   return (
@@ -155,10 +155,10 @@ const styles = StyleSheet.create({
     marginTop: 0,
   },
   drawnTabBackground: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   drawnFill: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: COLORS.primary,
     borderRadius: 34,
   },
