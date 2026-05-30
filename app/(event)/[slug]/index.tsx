@@ -25,6 +25,7 @@ import {
   useRegisterForEvent,
   useCancelEvent,
   useDeleteEvent,
+  useReviewEventAttendee,
 } from "../../../hooks/useEvent";
 import { pulseAnimation } from "../../../utils/animations";
 import { useEffect, useState } from "react";
@@ -85,6 +86,11 @@ const visibleAttendees = (attendees: EventAttendee[]) =>
     (a) => a.verification_status === "approved" || a.verification_status === null,
   );
 
+const pendingReviewAttendees = (attendees: EventAttendee[]) =>
+  attendees.filter(
+    (a) => a.status === "pending_approval" || a.verification_status === "pending_verification",
+  );
+
 export default function EventDetailScreen() {
   const { slug, registered, pending } = useLocalSearchParams<{
     slug: string;
@@ -100,10 +106,12 @@ export default function EventDetailScreen() {
   const communitySlug = eventQuery.data?.community?.slug;
   const cancelEvent = useCancelEvent(slug!, communitySlug);
   const deleteEvent = useDeleteEvent(slug!, communitySlug);
+  const reviewAttendee = useReviewEventAttendee(slug!);
 
   const event = eventQuery.data;
   const attendees = attendeesQuery.data ?? [];
   const visible = visibleAttendees(attendees);
+  const pendingReview = event?.viewer?.can_edit ? pendingReviewAttendees(attendees) : [];
   const loading = eventQuery.isLoading;
   const error = eventQuery.error;
 
@@ -196,6 +204,28 @@ export default function EventDetailScreen() {
     buttons.push({ text: "Eliminar evento", style: "destructive", onPress: handleDeleteEvent });
     buttons.push({ text: "Cerrar", style: "cancel" });
     Alert.alert("Acciones del evento", undefined, buttons);
+  };
+
+  const handleReviewAttendee = (attendee: EventAttendee, action: "approve" | "reject") => {
+    const name = attendee.user
+      ? `${attendee.user.first_name} ${attendee.user.last_name}`.trim()
+      : "este asistente";
+    const isApprove = action === "approve";
+
+    Alert.alert(
+      isApprove ? "Aprobar inscripción" : "Rechazar inscripción",
+      isApprove
+        ? `¿Aprobar la inscripción de ${name}?`
+        : `¿Rechazar la inscripción de ${name}?`,
+      [
+        { text: "Volver", style: "cancel" },
+        {
+          text: isApprove ? "Aprobar" : "Rechazar",
+          style: isApprove ? "default" : "destructive",
+          onPress: () => reviewAttendee.mutate({ attendeeId: attendee.id, action }),
+        },
+      ],
+    );
   };
 
   if (loading) {
@@ -353,6 +383,21 @@ export default function EventDetailScreen() {
             </View>
           )}
 
+          {pendingReview.length > 0 && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Por revisar ({pendingReview.length})</Text>
+              {pendingReview.map((a) => (
+                <ReviewAttendeeCard
+                  key={a.id}
+                  attendee={a}
+                  loading={reviewAttendee.isPending}
+                  onApprove={() => handleReviewAttendee(a, "approve")}
+                  onReject={() => handleReviewAttendee(a, "reject")}
+                />
+              ))}
+            </View>
+          )}
+
           {visible.length > 0 && (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>
@@ -415,6 +460,62 @@ function statusNote(status: string): string {
     rejected: "Tu inscripción fue rechazada.",
   };
   return map[status] ?? "Estado gestionado por el organizador.";
+}
+
+function ReviewAttendeeCard({
+  attendee,
+  loading,
+  onApprove,
+  onReject,
+}: {
+  attendee: EventAttendee;
+  loading: boolean;
+  onApprove: () => void;
+  onReject: () => void;
+}) {
+  const name = attendee.user
+    ? `${attendee.user.first_name} ${attendee.user.last_name}`.trim()
+    : "Usuario";
+  const reason =
+    attendee.status === "pending_approval"
+      ? "Pendiente por aprobación"
+      : "Pendiente de verificación";
+
+  return (
+    <View style={styles.reviewCard}>
+      <View style={styles.reviewHeader}>
+        <Avatar name={name} size={34} />
+        <View style={styles.reviewInfo}>
+          <Text style={styles.reviewName}>{name || "Usuario"}</Text>
+          {attendee.user?.email ? (
+            <Text style={styles.reviewMeta}>{attendee.user.email}</Text>
+          ) : null}
+        </View>
+      </View>
+      <Badge label={reason} variant="warning" />
+      {attendee.extra_data && Object.keys(attendee.extra_data).length > 0 ? (
+        <Text style={styles.reviewMeta}>
+          Aportó {Object.keys(attendee.extra_data).length} dato(s) adicionales.
+        </Text>
+      ) : null}
+      <View style={styles.reviewActions}>
+        <TouchableOpacity
+          style={[styles.reviewButton, styles.reviewReject]}
+          onPress={onReject}
+          disabled={loading}
+        >
+          <Text style={styles.reviewRejectText}>Rechazar</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.reviewButton, styles.reviewApprove]}
+          onPress={onApprove}
+          disabled={loading}
+        >
+          <Text style={styles.reviewApproveText}>Aprobar</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
 }
 
 function StatusSegment({
@@ -748,6 +849,60 @@ const styles = StyleSheet.create({
     color: colors.mountainPurple,
     fontWeight: typography.weights.medium,
     flex: 1,
+  },
+  reviewCard: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.lightGray,
+    borderRadius: 10,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+    gap: spacing.sm,
+  },
+  reviewHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  reviewInfo: {
+    flex: 1,
+  },
+  reviewName: {
+    fontSize: typography.sizes.sm,
+    color: colors.rockGray,
+    fontWeight: typography.weights.semibold,
+  },
+  reviewMeta: {
+    fontSize: typography.sizes.xs,
+    color: colors.gray,
+    lineHeight: 18,
+  },
+  reviewActions: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  reviewButton: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  reviewReject: {
+    backgroundColor: "rgba(255, 107, 107, 0.1)",
+  },
+  reviewApprove: {
+    backgroundColor: colors.mountainPurple,
+  },
+  reviewRejectText: {
+    fontSize: typography.sizes.sm,
+    color: colors.adventureCoral,
+    fontWeight: typography.weights.semibold,
+  },
+  reviewApproveText: {
+    fontSize: typography.sizes.sm,
+    color: colors.white,
+    fontWeight: typography.weights.semibold,
   },
   attendeeRow: {
     flexDirection: "row",

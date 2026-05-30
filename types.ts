@@ -105,14 +105,20 @@ export type VerificationStatus = 'approved' | 'pending_verification' | 'rejected
 
 export interface EventAttendee {
     id: number;
+    event_id?: number;
+    user_id?: number;
     user: {
         id: number;
         first_name: string;
         last_name: string;
         username: string;
+        email?: string;
+        country_code?: string | null;
     } | null;
     status: EventAttendeeStatus;
     verification_status: VerificationStatus;
+    review_note?: string | null;
+    extra_data?: Record<string, unknown>;
 }
 
 export type EventMode = 'in_person' | 'virtual' | 'hybrid';
