@@ -14,6 +14,7 @@ import {
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { colors } from "../../../constants/Colors";
 import { typography } from "../../../constants/typography";
 import { spacing } from "../../../constants/spacing";
@@ -25,17 +26,11 @@ import {
   useOfferVehicle,
   useDeactivateOffer,
   useTakeSeat,
+  useApproveSeat,
   useCancelSeat,
 } from "../../../hooks/useTransport";
-import type { EventVehicleOffer, UserVehicle } from "../../../types";
-
-const VEHICLE_TYPE_LABELS: Record<string, string> = {
-  car: "Carro",
-  motorcycle: "Moto",
-  van: "Van",
-  suv: "SUV",
-  pickup: "Camioneta",
-};
+import { vehicleTypeLabel } from "../../../utils/labels";
+import type { EventVehicleOffer, EventVehicleSeatInfo, UserVehicle } from "../../../types";
 
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
@@ -48,6 +43,7 @@ function formatTime(value: string | null): string | null {
 }
 
 export default function TransportScreen() {
+  const { t } = useTranslation();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const eventQuery = useEvent(slug);
   const event = eventQuery.data;
@@ -59,6 +55,7 @@ export default function TransportScreen() {
   const [offerOpen, setOfferOpen] = useState(false);
 
   const takeSeat = useTakeSeat(slug!);
+  const approveSeat = useApproveSeat(slug!);
   const cancelSeat = useCancelSeat(slug!);
   const deactivateOffer = useDeactivateOffer(slug!);
 
@@ -80,7 +77,7 @@ export default function TransportScreen() {
   const handleTakeSeat = (offer: EventVehicleOffer) => {
     takeSeat.mutate(offer.id, {
       onError: (err: any) =>
-        Alert.alert("No se pudo pedir el cupo", err?.response?.data?.message ?? "Intenta de nuevo."),
+        Alert.alert(t("transport.takeError"), err?.response?.data?.message ?? t("transport.tryAgain")),
     });
   };
 
@@ -90,9 +87,31 @@ export default function TransportScreen() {
   };
 
   const handleDeactivate = (offer: EventVehicleOffer) => {
-    Alert.alert("Desactivar oferta", "Se cancelarán los cupos tomados. ¿Continuar?", [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Desactivar", style: "destructive", onPress: () => deactivateOffer.mutate(offer.id) },
+    Alert.alert(t("transport.deactivateTitle"), t("transport.deactivateMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("transport.deactivate"), style: "destructive", onPress: () => deactivateOffer.mutate(offer.id) },
+    ]);
+  };
+
+  const handleApproveSeat = (offer: EventVehicleOffer, seat: EventVehicleSeatInfo) => {
+    approveSeat.mutate(
+      { offerId: offer.id, seatId: seat.id },
+      {
+        onError: (err: any) =>
+          Alert.alert(t("transport.approveError"), err?.response?.data?.message ?? t("transport.tryAgain")),
+      },
+    );
+  };
+
+  const handleRejectSeat = (offer: EventVehicleOffer, seat: EventVehicleSeatInfo) => {
+    const name = `${seat.passenger?.first_name ?? ""} ${seat.passenger?.last_name ?? ""}`.trim() || t("transport.thisPassenger");
+    Alert.alert(t("transport.rejectSeatTitle"), t("transport.rejectSeatMessage", { name }), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("transport.reject"),
+        style: "destructive",
+        onPress: () => cancelSeat.mutate({ offerId: offer.id, seatId: seat.id }),
+      },
     ]);
   };
 
@@ -110,9 +129,9 @@ export default function TransportScreen() {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
         <Ionicons name="alert-circle-outline" size={48} color={colors.gray} />
-        <Text style={styles.gateText}>No se pudo cargar el evento.</Text>
+        <Text style={styles.gateText}>{t("transport.loadError")}</Text>
         <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.link}>Volver</Text>
+          <Text style={styles.link}>{t("common.back")}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -123,7 +142,7 @@ export default function TransportScreen() {
       <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
         <Ionicons name="chevron-back" size={22} color={colors.rockGray} />
       </TouchableOpacity>
-      <Text style={styles.headerTitle}>Transporte</Text>
+      <Text style={styles.headerTitle}>{t("transport.title")}</Text>
       <View style={styles.backButton} />
     </View>
   );
@@ -134,7 +153,7 @@ export default function TransportScreen() {
         {header}
         <View style={styles.centered}>
           <Ionicons name="car-outline" size={44} color={colors.gray} />
-          <Text style={styles.gateText}>Este evento no coordina transporte.</Text>
+          <Text style={styles.gateText}>{t("transport.noTransport")}</Text>
         </View>
       </SafeAreaView>
     );
@@ -146,10 +165,8 @@ export default function TransportScreen() {
         {header}
         <View style={styles.centered}>
           <Ionicons name="ticket-outline" size={44} color={colors.gray} />
-          <Text style={styles.gateText}>
-            Debes confirmar tu asistencia (“Asistiré”) para ofrecer o tomar cupos.
-          </Text>
-          <Button title="Ver evento" variant="primary" onPress={() => router.back()} />
+          <Text style={styles.gateText}>{t("transport.mustConfirm")}</Text>
+          <Button title={t("transport.viewEvent")} variant="primary" onPress={() => router.back()} />
         </View>
       </SafeAreaView>
     );
@@ -176,20 +193,20 @@ export default function TransportScreen() {
             <Text style={styles.summaryStrong}>
               {summary.withTransport} / {summary.total}
             </Text>{" "}
-            van con conductores
+            {t("transport.goWithDrivers")}
           </Text>
         </View>
 
         {/* Role toggle */}
         <View style={styles.roleRow}>
           <RoleButton
-            label="Buscar cupo"
+            label={t("transport.findSeat")}
             icon="search-outline"
             active={role === "passenger"}
             onPress={() => setRole("passenger")}
           />
           <RoleButton
-            label="Ofrecer cupo"
+            label={t("transport.offerSeat")}
             icon="car-sport-outline"
             active={role === "driver"}
             onPress={() => setRole("driver")}
@@ -210,6 +227,9 @@ export default function TransportScreen() {
             loading={vehiclesQuery.isLoading}
             onAdd={() => setOfferOpen(true)}
             onDeactivate={handleDeactivate}
+            onApproveSeat={handleApproveSeat}
+            onRejectSeat={handleRejectSeat}
+            seatActionPending={approveSeat.isPending || cancelSeat.isPending}
           />
         )}
       </ScrollView>
@@ -241,16 +261,17 @@ function PassengerView({
   onCancel: (offer: EventVehicleOffer) => void;
   takingId: number | null;
 }) {
+  const { t } = useTranslation();
   const groups = useMemo(() => {
     const map = new Map<string, EventVehicleOffer[]>();
     for (const offer of offers) {
-      const key = offer.pickup_location?.trim() || "Sin punto de encuentro definido";
+      const key = offer.pickup_location?.trim() || t("transport.noPickup");
       const arr = map.get(key) ?? [];
       arr.push(offer);
       map.set(key, arr);
     }
     return Array.from(map.entries());
-  }, [offers]);
+  }, [offers, t]);
 
   if (loading) {
     return <ActivityIndicator color={colors.mountainPurple} style={{ marginTop: spacing.xl }} />;
@@ -260,7 +281,7 @@ function PassengerView({
     return (
       <View style={styles.empty}>
         <Ionicons name="car-outline" size={32} color={colors.gray} />
-        <Text style={styles.emptyText}>Aún nadie ofrece cupos. Vuelve más tarde.</Text>
+        <Text style={styles.emptyText}>{t("transport.noneOffer")}</Text>
       </View>
     );
   }
@@ -299,6 +320,7 @@ function VehicleOfferCard({
   onCancel: () => void;
   taking: boolean;
 }) {
+  const { t } = useTranslation();
   const time = formatTime(offer.pickup_time);
   const seat = offer.my_seat;
   const confirmed = seat?.status === "confirmed";
@@ -315,11 +337,11 @@ function VehicleOfferCard({
         )}
         <View style={styles.offerHeaderText}>
           <Text style={styles.offerDriver}>
-            {offer.driver.first_name ? `Cupo de ${offer.driver.first_name}` : "Cupo disponible"}
+            {offer.driver.first_name ? t("transport.seatOfDriver", { name: offer.driver.first_name }) : t("transport.seatAvailable")}
           </Text>
           <Text style={styles.offerMeta}>
-            {offer.seats_available} de {offer.seats_offered} cupos libres
-            {time ? ` · sale ${time}` : ""}
+            {t("transport.seatsFree", { available: offer.seats_available, offered: offer.seats_offered })}
+            {time ? t("transport.leavesAt", { time }) : ""}
           </Text>
         </View>
       </View>
@@ -346,16 +368,16 @@ function VehicleOfferCard({
                 { color: confirmed ? colors.trailGreen : colors.dawnYellow },
               ]}
             >
-              {confirmed ? "Confirmado" : "Pendiente de aprobación"}
+              {confirmed ? t("transport.confirmed") : t("transport.pendingApproval")}
             </Text>
           </View>
           <TouchableOpacity onPress={onCancel}>
-            <Text style={styles.cancelLink}>Cancelar cupo</Text>
+            <Text style={styles.cancelLink}>{t("transport.cancelSeat")}</Text>
           </TouchableOpacity>
         </View>
       ) : (
         <Button
-          title={offer.is_full ? "Sin cupos" : offer.requires_approval ? "Solicitar cupo" : "Pedir cupo"}
+          title={offer.is_full ? t("transport.full") : offer.requires_approval ? t("transport.requestSeat") : t("transport.takeSeat")}
           variant={offer.is_full ? "ghost" : "primary"}
           onPress={onTake}
           disabled={offer.is_full || taking}
@@ -368,8 +390,9 @@ function VehicleOfferCard({
 }
 
 function VehicleDetailCard({ offer }: { offer: EventVehicleOffer }) {
+  const { t } = useTranslation();
   const v = offer.vehicle!;
-  const typeLabel = VEHICLE_TYPE_LABELS[v.vehicle_type] ?? v.vehicle_type;
+  const typeLabel = vehicleTypeLabel(v.vehicle_type);
   const descr = [v.make, v.model].filter(Boolean).join(" ");
 
   return (
@@ -385,8 +408,8 @@ function VehicleDetailCard({ offer }: { offer: EventVehicleOffer }) {
       <View style={styles.detailRow}>
         <Ionicons name="pricetag-outline" size={14} color={colors.mountainPurple} />
         <Text style={styles.detailText}>
-          Placa {v.plate}
-          {v.color ? ` · ${v.color}` : ""} · {v.capacity} asientos
+          {t("transport.plate", { plate: v.plate })}
+          {v.color ? ` · ${v.color}` : ""} · {t("transport.seatsCount", { count: v.capacity })}
         </Text>
       </View>
     </View>
@@ -402,12 +425,19 @@ function DriverView({
   loading,
   onAdd,
   onDeactivate,
+  onApproveSeat,
+  onRejectSeat,
+  seatActionPending,
 }: {
   myOffers: EventVehicleOffer[];
   loading: boolean;
   onAdd: () => void;
   onDeactivate: (offer: EventVehicleOffer) => void;
+  onApproveSeat: (offer: EventVehicleOffer, seat: EventVehicleSeatInfo) => void;
+  onRejectSeat: (offer: EventVehicleOffer, seat: EventVehicleSeatInfo) => void;
+  seatActionPending: boolean;
 }) {
+  const { t } = useTranslation();
   if (loading) {
     return <ActivityIndicator color={colors.mountainPurple} style={{ marginTop: spacing.xl }} />;
   }
@@ -417,7 +447,7 @@ function DriverView({
       {myOffers.length === 0 ? (
         <View style={styles.empty}>
           <Ionicons name="car-sport-outline" size={32} color={colors.gray} />
-          <Text style={styles.emptyText}>Aún no ofreces cupos en este evento.</Text>
+          <Text style={styles.emptyText}>{t("transport.noOffersYet")}</Text>
         </View>
       ) : (
         myOffers.map((offer) => (
@@ -427,49 +457,72 @@ function DriverView({
                 <Ionicons name="car-sport" size={18} color={colors.mountainPurple} />
               </View>
               <View style={styles.offerHeaderText}>
-                <Text style={styles.offerDriver}>Tu oferta</Text>
+                <Text style={styles.offerDriver}>{t("transport.yourOffer")}</Text>
                 <Text style={styles.offerMeta}>
-                  {offer.seats_confirmed} confirmados · {offer.seats_available} libres de{" "}
-                  {offer.seats_offered}
-                  {formatTime(offer.pickup_time) ? ` · sale ${formatTime(offer.pickup_time)}` : ""}
+                  {t("transport.offerMeta", {
+                    confirmed: offer.seats_confirmed,
+                    available: offer.seats_available,
+                    offered: offer.seats_offered,
+                  })}
+                  {formatTime(offer.pickup_time) ? t("transport.leavesAt", { time: formatTime(offer.pickup_time) }) : ""}
                 </Text>
               </View>
             </View>
 
             {offer.vehicle ? <VehicleDetailCard offer={offer} /> : null}
 
-            <Text style={styles.passengersLabel}>Pasajeros</Text>
+            <Text style={styles.passengersLabel}>{t("transport.passengers")}</Text>
             {offer.seats && offer.seats.length > 0 ? (
               offer.seats.map((seat) => (
-                <View key={seat.id} style={styles.passengerRow}>
-                  <Avatar name={`${seat.passenger?.first_name ?? ""} ${seat.passenger?.last_name ?? ""}`.trim() || "?"} size={28} />
-                  <Text style={styles.passengerName}>
-                    {seat.passenger?.first_name} {seat.passenger?.last_name}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.passengerStatus,
-                      { color: seat.status === "confirmed" ? colors.trailGreen : colors.dawnYellow },
-                    ]}
-                  >
-                    {seat.status === "confirmed" ? "Confirmado" : "Pendiente"}
-                  </Text>
+                <View key={seat.id} style={styles.passengerBlock}>
+                  <View style={styles.passengerRow}>
+                    <Avatar name={`${seat.passenger?.first_name ?? ""} ${seat.passenger?.last_name ?? ""}`.trim() || "?"} size={28} />
+                    <Text style={styles.passengerName}>
+                      {seat.passenger?.first_name} {seat.passenger?.last_name}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.passengerStatus,
+                        { color: seat.status === "confirmed" ? colors.trailGreen : colors.dawnYellow },
+                      ]}
+                    >
+                      {seat.status === "confirmed" ? t("transport.confirmed") : t("transport.pending")}
+                    </Text>
+                  </View>
+                  {seat.status === "requested" ? (
+                    <View style={styles.seatActions}>
+                      <TouchableOpacity
+                        style={[styles.seatActionButton, styles.seatRejectButton]}
+                        onPress={() => onRejectSeat(offer, seat)}
+                        disabled={seatActionPending}
+                      >
+                        <Text style={styles.seatRejectText}>{t("transport.reject")}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.seatActionButton, styles.seatApproveButton]}
+                        onPress={() => onApproveSeat(offer, seat)}
+                        disabled={seatActionPending}
+                      >
+                        <Text style={styles.seatApproveText}>{t("transport.approve")}</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : null}
                 </View>
               ))
             ) : (
-              <Text style={styles.noPassengers}>Nadie ha tomado un cupo todavía.</Text>
+              <Text style={styles.noPassengers}>{t("transport.noPassengers")}</Text>
             )}
 
             <TouchableOpacity onPress={() => onDeactivate(offer)} style={styles.deactivateButton}>
               <Ionicons name="close-circle-outline" size={16} color={colors.adventureCoral} />
-              <Text style={styles.deactivateText}>Desactivar oferta</Text>
+              <Text style={styles.deactivateText}>{t("transport.deactivateTitle")}</Text>
             </TouchableOpacity>
           </View>
         ))
       )}
 
       <Button
-        title="Ofrecer un cupo"
+        title={t("transport.offerASeat")}
         variant="primary"
         onPress={onAdd}
         style={{ marginTop: spacing.md }}
@@ -493,6 +546,7 @@ function OfferSheet({
   slug: string;
   eventStartsAt: string | null;
 }) {
+  const { t } = useTranslation();
   const vehiclesQuery = useVehicles();
   const offer = useOfferVehicle(slug);
   const vehicles = vehiclesQuery.data ?? [];
@@ -525,21 +579,21 @@ function OfferSheet({
 
   const handleSubmit = async () => {
     if (!selectedVehicle) {
-      Alert.alert("Elige un vehículo", "Selecciona el vehículo con el que vas.");
+      Alert.alert(t("transport.chooseVehicleTitle"), t("transport.chooseVehicleMessage"));
       return;
     }
     const seatsInt = parseInt(seats, 10);
     if (!seatsInt || seatsInt < 1) {
-      Alert.alert("Cupos inválidos", "Indica cuántos cupos ofreces.");
+      Alert.alert(t("transport.invalidSeatsTitle"), t("transport.invalidSeatsMessage"));
       return;
     }
     if (seatsInt > selectedVehicle.capacity) {
-      Alert.alert("Demasiados cupos", `Tu vehículo tiene ${selectedVehicle.capacity} asientos.`);
+      Alert.alert(t("transport.tooManyTitle"), t("transport.tooManyMessage", { capacity: selectedVehicle.capacity }));
       return;
     }
     const pickup = buildPickupTime();
     if (pickup === false) {
-      Alert.alert("Hora inválida", "Usa el formato HH:MM, por ejemplo 06:30.");
+      Alert.alert(t("transport.invalidTimeTitle"), t("transport.invalidTimeMessage"));
       return;
     }
     try {
@@ -559,23 +613,21 @@ function OfferSheet({
         status === 422
           ? Object.values(err.response.data?.errors ?? {}).flat().join("\n") ||
             err.response.data?.message ||
-            "Datos inválidos."
-          : err?.response?.data?.message ?? "Intenta de nuevo.";
-      Alert.alert("No se pudo ofrecer", message);
+            t("transport.invalidData")
+          : err?.response?.data?.message ?? t("transport.tryAgain");
+      Alert.alert(t("transport.offerError"), message);
     }
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Ofrecer un cupo">
+    <Sheet visible={visible} onClose={onClose} title={t("transport.offerSheetTitle")}>
       <View style={styles.sheetBody}>
         {vehicles.length === 0 ? (
           <View style={styles.noVehicles}>
             <Ionicons name="car-outline" size={28} color={colors.gray} />
-            <Text style={styles.noVehiclesText}>
-              No tienes vehículos registrados. Agrégalos en tu perfil para ofrecer cupos.
-            </Text>
+            <Text style={styles.noVehiclesText}>{t("transport.noVehicles")}</Text>
             <Button
-              title="Ir al perfil"
+              title={t("transport.goToProfile")}
               variant="secondary"
               onPress={() => {
                 onClose();
@@ -585,7 +637,7 @@ function OfferSheet({
           </View>
         ) : (
           <>
-            <Text style={styles.sheetLabel}>Vehículo</Text>
+            <Text style={styles.sheetLabel}>{t("transport.vehicle")}</Text>
             {vehicles.map((v: UserVehicle) => {
               const selected = v.id === vehicleId;
               return (
@@ -601,33 +653,33 @@ function OfferSheet({
                     color={selected ? colors.mountainPurple : colors.gray}
                   />
                   <Text style={styles.vehicleOptionText}>
-                    {VEHICLE_TYPE_LABELS[v.vehicle_type] ?? v.vehicle_type} · {v.plate} ·{" "}
-                    {v.capacity} asientos
+                    {vehicleTypeLabel(v.vehicle_type)} · {v.plate} ·{" "}
+                    {t("transport.seatsCount", { count: v.capacity })}
                   </Text>
                 </TouchableOpacity>
               );
             })}
 
-            <Text style={styles.sheetLabel}>Cupos que ofreces</Text>
+            <Text style={styles.sheetLabel}>{t("transport.seatsOffered")}</Text>
             <TextInput
               style={styles.input}
               value={seats}
               onChangeText={setSeats}
               keyboardType="number-pad"
-              placeholder={selectedVehicle ? `Máx. ${selectedVehicle.capacity}` : "Ej. 3"}
+              placeholder={selectedVehicle ? t("transport.maxN", { n: selectedVehicle.capacity }) : t("transport.seatsExample")}
               placeholderTextColor={colors.gray}
             />
 
-            <Text style={styles.sheetLabel}>Punto de encuentro</Text>
+            <Text style={styles.sheetLabel}>{t("transport.pickupPoint")}</Text>
             <TextInput
               style={styles.input}
               value={pickupLocation}
               onChangeText={setPickupLocation}
-              placeholder="Terminal, parque…"
+              placeholder={t("transport.pickupPlaceholder")}
               placeholderTextColor={colors.gray}
             />
 
-            <Text style={styles.sheetLabel}>Hora de salida (HH:MM)</Text>
+            <Text style={styles.sheetLabel}>{t("transport.departureTime")}</Text>
             <TextInput
               style={styles.input}
               value={pickupTime}
@@ -638,22 +690,20 @@ function OfferSheet({
               maxLength={5}
             />
 
-            <Text style={styles.sheetLabel}>Notas</Text>
+            <Text style={styles.sheetLabel}>{t("transport.notes")}</Text>
             <TextInput
               style={[styles.input, styles.inputMultiline]}
               value={notes}
               onChangeText={setNotes}
-              placeholder="Salgo puntual, llevo espacio para mochilas…"
+              placeholder={t("transport.notesPlaceholder")}
               placeholderTextColor={colors.gray}
               multiline
             />
 
             <View style={styles.approvalRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.approvalLabel}>Aprobar cada pasajero</Text>
-                <Text style={styles.approvalHint}>
-                  Si lo activas, los cupos quedan “pendientes” hasta que los aceptes.
-                </Text>
+                <Text style={styles.approvalLabel}>{t("transport.approveEach")}</Text>
+                <Text style={styles.approvalHint}>{t("transport.approveEachHint")}</Text>
               </View>
               <Switch
                 value={requiresApproval}
@@ -664,7 +714,7 @@ function OfferSheet({
             </View>
 
             <Button
-              title="Publicar oferta"
+              title={t("transport.publishOffer")}
               variant="primary"
               onPress={handleSubmit}
               loading={offer.isPending}
@@ -798,10 +848,23 @@ const styles = StyleSheet.create({
   statusChipText: { fontSize: 11, fontWeight: typography.weights.semibold },
   cancelLink: { fontSize: typography.sizes.sm, color: colors.adventureCoral, fontWeight: typography.weights.medium },
   passengersLabel: { fontSize: typography.sizes.xs, color: colors.gray, fontWeight: typography.weights.semibold, marginTop: spacing.md, marginBottom: spacing.sm, textTransform: "uppercase" },
+  passengerBlock: { paddingVertical: 4 },
   passengerRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 4 },
   passengerName: { flex: 1, fontSize: typography.sizes.sm, color: colors.rockGray },
   passengerStatus: { fontSize: typography.sizes.xs, fontWeight: typography.weights.semibold },
   noPassengers: { fontSize: typography.sizes.xs, color: colors.gray },
+  seatActions: { flexDirection: "row", gap: spacing.sm, marginTop: 6, marginLeft: 38 },
+  seatActionButton: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  seatApproveButton: { backgroundColor: colors.mountainPurple },
+  seatApproveText: { fontSize: typography.sizes.xs, color: colors.white, fontWeight: typography.weights.semibold },
+  seatRejectButton: { backgroundColor: "rgba(255, 107, 107, 0.12)" },
+  seatRejectText: { fontSize: typography.sizes.xs, color: colors.adventureCoral, fontWeight: typography.weights.semibold },
   deactivateButton: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.md, alignSelf: "flex-start" },
   deactivateText: { fontSize: typography.sizes.sm, color: colors.adventureCoral, fontWeight: typography.weights.medium },
   sheetBody: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },

@@ -38,6 +38,15 @@ export function useTakeSeat(slug: string) {
     });
 }
 
+export function useApproveSeat(slug: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({ offerId, seatId }: { offerId: number; seatId: number }) =>
+            TransportService.approveSeat(slug, offerId, seatId),
+        onSuccess: () => qc.invalidateQueries({ queryKey: transportKeys.list(slug) }),
+    });
+}
+
 export function useCancelSeat(slug: string) {
     const qc = useQueryClient();
     return useMutation({

@@ -41,6 +41,10 @@ export const TransportService = {
         await axios.post(`/events/${eventSlug}/vehicles/${offerId}/seats`);
     },
 
+    approveSeat: async (eventSlug: string, offerId: number, seatId: number): Promise<void> => {
+        await axios.post(`/events/${eventSlug}/vehicles/${offerId}/seats/${seatId}/approve`);
+    },
+
     cancelSeat: async (eventSlug: string, offerId: number, seatId: number): Promise<void> => {
         await axios.delete(`/events/${eventSlug}/vehicles/${offerId}/seats/${seatId}`);
     },
