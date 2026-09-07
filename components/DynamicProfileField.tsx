@@ -2,13 +2,15 @@ import { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { colors } from "../constants/Colors";
 import { typography } from "../constants/typography";
 import { spacing } from "../constants/spacing";
 import { Sheet } from "./ui";
 import { CountrySelector } from "./CountrySelector";
 import i18n from "../i18n";
 import type { RegistrationRequirement, ProfileFieldDataType } from "../types";
+import { useThemedStyles } from "../hooks/useThemedStyles";
+import { useTheme } from "../hooks/useTheme";
+import type { ThemeTokens } from "../theme";
 
 /**
  * FARA-36 — single render contract for any field coming out of
@@ -38,6 +40,8 @@ function isEnumWithOptions(req: RegistrationRequirement): boolean {
 }
 
 export function DynamicProfileField({ requirement, value, onChange, error }: DynamicProfileFieldProps) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const dataType = (requirement.data_type ?? "string") as ProfileFieldDataType | string;
 
@@ -50,7 +54,7 @@ export function DynamicProfileField({ requirement, value, onChange, error }: Dyn
         </Text>
         {requirement.is_pii && (
           <View style={styles.piiBadge}>
-            <Ionicons name="lock-closed-outline" size={11} color={colors.mountainPurple} />
+            <Ionicons name="lock-closed-outline" size={11} color={c.brand} />
             <Text style={styles.piiText}>{t("dynField.private")}</Text>
           </View>
         )}
@@ -183,13 +187,15 @@ interface PlainTextProps {
 }
 
 function PlainTextInput({ value, onChange, error, keyboardType, placeholder, multiline }: PlainTextProps) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <TextInput
       style={[styles.input, multiline && styles.multiline, error && styles.inputError]}
       value={value}
       onChangeText={onChange}
       placeholder={placeholder}
-      placeholderTextColor={colors.gray}
+      placeholderTextColor={c.textSecondary}
       keyboardType={keyboardType}
       multiline={multiline}
       autoCapitalize={keyboardType === "email-address" ? "none" : "sentences"}
@@ -221,6 +227,8 @@ interface DatePickerFieldProps {
  * that opens a Modal with day / month / year columns and writes back YYYY-MM-DD.
  */
 function DatePickerField({ value, onChange, error, validationRules }: DatePickerFieldProps) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const monthNames = getMonthNames();
   const now = new Date();
@@ -268,11 +276,11 @@ function DatePickerField({ value, onChange, error, validationRules }: DatePicker
         activeOpacity={0.7}
         style={[styles.input, styles.iconInputRow, error && styles.inputError]}
       >
-        <Ionicons name="calendar-outline" size={16} color={colors.gray} style={styles.icon} />
+        <Ionicons name="calendar-outline" size={16} color={c.textSecondary} style={styles.icon} />
         <Text style={[styles.pickerValue, !value && styles.placeholder]}>
           {value || t("dynField.datePlaceholder")}
         </Text>
-        <Ionicons name="chevron-down" size={16} color={colors.gray} />
+        <Ionicons name="chevron-down" size={16} color={c.textSecondary} />
       </TouchableOpacity>
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
@@ -320,6 +328,7 @@ interface WheelColumnProps {
 }
 
 function WheelColumn({ label, items, selected, onSelect }: WheelColumnProps) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.wheelColumn}>
       <Text style={styles.wheelLabel}>{label}</Text>
@@ -359,6 +368,8 @@ interface ArrayTagInputProps {
  * plus an input to append new ones.
  */
 function ArrayTagInput({ value, onChange, error }: ArrayTagInputProps) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [draft, setDraft] = useState("");
 
   const add = () => {
@@ -384,7 +395,7 @@ function ArrayTagInput({ value, onChange, error }: ArrayTagInputProps) {
             <View key={`${tag}-${index}`} style={styles.chip}>
               <Text style={styles.chipText}>{tag}</Text>
               <TouchableOpacity onPress={() => remove(index)} hitSlop={6}>
-                <Ionicons name="close" size={14} color={colors.mountainPurple} />
+                <Ionicons name="close" size={14} color={c.brand} />
               </TouchableOpacity>
             </View>
           ))}
@@ -396,13 +407,13 @@ function ArrayTagInput({ value, onChange, error }: ArrayTagInputProps) {
           value={draft}
           onChangeText={setDraft}
           placeholder="Agrega y presiona +"
-          placeholderTextColor={colors.gray}
+          placeholderTextColor={c.textSecondary}
           onSubmitEditing={add}
           returnKeyType="done"
           blurOnSubmit={false}
         />
         <TouchableOpacity onPress={add} hitSlop={8}>
-          <Ionicons name="add-circle" size={22} color={colors.mountainPurple} />
+          <Ionicons name="add-circle" size={22} color={c.brand} />
         </TouchableOpacity>
       </View>
     </View>
@@ -418,6 +429,8 @@ interface EnumPickerProps {
 }
 
 function EnumPicker({ options, value, onChange, error, label }: EnumPickerProps) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
@@ -431,7 +444,7 @@ function EnumPicker({ options, value, onChange, error, label }: EnumPickerProps)
         <Text style={[styles.pickerValue, !value && styles.placeholder]}>
           {value ? humanize(value) : t("dynField.selectOption")}
         </Text>
-        <Ionicons name="chevron-down" size={16} color={colors.gray} />
+        <Ionicons name="chevron-down" size={16} color={c.textSecondary} />
       </TouchableOpacity>
 
       <Sheet visible={open} onClose={() => setOpen(false)} title={label}>
@@ -451,7 +464,7 @@ function EnumPicker({ options, value, onChange, error, label }: EnumPickerProps)
                   {humanize(option)}
                 </Text>
                 {isSelected && (
-                  <Ionicons name="checkmark" size={18} color={colors.mountainPurple} />
+                  <Ionicons name="checkmark" size={18} color={c.brand} />
                 )}
               </TouchableOpacity>
             );
@@ -470,6 +483,8 @@ interface StructuredInputProps {
 }
 
 function StructuredInput({ validationRules, value, onChange, error }: StructuredInputProps) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const shape = (validationRules.shape ?? {}) as Record<string, string>;
   const required = (validationRules.required_keys ?? []) as string[];
   const keys = Object.keys(shape);
@@ -499,7 +514,7 @@ function StructuredInput({ validationRules, value, onChange, error }: Structured
             value={value[key] ?? ""}
             onChangeText={(text) => onChange({ ...value, [key]: text })}
             placeholder={humanize(key)}
-            placeholderTextColor={colors.gray}
+            placeholderTextColor={c.textSecondary}
             keyboardType={key.toLowerCase().includes("phone") ? "phone-pad" : "default"}
           />
         </View>
@@ -509,16 +524,19 @@ function StructuredInput({ validationRules, value, onChange, error }: Structured
 }
 
 function IdentityDocumentPlaceholder() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   return (
     <View style={styles.placeholderBox}>
-      <Ionicons name="card-outline" size={18} color={colors.gray} />
+      <Ionicons name="card-outline" size={18} color={c.textSecondary} />
       <Text style={styles.placeholderText}>{t("dynField.identityDocHint")}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
   container: {
     marginBottom: spacing.lg,
   },
@@ -531,43 +549,43 @@ const styles = StyleSheet.create({
   label: {
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.medium,
-    color: colors.gray,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   required: {
-    color: colors.adventureCoral,
+    color: c.danger,
   },
   piiBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 3,
-    backgroundColor: "rgba(107, 76, 154, 0.1)",
+    backgroundColor: c.brandSubtleStrong,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 999,
   },
   piiText: {
     fontSize: 10,
-    color: colors.mountainPurple,
+    color: c.brand,
     fontWeight: typography.weights.medium,
   },
   input: {
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
     borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 12,
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   multiline: {
     minHeight: 80,
     textAlignVertical: "top",
   },
   inputError: {
-    borderColor: colors.adventureCoral,
+    borderColor: c.danger,
   },
   iconInputRow: {
     flexDirection: "row",
@@ -580,16 +598,16 @@ const styles = StyleSheet.create({
   iconInputText: {
     flex: 1,
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
     padding: 0,
   },
   pickerValue: {
     flex: 1,
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   placeholder: {
-    color: colors.gray,
+    color: c.textSecondary,
   },
   optionList: {
     paddingHorizontal: spacing.lg,
@@ -604,14 +622,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   optionSelected: {
-    backgroundColor: "rgba(107, 76, 154, 0.08)",
+    backgroundColor: c.brandSubtle,
   },
   optionText: {
     fontSize: typography.sizes.base,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   optionTextSelected: {
-    color: colors.mountainPurple,
+    color: c.brand,
     fontWeight: typography.weights.semibold,
   },
   structured: {
@@ -622,7 +640,7 @@ const styles = StyleSheet.create({
   },
   subLabel: {
     fontSize: typography.sizes.xs,
-    color: colors.gray,
+    color: c.textSecondary,
     fontWeight: typography.weights.medium,
   },
   placeholderBox: {
@@ -631,19 +649,19 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.mistWhite,
+    backgroundColor: c.background,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
     borderStyle: "dashed",
   },
   placeholderText: {
     flex: 1,
     fontSize: typography.sizes.xs,
-    color: colors.gray,
+    color: c.textSecondary,
   },
   error: {
-    color: colors.adventureCoral,
+    color: c.danger,
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.medium,
     marginTop: 4,
@@ -658,26 +676,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "rgba(107, 76, 154, 0.1)",
+    backgroundColor: c.brandSubtleStrong,
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 999,
   },
   chipText: {
     fontSize: typography.sizes.sm,
-    color: colors.mountainPurple,
+    color: c.brand,
     fontWeight: typography.weights.medium,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(61, 61, 92, 0.5)",
+    backgroundColor: c.scrim,
   },
   dateSheet: {
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     paddingBottom: spacing["3xl"],
@@ -687,12 +705,12 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     paddingBottom: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.lightGray,
+    borderBottomColor: c.border,
   },
   dateTitle: {
     fontSize: typography.sizes.base,
     fontWeight: typography.weights.bold,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   wheelRow: {
     flexDirection: "row",
@@ -705,7 +723,7 @@ const styles = StyleSheet.create({
   },
   wheelLabel: {
     fontSize: typography.sizes.xs,
-    color: colors.gray,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginBottom: spacing.sm,
@@ -720,14 +738,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   wheelItemSelected: {
-    backgroundColor: "rgba(107, 76, 154, 0.1)",
+    backgroundColor: c.brandSubtleStrong,
   },
   wheelItemText: {
     fontSize: typography.sizes.base,
-    color: colors.gray,
+    color: c.textSecondary,
   },
   wheelItemTextSelected: {
-    color: colors.mountainPurple,
+    color: c.brand,
     fontWeight: typography.weights.bold,
   },
   dateActions: {
@@ -735,13 +753,13 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
   },
   dateConfirm: {
-    backgroundColor: colors.mountainPurple,
+    backgroundColor: c.brand,
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: "center",
   },
   dateConfirmText: {
-    color: colors.white,
+    color: c.surface,
     fontSize: typography.sizes.base,
     fontWeight: typography.weights.semibold,
   },

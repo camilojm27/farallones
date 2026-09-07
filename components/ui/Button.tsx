@@ -24,16 +24,16 @@ interface ButtonProps {
 }
 
 function getVariant(
-  t: ThemeTokens,
+  c: ThemeTokens,
   variant: ButtonVariant
 ): { bg: string; text: string; border?: string } {
   switch (variant) {
     case "secondary":
-      return { bg: t.brand, text: t.onBrand };
+      return { bg: c.brand, text: c.onBrand };
     case "ghost":
-      return { bg: "transparent", text: t.brand, border: t.brand };
+      return { bg: "transparent", text: c.brand, border: c.brand };
     default:
-      return { bg: t.action, text: t.onAction };
+      return { bg: c.action, text: c.onAction };
   }
 }
 

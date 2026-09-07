@@ -14,12 +14,12 @@ interface TagProps {
 }
 
 function getVariant(
-  t: ThemeTokens,
+  c: ThemeTokens,
   variant: TagVariant
 ): { bg: string; border: string; text: string } {
   return variant === "outline"
-    ? { bg: "transparent", border: t.border, text: t.textPrimary }
-    : { bg: t.brandSubtle, border: "transparent", text: t.brand };
+    ? { bg: "transparent", border: c.border, text: c.textPrimary }
+    : { bg: c.brandSubtle, border: "transparent", text: c.brand };
 }
 
 export function Tag({ label, variant = "default", onRemove }: TagProps) {

@@ -10,13 +10,15 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { colors } from "../constants/Colors";
 import { typography } from "../constants/typography";
 import { spacing } from "../constants/spacing";
 import { flagEmoji, findCountry } from "../constants/countries";
 import { useCountries } from "../hooks/useCountries";
 import { countryName } from "../utils/labels";
 import type { Country } from "../types";
+import { useThemedStyles } from "../hooks/useThemedStyles";
+import { useTheme } from "../hooks/useTheme";
+import type { ThemeTokens } from "../theme";
 
 interface CountrySelectorProps {
   /** Selected ISO-2 code. */
@@ -32,6 +34,8 @@ interface CountrySelectorProps {
  * code (no image assets).
  */
 export function CountrySelector({ value, onChange, error, placeholder }: CountrySelectorProps) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t, i18n } = useTranslation();
   const { data: countries = [] } = useCountries();
   const [open, setOpen] = useState(false);
@@ -80,7 +84,7 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
         ) : (
           <Text style={styles.placeholder}>{placeholder ?? t("country.select")}</Text>
         )}
-        <Ionicons name="chevron-down" size={16} color={colors.gray} />
+        <Ionicons name="chevron-down" size={16} color={c.textSecondary} />
       </TouchableOpacity>
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
@@ -92,19 +96,19 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
           </View>
 
           <View style={styles.searchBox}>
-            <Ionicons name="search" size={16} color={colors.gray} />
+            <Ionicons name="search" size={16} color={c.textSecondary} />
             <TextInput
               style={styles.searchInput}
               value={query}
               onChangeText={setQuery}
               placeholder={t("country.search")}
-              placeholderTextColor={colors.gray}
+              placeholderTextColor={c.textSecondary}
               autoCorrect={false}
               autoCapitalize="none"
             />
             {query.length > 0 && (
               <TouchableOpacity onPress={() => setQuery("")} hitSlop={8}>
-                <Ionicons name="close-circle" size={16} color={colors.gray} />
+                <Ionicons name="close-circle" size={16} color={c.textSecondary} />
               </TouchableOpacity>
             )}
           </View>
@@ -129,7 +133,7 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
                   <Text style={styles.name}>{countryName(item.code, item.name)}</Text>
                   <Text style={styles.dial}>{item.dial_code}</Text>
                   {isSelected && (
-                    <Ionicons name="checkmark" size={18} color={colors.mountainPurple} />
+                    <Ionicons name="checkmark" size={18} color={c.brand} />
                   )}
                 </TouchableOpacity>
               );
@@ -141,11 +145,12 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
   field: {
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
     borderRadius: 8,
     paddingVertical: 12,
     paddingHorizontal: 12,
@@ -154,19 +159,19 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   fieldError: {
-    borderColor: colors.adventureCoral,
+    borderColor: c.danger,
   },
   fieldValue: {
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   placeholder: {
     fontSize: typography.sizes.sm,
-    color: colors.gray,
+    color: c.textSecondary,
   },
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(61, 61, 92, 0.5)",
+    backgroundColor: c.scrim,
   },
   sheet: {
     position: "absolute",
@@ -174,7 +179,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: "75%",
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
   },
@@ -183,19 +188,19 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.lightGray,
+    borderBottomColor: c.border,
   },
   handle: {
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.lightGray,
+    backgroundColor: c.border,
     marginBottom: spacing.md,
   },
   title: {
     fontSize: typography.sizes.lg,
     fontWeight: typography.weights.bold,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   searchBox: {
     flexDirection: "row",
@@ -204,13 +209,13 @@ const styles = StyleSheet.create({
     margin: spacing.lg,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
-    backgroundColor: colors.mistWhite,
+    backgroundColor: c.background,
     borderRadius: 10,
   },
   searchInput: {
     flex: 1,
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
     padding: 0,
   },
   list: {
@@ -226,7 +231,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   rowSelected: {
-    backgroundColor: "rgba(107, 76, 154, 0.08)",
+    backgroundColor: c.brandSubtle,
   },
   flag: {
     fontSize: 22,
@@ -234,15 +239,15 @@ const styles = StyleSheet.create({
   name: {
     flex: 1,
     fontSize: typography.sizes.base,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   dial: {
     fontSize: typography.sizes.sm,
-    color: colors.gray,
+    color: c.textSecondary,
   },
   empty: {
     textAlign: "center",
-    color: colors.gray,
+    color: c.textSecondary,
     fontSize: typography.sizes.sm,
     paddingVertical: spacing.xl,
   },

@@ -51,7 +51,7 @@ export function Avatar({ source, name, size = 48, style }: AvatarProps) {
   );
 }
 
-const makeStyles = (t: ThemeTokens) =>
+const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     container: {
       overflow: "hidden",
@@ -60,12 +60,12 @@ const makeStyles = (t: ThemeTokens) =>
       resizeMode: "cover",
     },
     placeholder: {
-      backgroundColor: t.highlight,
+      backgroundColor: c.highlight,
       alignItems: "center",
       justifyContent: "center",
     },
     initials: {
-      color: t.onHighlight,
+      color: c.onHighlight,
       fontWeight: typography.weights.bold,
     },
   });

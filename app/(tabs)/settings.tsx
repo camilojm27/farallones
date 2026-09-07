@@ -204,11 +204,11 @@ const Settings = () => {
   );
 };
 
-const makeStyles = (t: ThemeTokens) =>
+const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: t.background,
+      backgroundColor: c.background,
     },
     contentContainer: {
       padding: 24,
@@ -221,31 +221,31 @@ const makeStyles = (t: ThemeTokens) =>
     heading: {
       fontSize: 28,
       fontWeight: "bold",
-      color: t.brand,
+      color: c.brand,
       letterSpacing: -0.5,
     },
     subtitle: {
       fontSize: 16,
-      color: t.textSecondary,
+      color: c.textSecondary,
       marginTop: 4,
     },
     card: {
-      backgroundColor: t.surface,
+      backgroundColor: c.surface,
       borderRadius: 20,
       paddingVertical: 16,
       paddingHorizontal: 20,
-      shadowColor: t.shadow,
+      shadowColor: c.shadow,
       shadowOffset: { width: 0, height: 6 },
       shadowOpacity: 0.05,
       shadowRadius: 10,
       elevation: 3,
       borderWidth: 1,
-      borderColor: t.border,
+      borderColor: c.border,
     },
     fieldRow: {
       paddingVertical: 16,
       borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: t.border,
+      borderBottomColor: c.border,
     },
     lastFieldRow: {
       borderBottomWidth: 0,
@@ -253,7 +253,7 @@ const makeStyles = (t: ThemeTokens) =>
     },
     fieldLabel: {
       fontSize: 12,
-      color: t.textSecondary,
+      color: c.textSecondary,
       marginBottom: 6,
       textTransform: "uppercase",
       letterSpacing: 0.5,
@@ -261,12 +261,12 @@ const makeStyles = (t: ThemeTokens) =>
     },
     fieldValue: {
       fontSize: 16,
-      color: t.textPrimary,
+      color: c.textPrimary,
       fontWeight: "600",
     },
     sectionLabel: {
       fontSize: 12,
-      color: t.textSecondary,
+      color: c.textSecondary,
       marginTop: 28,
       marginBottom: 12,
       marginLeft: 4,
@@ -290,7 +290,7 @@ const makeStyles = (t: ThemeTokens) =>
     },
     settingRowLabel: {
       fontSize: 16,
-      color: t.textPrimary,
+      color: c.textPrimary,
       fontWeight: "600",
     },
     settingRowRight: {
@@ -300,7 +300,7 @@ const makeStyles = (t: ThemeTokens) =>
     },
     settingRowValue: {
       fontSize: 15,
-      color: t.textSecondary,
+      color: c.textSecondary,
     },
     optionRow: {
       flexDirection: "row",
@@ -308,19 +308,19 @@ const makeStyles = (t: ThemeTokens) =>
       justifyContent: "space-between",
       paddingVertical: 16,
       borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: t.border,
+      borderBottomColor: c.border,
     },
     optionTextWrap: {
       flex: 1,
     },
     optionLabel: {
       fontSize: 16,
-      color: t.textPrimary,
+      color: c.textPrimary,
       fontWeight: "600",
     },
     optionHint: {
       fontSize: 13,
-      color: t.textSecondary,
+      color: c.textSecondary,
       marginTop: 2,
     },
     emptyState: {
@@ -328,19 +328,19 @@ const makeStyles = (t: ThemeTokens) =>
       alignItems: "center",
       justifyContent: "center",
       paddingHorizontal: 32,
-      backgroundColor: t.background,
+      backgroundColor: c.background,
     },
     emptyStateTitle: {
       fontSize: 22,
       fontWeight: "bold",
-      color: t.textPrimary,
+      color: c.textPrimary,
       marginTop: 16,
       marginBottom: 8,
       textAlign: "center",
     },
     emptyStateSubtitle: {
       fontSize: 16,
-      color: t.textSecondary,
+      color: c.textSecondary,
       textAlign: "center",
       lineHeight: 24,
     },

@@ -2,9 +2,11 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from '../constants/Colors';
 import { roleLabel } from '../utils/labels';
 import type { CommunityRoleKey } from '../types';
+import { useThemedStyles } from '../hooks/useThemedStyles';
+import { useTheme } from '../hooks/useTheme';
+import type { ThemeTokens } from '../theme';
 
 interface Props {
     role: CommunityRoleKey | null | undefined;
@@ -18,44 +20,46 @@ interface RoleStyle {
     border: string;
 }
 
-const ROLE_STYLES: Record<string, RoleStyle> = {
+const roleStyles = (c: ThemeTokens): Record<string, RoleStyle> => ({
     owner: {
         icon: 'star',
-        tint: COLORS.text,
-        bg: 'rgba(245, 184, 0, 0.18)',
-        border: 'rgba(245, 184, 0, 0.45)',
+        tint: c.textPrimary,
+        bg: c.warningSubtle,
+        border: c.warningSubtle,
     },
     admin: {
         icon: 'shield',
-        tint: COLORS.primary,
-        bg: 'rgba(107, 76, 154, 0.12)',
-        border: 'rgba(107, 76, 154, 0.25)',
+        tint: c.brand,
+        bg: c.brandSubtle,
+        border: c.brandSubtleStrong,
     },
     moderator: {
         icon: 'gavel',
-        tint: COLORS.accent,
-        bg: 'rgba(255, 107, 107, 0.12)',
-        border: 'rgba(255, 107, 107, 0.3)',
+        tint: c.danger,
+        bg: c.dangerSubtle,
+        border: c.danger,
     },
     member: {
         icon: 'user',
-        tint: COLORS.success,
-        bg: 'rgba(90, 140, 111, 0.12)',
-        border: 'rgba(90, 140, 111, 0.25)',
+        tint: c.success,
+        bg: c.successSubtle,
+        border: c.success,
     },
-};
+});
 
 export function RoleBadge({ role, size = 'md' }: Props) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     useTranslation(); // re-render on language change so roleLabel stays current
     if (!role) {
         return null;
     }
 
-    const config = ROLE_STYLES[role] ?? {
+    const config = roleStyles(c)[role] ?? {
         icon: null,
-        tint: COLORS.gray,
-        bg: COLORS.lightGray,
-        border: COLORS.lightGray,
+        tint: c.textSecondary,
+        bg: c.border,
+        border: c.border,
     };
     const label = roleLabel(role);
     const small = size === 'sm';
@@ -86,7 +90,8 @@ export function RoleBadge({ role, size = 'md' }: Props) {
     );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
     badge: {
         flexDirection: 'row',
         alignItems: 'center',
