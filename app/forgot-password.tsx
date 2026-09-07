@@ -17,15 +17,19 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Ionicons } from "@expo/vector-icons";
-import { COLORS } from "../constants/Colors";
 import { spacing } from "../constants/spacing";
 import { typography } from "../constants/typography";
+import { useThemedStyles } from "../hooks/useThemedStyles";
+import { useTheme } from "../hooks/useTheme";
+import type { ThemeTokens } from "../theme";
 
 type ForgotPasswordFormData = {
   email: string;
 };
 
 export default function ForgotPassword() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -76,7 +80,7 @@ export default function ForgotPassword() {
       >
         <View style={styles.header}>
           <View style={styles.iconContainer}>
-            <Ionicons name="mail-outline" size={40} color={COLORS.white} />
+            <Ionicons name="mail-outline" size={40} color={c.surface} />
           </View>
           <Text style={styles.title}>{t("auth.forgot.title")}</Text>
           <Text style={styles.subtitle}>{t("auth.forgot.subtitle")}</Text>
@@ -84,7 +88,7 @@ export default function ForgotPassword() {
 
         {successMessage ? (
           <View style={styles.successContainer}>
-            <Ionicons name="checkmark-circle" size={24} color={COLORS.success} style={styles.successIcon} />
+            <Ionicons name="checkmark-circle" size={24} color={c.success} style={styles.successIcon} />
             <Text style={styles.successText}>{successMessage}</Text>
           </View>
         ) : null}
@@ -116,7 +120,7 @@ export default function ForgotPassword() {
           style={styles.backLink}
           onPress={() => router.back()}
         >
-          <Ionicons name="arrow-back" size={16} color={COLORS.primary} />
+          <Ionicons name="arrow-back" size={16} color={c.brand} />
           <Text style={styles.backText}>{t("auth.forgot.back")}</Text>
         </TouchableOpacity>
       </KeyboardAvoidingView>
@@ -124,9 +128,10 @@ export default function ForgotPassword() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
   wrapper: {
-    backgroundColor: COLORS.background,
+    backgroundColor: c.background,
     flex: 1,
   },
   container: {
@@ -141,12 +146,12 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: 80,
     height: 80,
-    backgroundColor: COLORS.primary,
+    backgroundColor: c.brand,
     borderRadius: 40,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: spacing.xl,
-    shadowColor: COLORS.primary,
+    shadowColor: c.brand,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.4,
     shadowRadius: 16,
@@ -155,13 +160,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: typography.sizes["3xl"],
     fontWeight: typography.weights.bold,
-    color: COLORS.text,
+    color: c.textPrimary,
     marginTop: spacing.sm,
     textAlign: "center",
   },
   subtitle: {
     fontSize: typography.sizes.base,
-    color: COLORS.gray,
+    color: c.textSecondary,
     marginTop: spacing.sm,
     textAlign: "center",
     lineHeight: typography.lineHeights.normal * typography.sizes.base,
@@ -169,19 +174,19 @@ const styles = StyleSheet.create({
   successContainer: {
     flexDirection: "row",
     alignItems: "flex-start",
-    backgroundColor: "rgba(90, 140, 111, 0.1)",
+    backgroundColor: c.success,
     padding: spacing.lg,
     borderRadius: 12,
     marginBottom: spacing.xl,
     gap: 10,
     borderWidth: 1,
-    borderColor: "rgba(90, 140, 111, 0.3)",
+    borderColor: c.success,
   },
   successIcon: {
     marginTop: 2,
   },
   successText: {
-    color: COLORS.success,
+    color: c.success,
     fontSize: 15,
     fontWeight: typography.weights.semibold,
     flex: 1,
@@ -195,7 +200,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   backText: {
-    color: COLORS.primary,
+    color: c.brand,
     fontSize: 15,
     fontWeight: typography.weights.bold,
   },
