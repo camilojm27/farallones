@@ -243,7 +243,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                 )}
 
                 <TouchableOpacity style={styles.addButton} onPress={() => setAddOpen(true)} activeOpacity={0.85}>
-                    <Ionicons name="add" size={20} color={c.surface} />
+                    <Ionicons name="add" size={20} color={c.onBrand} />
                     <Text style={styles.addButtonText}>{t('fieldReq.addField')}</Text>
                 </TouchableOpacity>
 
@@ -382,7 +382,7 @@ const makeStyles = (c: ThemeTokens) =>
         borderRadius: 14,
         marginTop: 6,
     },
-    addButtonText: { color: c.surface, fontWeight: '700', fontSize: 15 },
+    addButtonText: { color: c.onBrand, fontWeight: '700', fontSize: 15 },
     previewCard: {
         backgroundColor: c.surface,
         borderRadius: 16,

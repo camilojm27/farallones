@@ -15,7 +15,6 @@ import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { colors } from "../../../constants/Colors";
 import { typography } from "../../../constants/typography";
 import { spacing } from "../../../constants/spacing";
 import { Avatar, Button, Sheet } from "../../../components/ui";
@@ -31,6 +30,9 @@ import {
 } from "../../../hooks/useTransport";
 import { vehicleTypeLabel } from "../../../utils/labels";
 import type { EventVehicleOffer, EventVehicleSeatInfo, UserVehicle } from "../../../types";
+import { useThemedStyles } from "../../../hooks/useThemedStyles";
+import { useTheme } from "../../../hooks/useTheme";
+import type { ThemeTokens } from "../../../theme";
 
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
@@ -43,6 +45,8 @@ function formatTime(value: string | null): string | null {
 }
 
 export default function TransportScreen() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const eventQuery = useEvent(slug);
@@ -120,7 +124,7 @@ export default function TransportScreen() {
   if (eventQuery.isLoading) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <ActivityIndicator size="large" color={colors.mountainPurple} />
+        <ActivityIndicator size="large" color={c.brand} />
       </SafeAreaView>
     );
   }
@@ -128,7 +132,7 @@ export default function TransportScreen() {
   if (!event) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <Ionicons name="alert-circle-outline" size={48} color={colors.gray} />
+        <Ionicons name="alert-circle-outline" size={48} color={c.textSecondary} />
         <Text style={styles.gateText}>{t("transport.loadError")}</Text>
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.link}>{t("common.back")}</Text>
@@ -140,7 +144,7 @@ export default function TransportScreen() {
   const header = (
     <View style={styles.header}>
       <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-        <Ionicons name="chevron-back" size={22} color={colors.rockGray} />
+        <Ionicons name="chevron-back" size={22} color={c.textPrimary} />
       </TouchableOpacity>
       <Text style={styles.headerTitle}>{t("transport.title")}</Text>
       <View style={styles.backButton} />
@@ -152,7 +156,7 @@ export default function TransportScreen() {
       <SafeAreaView style={styles.container} edges={["top"]}>
         {header}
         <View style={styles.centered}>
-          <Ionicons name="car-outline" size={44} color={colors.gray} />
+          <Ionicons name="car-outline" size={44} color={c.textSecondary} />
           <Text style={styles.gateText}>{t("transport.noTransport")}</Text>
         </View>
       </SafeAreaView>
@@ -164,7 +168,7 @@ export default function TransportScreen() {
       <SafeAreaView style={styles.container} edges={["top"]}>
         {header}
         <View style={styles.centered}>
-          <Ionicons name="ticket-outline" size={44} color={colors.gray} />
+          <Ionicons name="ticket-outline" size={44} color={c.textSecondary} />
           <Text style={styles.gateText}>{t("transport.mustConfirm")}</Text>
           <Button title={t("transport.viewEvent")} variant="primary" onPress={() => router.back()} />
         </View>
@@ -182,13 +186,13 @@ export default function TransportScreen() {
           <RefreshControl
             refreshing={vehiclesQuery.isFetching}
             onRefresh={handleRefresh}
-            tintColor={colors.mountainPurple}
+            tintColor={c.brand}
           />
         }
       >
         {/* Summary */}
         <View style={styles.summaryCard}>
-          <Ionicons name="people-outline" size={20} color={colors.mountainPurple} />
+          <Ionicons name="people-outline" size={20} color={c.brand} />
           <Text style={styles.summaryText}>
             <Text style={styles.summaryStrong}>
               {summary.withTransport} / {summary.total}
@@ -261,6 +265,8 @@ function PassengerView({
   onCancel: (offer: EventVehicleOffer) => void;
   takingId: number | null;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const groups = useMemo(() => {
     const map = new Map<string, EventVehicleOffer[]>();
@@ -274,13 +280,13 @@ function PassengerView({
   }, [offers, t]);
 
   if (loading) {
-    return <ActivityIndicator color={colors.mountainPurple} style={{ marginTop: spacing.xl }} />;
+    return <ActivityIndicator color={c.brand} style={{ marginTop: spacing.xl }} />;
   }
 
   if (offers.length === 0) {
     return (
       <View style={styles.empty}>
-        <Ionicons name="car-outline" size={32} color={colors.gray} />
+        <Ionicons name="car-outline" size={32} color={c.textSecondary} />
         <Text style={styles.emptyText}>{t("transport.noneOffer")}</Text>
       </View>
     );
@@ -291,7 +297,7 @@ function PassengerView({
       {groups.map(([location, groupOffers]) => (
         <View key={location} style={styles.group}>
           <View style={styles.groupHeader}>
-            <Ionicons name="location-outline" size={14} color={colors.gray} />
+            <Ionicons name="location-outline" size={14} color={c.textSecondary} />
             <Text style={styles.groupTitle}>{location}</Text>
           </View>
           {groupOffers.map((offer) => (
@@ -320,6 +326,8 @@ function VehicleOfferCard({
   onCancel: () => void;
   taking: boolean;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const time = formatTime(offer.pickup_time);
   const seat = offer.my_seat;
@@ -332,7 +340,7 @@ function VehicleOfferCard({
           <Avatar name={offer.driver.first_name ?? "?"} size={40} />
         ) : (
           <View style={styles.driverIcon}>
-            <Ionicons name="person-outline" size={18} color={colors.mountainPurple} />
+            <Ionicons name="person-outline" size={18} color={c.brand} />
           </View>
         )}
         <View style={styles.offerHeaderText}>
@@ -360,12 +368,12 @@ function VehicleOfferCard({
             <Ionicons
               name={confirmed ? "checkmark-circle" : "time-outline"}
               size={13}
-              color={confirmed ? colors.trailGreen : colors.dawnYellow}
+              color={confirmed ? c.success : c.highlight}
             />
             <Text
               style={[
                 styles.statusChipText,
-                { color: confirmed ? colors.trailGreen : colors.dawnYellow },
+                { color: confirmed ? c.success : c.highlight },
               ]}
             >
               {confirmed ? t("transport.confirmed") : t("transport.pendingApproval")}
@@ -390,6 +398,8 @@ function VehicleOfferCard({
 }
 
 function VehicleDetailCard({ offer }: { offer: EventVehicleOffer }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const v = offer.vehicle!;
   const typeLabel = vehicleTypeLabel(v.vehicle_type);
@@ -398,7 +408,7 @@ function VehicleDetailCard({ offer }: { offer: EventVehicleOffer }) {
   return (
     <View style={styles.detailCard}>
       <View style={styles.detailRow}>
-        <Ionicons name="car" size={14} color={colors.mountainPurple} />
+        <Ionicons name="car" size={14} color={c.brand} />
         <Text style={styles.detailText}>
           {typeLabel}
           {descr ? ` · ${descr}` : ""}
@@ -406,7 +416,7 @@ function VehicleDetailCard({ offer }: { offer: EventVehicleOffer }) {
         </Text>
       </View>
       <View style={styles.detailRow}>
-        <Ionicons name="pricetag-outline" size={14} color={colors.mountainPurple} />
+        <Ionicons name="pricetag-outline" size={14} color={c.brand} />
         <Text style={styles.detailText}>
           {t("transport.plate", { plate: v.plate })}
           {v.color ? ` · ${v.color}` : ""} · {t("transport.seatsCount", { count: v.capacity })}
@@ -437,16 +447,18 @@ function DriverView({
   onRejectSeat: (offer: EventVehicleOffer, seat: EventVehicleSeatInfo) => void;
   seatActionPending: boolean;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   if (loading) {
-    return <ActivityIndicator color={colors.mountainPurple} style={{ marginTop: spacing.xl }} />;
+    return <ActivityIndicator color={c.brand} style={{ marginTop: spacing.xl }} />;
   }
 
   return (
     <View>
       {myOffers.length === 0 ? (
         <View style={styles.empty}>
-          <Ionicons name="car-sport-outline" size={32} color={colors.gray} />
+          <Ionicons name="car-sport-outline" size={32} color={c.textSecondary} />
           <Text style={styles.emptyText}>{t("transport.noOffersYet")}</Text>
         </View>
       ) : (
@@ -454,7 +466,7 @@ function DriverView({
           <View key={offer.id} style={styles.offerCard}>
             <View style={styles.offerHeader}>
               <View style={styles.driverIcon}>
-                <Ionicons name="car-sport" size={18} color={colors.mountainPurple} />
+                <Ionicons name="car-sport" size={18} color={c.brand} />
               </View>
               <View style={styles.offerHeaderText}>
                 <Text style={styles.offerDriver}>{t("transport.yourOffer")}</Text>
@@ -483,7 +495,7 @@ function DriverView({
                     <Text
                       style={[
                         styles.passengerStatus,
-                        { color: seat.status === "confirmed" ? colors.trailGreen : colors.dawnYellow },
+                        { color: seat.status === "confirmed" ? c.success : c.highlight },
                       ]}
                     >
                       {seat.status === "confirmed" ? t("transport.confirmed") : t("transport.pending")}
@@ -514,7 +526,7 @@ function DriverView({
             )}
 
             <TouchableOpacity onPress={() => onDeactivate(offer)} style={styles.deactivateButton}>
-              <Ionicons name="close-circle-outline" size={16} color={colors.adventureCoral} />
+              <Ionicons name="close-circle-outline" size={16} color={c.danger} />
               <Text style={styles.deactivateText}>{t("transport.deactivateTitle")}</Text>
             </TouchableOpacity>
           </View>
@@ -546,6 +558,8 @@ function OfferSheet({
   slug: string;
   eventStartsAt: string | null;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const vehiclesQuery = useVehicles();
   const offer = useOfferVehicle(slug);
@@ -624,7 +638,7 @@ function OfferSheet({
       <View style={styles.sheetBody}>
         {vehicles.length === 0 ? (
           <View style={styles.noVehicles}>
-            <Ionicons name="car-outline" size={28} color={colors.gray} />
+            <Ionicons name="car-outline" size={28} color={c.textSecondary} />
             <Text style={styles.noVehiclesText}>{t("transport.noVehicles")}</Text>
             <Button
               title={t("transport.goToProfile")}
@@ -650,7 +664,7 @@ function OfferSheet({
                   <Ionicons
                     name={selected ? "radio-button-on" : "radio-button-off"}
                     size={18}
-                    color={selected ? colors.mountainPurple : colors.gray}
+                    color={selected ? c.brand : c.textSecondary}
                   />
                   <Text style={styles.vehicleOptionText}>
                     {vehicleTypeLabel(v.vehicle_type)} · {v.plate} ·{" "}
@@ -667,7 +681,7 @@ function OfferSheet({
               onChangeText={setSeats}
               keyboardType="number-pad"
               placeholder={selectedVehicle ? t("transport.maxN", { n: selectedVehicle.capacity }) : t("transport.seatsExample")}
-              placeholderTextColor={colors.gray}
+              placeholderTextColor={c.textSecondary}
             />
 
             <Text style={styles.sheetLabel}>{t("transport.pickupPoint")}</Text>
@@ -676,7 +690,7 @@ function OfferSheet({
               value={pickupLocation}
               onChangeText={setPickupLocation}
               placeholder={t("transport.pickupPlaceholder")}
-              placeholderTextColor={colors.gray}
+              placeholderTextColor={c.textSecondary}
             />
 
             <Text style={styles.sheetLabel}>{t("transport.departureTime")}</Text>
@@ -686,7 +700,7 @@ function OfferSheet({
               onChangeText={setPickupTime}
               keyboardType="numbers-and-punctuation"
               placeholder="06:30"
-              placeholderTextColor={colors.gray}
+              placeholderTextColor={c.textSecondary}
               maxLength={5}
             />
 
@@ -696,7 +710,7 @@ function OfferSheet({
               value={notes}
               onChangeText={setNotes}
               placeholder={t("transport.notesPlaceholder")}
-              placeholderTextColor={colors.gray}
+              placeholderTextColor={c.textSecondary}
               multiline
             />
 
@@ -708,8 +722,8 @@ function OfferSheet({
               <Switch
                 value={requiresApproval}
                 onValueChange={setRequiresApproval}
-                trackColor={{ true: colors.mountainPurple, false: colors.lightGray }}
-                thumbColor={colors.white}
+                trackColor={{ true: c.brand, false: c.border }}
+                thumbColor={c.surface}
               />
             </View>
 
@@ -738,20 +752,23 @@ function RoleButton({
   active: boolean;
   onPress: () => void;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <TouchableOpacity
       style={[styles.roleButton, active && styles.roleButtonActive]}
       onPress={onPress}
       activeOpacity={0.85}
     >
-      <Ionicons name={icon} size={18} color={active ? colors.white : colors.mountainPurple} />
+      <Ionicons name={icon} size={18} color={active ? c.onBrand : c.brand} />
       <Text style={[styles.roleButtonText, active && styles.roleButtonTextActive]}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.mistWhite },
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.background },
   centered: {
     flex: 1,
     justifyContent: "center",
@@ -759,8 +776,8 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.xl,
   },
-  gateText: { fontSize: typography.sizes.sm, color: colors.gray, textAlign: "center", lineHeight: 20 },
-  link: { color: colors.mountainPurple, fontWeight: typography.weights.semibold },
+  gateText: { fontSize: typography.sizes.sm, color: c.textSecondary, textAlign: "center", lineHeight: 20 },
+  link: { color: c.brand, fontWeight: typography.weights.semibold },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -768,23 +785,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.lightGray,
-    backgroundColor: colors.white,
+    borderBottomColor: c.border,
+    backgroundColor: c.surface,
   },
   backButton: { width: 36, height: 36, justifyContent: "center", alignItems: "center" },
-  headerTitle: { fontSize: typography.sizes.sm, fontWeight: typography.weights.semibold, color: colors.rockGray },
+  headerTitle: { fontSize: typography.sizes.sm, fontWeight: typography.weights.semibold, color: c.textPrimary },
   content: { padding: spacing.lg },
   summaryCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    backgroundColor: "rgba(107, 76, 154, 0.08)",
+    backgroundColor: c.brandSubtle,
     padding: spacing.md,
     borderRadius: 12,
     marginBottom: spacing.lg,
   },
-  summaryText: { flex: 1, fontSize: typography.sizes.sm, color: colors.rockGray },
-  summaryStrong: { fontWeight: typography.weights.bold, color: colors.mountainPurple },
+  summaryText: { flex: 1, fontSize: typography.sizes.sm, color: c.textPrimary },
+  summaryStrong: { fontWeight: typography.weights.bold, color: c.brand },
   roleRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.lg },
   roleButton: {
     flex: 1,
@@ -795,47 +812,47 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.mountainPurple,
-    backgroundColor: colors.white,
+    borderColor: c.brand,
+    backgroundColor: c.surface,
   },
-  roleButtonActive: { backgroundColor: colors.mountainPurple },
-  roleButtonText: { fontSize: typography.sizes.sm, fontWeight: typography.weights.semibold, color: colors.mountainPurple },
-  roleButtonTextActive: { color: colors.white },
+  roleButtonActive: { backgroundColor: c.brand },
+  roleButtonText: { fontSize: typography.sizes.sm, fontWeight: typography.weights.semibold, color: c.brand },
+  roleButtonTextActive: { color: c.onBrand },
   empty: { alignItems: "center", paddingVertical: spacing["2xl"], gap: spacing.sm },
-  emptyText: { fontSize: typography.sizes.sm, color: colors.gray, textAlign: "center" },
+  emptyText: { fontSize: typography.sizes.sm, color: c.textSecondary, textAlign: "center" },
   group: { marginBottom: spacing.lg },
   groupHeader: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.sm },
-  groupTitle: { fontSize: typography.sizes.xs, color: colors.gray, fontWeight: typography.weights.semibold, textTransform: "uppercase", letterSpacing: 0.5 },
+  groupTitle: { fontSize: typography.sizes.xs, color: c.textSecondary, fontWeight: typography.weights.semibold, textTransform: "uppercase", letterSpacing: 0.5 },
   offerCard: {
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderRadius: 14,
     padding: spacing.md,
     marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
   },
   offerHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   driverIcon: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(107, 76, 154, 0.1)",
+    backgroundColor: c.brandSubtleStrong,
     alignItems: "center",
     justifyContent: "center",
   },
   offerHeaderText: { flex: 1 },
-  offerDriver: { fontSize: typography.sizes.base, fontWeight: typography.weights.semibold, color: colors.rockGray },
-  offerMeta: { fontSize: typography.sizes.xs, color: colors.gray, marginTop: 2 },
-  offerNotes: { fontSize: typography.sizes.sm, color: colors.gray, fontStyle: "italic", marginTop: spacing.sm },
+  offerDriver: { fontSize: typography.sizes.base, fontWeight: typography.weights.semibold, color: c.textPrimary },
+  offerMeta: { fontSize: typography.sizes.xs, color: c.textSecondary, marginTop: 2 },
+  offerNotes: { fontSize: typography.sizes.sm, color: c.textSecondary, fontStyle: "italic", marginTop: spacing.sm },
   detailCard: {
-    backgroundColor: colors.mistWhite,
+    backgroundColor: c.background,
     borderRadius: 10,
     padding: spacing.sm,
     marginTop: spacing.sm,
     gap: 4,
   },
   detailRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  detailText: { fontSize: typography.sizes.xs, color: colors.rockGray },
+  detailText: { fontSize: typography.sizes.xs, color: c.textPrimary },
   seatRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -843,16 +860,16 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   statusChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
-  statusConfirmed: { backgroundColor: "rgba(90, 140, 111, 0.12)" },
-  statusPending: { backgroundColor: "rgba(230, 184, 0, 0.14)" },
+  statusConfirmed: { backgroundColor: c.successSubtle },
+  statusPending: { backgroundColor: c.warningSubtle },
   statusChipText: { fontSize: 11, fontWeight: typography.weights.semibold },
-  cancelLink: { fontSize: typography.sizes.sm, color: colors.adventureCoral, fontWeight: typography.weights.medium },
-  passengersLabel: { fontSize: typography.sizes.xs, color: colors.gray, fontWeight: typography.weights.semibold, marginTop: spacing.md, marginBottom: spacing.sm, textTransform: "uppercase" },
+  cancelLink: { fontSize: typography.sizes.sm, color: c.danger, fontWeight: typography.weights.medium },
+  passengersLabel: { fontSize: typography.sizes.xs, color: c.textSecondary, fontWeight: typography.weights.semibold, marginTop: spacing.md, marginBottom: spacing.sm, textTransform: "uppercase" },
   passengerBlock: { paddingVertical: 4 },
   passengerRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 4 },
-  passengerName: { flex: 1, fontSize: typography.sizes.sm, color: colors.rockGray },
+  passengerName: { flex: 1, fontSize: typography.sizes.sm, color: c.textPrimary },
   passengerStatus: { fontSize: typography.sizes.xs, fontWeight: typography.weights.semibold },
-  noPassengers: { fontSize: typography.sizes.xs, color: colors.gray },
+  noPassengers: { fontSize: typography.sizes.xs, color: c.textSecondary },
   seatActions: { flexDirection: "row", gap: spacing.sm, marginTop: 6, marginLeft: 38 },
   seatActionButton: {
     flex: 1,
@@ -861,23 +878,23 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
   },
-  seatApproveButton: { backgroundColor: colors.mountainPurple },
-  seatApproveText: { fontSize: typography.sizes.xs, color: colors.white, fontWeight: typography.weights.semibold },
-  seatRejectButton: { backgroundColor: "rgba(255, 107, 107, 0.12)" },
-  seatRejectText: { fontSize: typography.sizes.xs, color: colors.adventureCoral, fontWeight: typography.weights.semibold },
+  seatApproveButton: { backgroundColor: c.brand },
+  seatApproveText: { fontSize: typography.sizes.xs, color: c.onBrand, fontWeight: typography.weights.semibold },
+  seatRejectButton: { backgroundColor: c.dangerSubtle },
+  seatRejectText: { fontSize: typography.sizes.xs, color: c.danger, fontWeight: typography.weights.semibold },
   deactivateButton: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.md, alignSelf: "flex-start" },
-  deactivateText: { fontSize: typography.sizes.sm, color: colors.adventureCoral, fontWeight: typography.weights.medium },
+  deactivateText: { fontSize: typography.sizes.sm, color: c.danger, fontWeight: typography.weights.medium },
   sheetBody: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  sheetLabel: { fontSize: typography.sizes.xs, color: colors.gray, fontWeight: typography.weights.semibold, textTransform: "uppercase", letterSpacing: 0.5, marginTop: spacing.md, marginBottom: 6 },
+  sheetLabel: { fontSize: typography.sizes.xs, color: c.textSecondary, fontWeight: typography.weights.semibold, textTransform: "uppercase", letterSpacing: 0.5, marginTop: spacing.md, marginBottom: 6 },
   input: {
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
     borderRadius: 10,
     paddingVertical: 12,
     paddingHorizontal: 12,
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   inputMultiline: { minHeight: 70, textAlignVertical: "top" },
   vehicleOption: {
@@ -888,14 +905,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
     marginBottom: spacing.sm,
   },
-  vehicleOptionSelected: { borderColor: colors.mountainPurple, backgroundColor: "rgba(107, 76, 154, 0.06)" },
-  vehicleOptionText: { flex: 1, fontSize: typography.sizes.sm, color: colors.rockGray },
+  vehicleOptionSelected: { borderColor: c.brand, backgroundColor: c.brandSubtle },
+  vehicleOptionText: { flex: 1, fontSize: typography.sizes.sm, color: c.textPrimary },
   approvalRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.lg },
-  approvalLabel: { fontSize: typography.sizes.sm, fontWeight: typography.weights.semibold, color: colors.rockGray },
-  approvalHint: { fontSize: typography.sizes.xs, color: colors.gray, lineHeight: 16, marginTop: 2 },
+  approvalLabel: { fontSize: typography.sizes.sm, fontWeight: typography.weights.semibold, color: c.textPrimary },
+  approvalHint: { fontSize: typography.sizes.xs, color: c.textSecondary, lineHeight: 16, marginTop: 2 },
   noVehicles: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.lg },
-  noVehiclesText: { fontSize: typography.sizes.sm, color: colors.gray, textAlign: "center", lineHeight: 20 },
+  noVehiclesText: { fontSize: typography.sizes.sm, color: c.textSecondary, textAlign: "center", lineHeight: 20 },
 });

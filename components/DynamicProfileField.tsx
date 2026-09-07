@@ -759,7 +759,7 @@ const makeStyles = (c: ThemeTokens) =>
     alignItems: "center",
   },
   dateConfirmText: {
-    color: c.surface,
+    color: c.onBrand,
     fontSize: typography.sizes.base,
     fontWeight: typography.weights.semibold,
   },

@@ -17,12 +17,14 @@ import { z } from 'zod';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from '../../constants/Colors';
 import FormTextField from '../../components/FormTextField';
 import { VisibilityBadge } from '../../components/VisibilityBadge';
 import { useCreateCommunity } from '../../hooks/useCommunity';
 import { visibilityLabel } from '../../utils/labels';
 import type { CommunityVisibility } from '../../types';
+import { useThemedStyles } from '../../hooks/useThemedStyles';
+import { useTheme } from '../../hooks/useTheme';
+import type { ThemeTokens } from '../../theme';
 
 type FormValues = {
     name: string;
@@ -38,6 +40,8 @@ const VISIBILITY_OPTIONS: { value: CommunityVisibility; subtitleKey: string }[] 
 ];
 
 export default function CreateCommunityScreen() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
     const { mutateAsync, isPending } = useCreateCommunity();
@@ -118,7 +122,7 @@ export default function CreateCommunityScreen() {
                     style={styles.backButton}
                     accessibilityLabel={t('common.back')}
                 >
-                    <Ionicons name="arrow-back" size={22} color={COLORS.primary} />
+                    <Ionicons name="arrow-back" size={22} color={c.brand} />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>{t('createCommunity.title')}</Text>
                 <View style={styles.headerSpacer} />
@@ -253,13 +257,13 @@ export default function CreateCommunityScreen() {
                         activeOpacity={0.85}
                     >
                         {isPending ? (
-                            <ActivityIndicator color={COLORS.primary} />
+                            <ActivityIndicator color={c.brand} />
                         ) : (
                             <>
                                 <Ionicons
                                     name="add-circle-outline"
                                     size={20}
-                                    color={COLORS.primary}
+                                    color={c.brand}
                                     style={{ marginRight: 8 }}
                                 />
                                 <Text style={styles.submitText}>{t('createCommunity.submit')}</Text>
@@ -272,10 +276,11 @@ export default function CreateCommunityScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: COLORS.background,
+        backgroundColor: c.background,
     },
     flex: { flex: 1 },
     header: {
@@ -289,7 +294,7 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 12,
-        backgroundColor: 'rgba(107, 76, 154, 0.1)',
+        backgroundColor: c.brandSubtleStrong,
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -297,7 +302,7 @@ const styles = StyleSheet.create({
     headerTitle: {
         fontSize: 20,
         fontWeight: 'bold',
-        color: COLORS.text,
+        color: c.textPrimary,
     },
     content: {
         paddingHorizontal: 20,
@@ -306,7 +311,7 @@ const styles = StyleSheet.create({
     },
     intro: {
         fontSize: 15,
-        color: COLORS.gray,
+        color: c.textSecondary,
         marginBottom: 20,
         lineHeight: 22,
     },
@@ -319,13 +324,13 @@ const styles = StyleSheet.create({
     sectionLabel: {
         fontSize: 14,
         fontWeight: '700',
-        color: COLORS.text,
+        color: c.textPrimary,
         marginTop: 8,
         marginBottom: 6,
     },
     sectionHint: {
         fontSize: 13,
-        color: COLORS.gray,
+        color: c.textSecondary,
         marginBottom: 12,
     },
     visibilityGroup: {
@@ -334,14 +339,14 @@ const styles = StyleSheet.create({
     },
     visibilityCard: {
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
-        backgroundColor: COLORS.white,
+        borderColor: c.border,
+        backgroundColor: c.surface,
         borderRadius: 16,
         padding: 16,
     },
     visibilityCardSelected: {
-        borderColor: COLORS.primary,
-        backgroundColor: 'rgba(107, 76, 154, 0.06)',
+        borderColor: c.brand,
+        backgroundColor: c.brandSubtle,
     },
     visibilityCardHeader: {
         flexDirection: 'row',
@@ -352,34 +357,34 @@ const styles = StyleSheet.create({
     visibilityTitle: {
         fontSize: 16,
         fontWeight: '700',
-        color: COLORS.text,
+        color: c.textPrimary,
     },
     visibilitySubtitle: {
         fontSize: 13,
-        color: COLORS.gray,
+        color: c.textSecondary,
         lineHeight: 18,
     },
     submitButton: {
         flexDirection: 'row',
         marginTop: 28,
-        backgroundColor: COLORS.secondary,
+        backgroundColor: c.highlight,
         paddingVertical: 16,
         borderRadius: 16,
         alignItems: 'center',
         justifyContent: 'center',
-        shadowColor: COLORS.secondary,
+        shadowColor: c.highlight,
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.3,
         shadowRadius: 10,
         elevation: 6,
     },
     submitDisabled: {
-        backgroundColor: COLORS.lightGray,
+        backgroundColor: c.border,
         shadowOpacity: 0,
         elevation: 0,
     },
     submitText: {
-        color: COLORS.primary,
+        color: c.brand,
         fontSize: 17,
         fontWeight: 'bold',
     },

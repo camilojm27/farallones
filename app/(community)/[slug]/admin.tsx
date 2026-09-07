@@ -14,7 +14,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from '../../../constants/Colors';
 import i18n from '../../../i18n';
 import { Sheet } from '../../../components/ui';
 import { useCommunity } from '../../../hooks/useCommunity';
@@ -27,6 +26,9 @@ import {
 } from '../../../hooks/useCommunityAdmin';
 import { roleLabel } from '../../../utils/labels';
 import type { Community, CommunityInvite, CommunityRoleKey, CreateInvitePayload, JoinRequest } from '../../../types';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
+import { useTheme } from '../../../hooks/useTheme';
+import type { ThemeTokens } from '../../../theme';
 
 type Tab = 'requests' | 'invites' | 'more';
 
@@ -45,6 +47,8 @@ function canManage(viewer: Community['viewer']): boolean {
 }
 
 export default function CommunityAdminScreen() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
     const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -58,7 +62,7 @@ export default function CommunityAdminScreen() {
     if (communityQuery.isLoading || !community) {
         return (
             <View style={styles.centered}>
-                <ActivityIndicator size="large" color={COLORS.primary} />
+                <ActivityIndicator size="large" color={c.brand} />
             </View>
         );
     }
@@ -68,7 +72,7 @@ export default function CommunityAdminScreen() {
             <SafeAreaView style={styles.container} edges={['top']}>
                 <Header title={t('admin.manage')} onBack={() => router.back()} />
                 <View style={styles.centered}>
-                    <Ionicons name="lock-closed-outline" size={40} color={COLORS.gray} />
+                    <Ionicons name="lock-closed-outline" size={40} color={c.textSecondary} />
                     <Text style={styles.gateText}>{t('admin.gateNoPermission')}</Text>
                 </View>
             </SafeAreaView>
@@ -97,6 +101,8 @@ export default function CommunityAdminScreen() {
 // ---------------------------------------------------------------------------
 
 function RequestsTab({ slug }: { slug: string }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     const { t } = useTranslation();
     const requestsQuery = useJoinRequests(slug);
     const review = useReviewJoinRequest(slug);
@@ -114,7 +120,7 @@ function RequestsTab({ slug }: { slug: string }) {
     };
 
     if (requestsQuery.isLoading) {
-        return <ActivityIndicator color={COLORS.primary} style={{ marginTop: 32 }} />;
+        return <ActivityIndicator color={c.brand} style={{ marginTop: 32 }} />;
     }
 
     if (requests.length === 0) {
@@ -128,7 +134,7 @@ function RequestsTab({ slug }: { slug: string }) {
             {requests.map((req) => (
                 <View key={req.id} style={styles.card}>
                     <View style={styles.cardHeaderRow}>
-                        <Ionicons name="person-add-outline" size={18} color={COLORS.primary} />
+                        <Ionicons name="person-add-outline" size={18} color={c.brand} />
                         <Text style={styles.cardTitle}>{t('verifications.userFallback', { id: req.user_id })}</Text>
                         <Text style={styles.cardDate}>{adminDate(req.created_at)}</Text>
                     </View>
@@ -165,6 +171,8 @@ function RequestsTab({ slug }: { slug: string }) {
 // ---------------------------------------------------------------------------
 
 function InvitesTab({ slug, communityName }: { slug: string; communityName: string }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     const { t } = useTranslation();
     const invitesQuery = useInvites(slug);
     const revoke = useRevokeInvite(slug);
@@ -187,7 +195,7 @@ function InvitesTab({ slug, communityName }: { slug: string; communityName: stri
     return (
         <View style={styles.flex}>
             {invitesQuery.isLoading ? (
-                <ActivityIndicator color={COLORS.primary} style={{ marginTop: 32 }} />
+                <ActivityIndicator color={c.brand} style={{ marginTop: 32 }} />
             ) : invites.length === 0 ? (
                 <Empty icon="mail-outline" text={t('admin.noInvites')} />
             ) : (
@@ -215,7 +223,7 @@ function InvitesTab({ slug, communityName }: { slug: string; communityName: stri
                                     style={[styles.actionButton, styles.shareButton]}
                                     onPress={() => shareInvite(invite)}
                                 >
-                                    <Ionicons name="share-outline" size={16} color={COLORS.primary} />
+                                    <Ionicons name="share-outline" size={16} color={c.brand} />
                                     <Text style={styles.shareButtonText}>{t('admin.share')}</Text>
                                 </TouchableOpacity>
                                 <TouchableOpacity
@@ -231,7 +239,7 @@ function InvitesTab({ slug, communityName }: { slug: string; communityName: stri
             )}
 
             <TouchableOpacity style={styles.fab} onPress={() => setCreateOpen(true)} activeOpacity={0.85}>
-                <Ionicons name="add" size={22} color={COLORS.white} />
+                <Ionicons name="add" size={22} color={c.onHighlight} />
                 <Text style={styles.fabText}>{t('admin.createInvite')}</Text>
             </TouchableOpacity>
 
@@ -241,6 +249,8 @@ function InvitesTab({ slug, communityName }: { slug: string; communityName: stri
 }
 
 function CreateInviteSheet({ visible, onClose, slug }: { visible: boolean; onClose: () => void; slug: string }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     const { t } = useTranslation();
     const create = useCreateInvite(slug);
     const [role, setRole] = useState<CommunityRoleKey>('member');
@@ -300,7 +310,7 @@ function CreateInviteSheet({ visible, onClose, slug }: { visible: boolean; onClo
                     onChangeText={setMaxUses}
                     keyboardType="number-pad"
                     placeholder={t('admin.unlimited')}
-                    placeholderTextColor={COLORS.gray}
+                    placeholderTextColor={c.textSecondary}
                 />
 
                 <Text style={styles.sheetLabel}>{t('admin.expiresIn')}</Text>
@@ -330,7 +340,7 @@ function CreateInviteSheet({ visible, onClose, slug }: { visible: boolean; onClo
                     activeOpacity={0.85}
                 >
                     {create.isPending ? (
-                        <ActivityIndicator color={COLORS.white} />
+                        <ActivityIndicator color={c.onBrand} />
                     ) : (
                         <Text style={styles.createButtonText}>{t('admin.createInvite')}</Text>
                     )}
@@ -345,6 +355,7 @@ function CreateInviteSheet({ visible, onClose, slug }: { visible: boolean; onClo
 // ---------------------------------------------------------------------------
 
 function MoreTab({ slug, viewer }: { slug: string; viewer: Community['viewer'] }) {
+  const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
     return (
@@ -383,11 +394,13 @@ function LinkRow({
     label: string;
     onPress: () => void;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     return (
         <TouchableOpacity style={styles.linkRow} onPress={onPress} activeOpacity={0.7}>
-            <Ionicons name={icon} size={20} color={COLORS.primary} />
+            <Ionicons name={icon} size={20} color={c.brand} />
             <Text style={styles.linkRowText}>{label}</Text>
-            <Ionicons name="chevron-forward" size={18} color={COLORS.gray} />
+            <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
         </TouchableOpacity>
     );
 }
@@ -397,10 +410,12 @@ function LinkRow({
 // ---------------------------------------------------------------------------
 
 function Header({ title, onBack }: { title: string; onBack: () => void }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     return (
         <View style={styles.header}>
             <TouchableOpacity style={styles.backButton} onPress={onBack} accessibilityLabel={i18n.t('common.back')}>
-                <Ionicons name="arrow-back" size={22} color={COLORS.primary} />
+                <Ionicons name="arrow-back" size={22} color={c.brand} />
             </TouchableOpacity>
             <Text style={styles.headerTitle} numberOfLines={1}>
                 {title}
@@ -411,6 +426,7 @@ function Header({ title, onBack }: { title: string; onBack: () => void }) {
 }
 
 function TabButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const styles = useThemedStyles(makeStyles);
     return (
         <TouchableOpacity style={[styles.tab, active && styles.tabActive]} onPress={onPress} activeOpacity={0.8}>
             <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
@@ -419,19 +435,22 @@ function TabButton({ label, active, onPress }: { label: string; active: boolean;
 }
 
 function Empty({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     return (
         <View style={styles.empty}>
-            <Ionicons name={icon} size={32} color={COLORS.gray} />
+            <Ionicons name={icon} size={32} color={c.textSecondary} />
             <Text style={styles.emptyText}>{text}</Text>
         </View>
     );
 }
 
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: COLORS.background },
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.background },
     flex: { flex: 1 },
     centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 12 },
-    gateText: { fontSize: 15, color: COLORS.gray, textAlign: 'center', lineHeight: 21 },
+    gateText: { fontSize: 15, color: c.textSecondary, textAlign: 'center', lineHeight: 21 },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -443,17 +462,17 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 12,
-        backgroundColor: 'rgba(107, 76, 154, 0.1)',
+        backgroundColor: c.brandSubtleStrong,
         alignItems: 'center',
         justifyContent: 'center',
     },
     headerSpacer: { width: 40 },
-    headerTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: 'bold', color: COLORS.text },
+    headerTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: 'bold', color: c.textPrimary },
     tabBar: {
         flexDirection: 'row',
         paddingHorizontal: 4,
         paddingVertical: 4,
-        backgroundColor: 'rgba(107, 76, 154, 0.06)',
+        backgroundColor: c.brandSubtle,
         borderRadius: 14,
         marginHorizontal: 16,
         marginBottom: 16,
@@ -466,29 +485,29 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     tabActive: {
-        backgroundColor: COLORS.white,
+        backgroundColor: c.surface,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.08,
         shadowRadius: 4,
         elevation: 2,
     },
-    tabText: { fontSize: 13, fontWeight: '600', color: COLORS.gray },
-    tabTextActive: { color: COLORS.primary, fontWeight: '700' },
+    tabText: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
+    tabTextActive: { color: c.brand, fontWeight: '700' },
     tabContent: { padding: 16, paddingBottom: 120 },
     card: {
-        backgroundColor: COLORS.white,
+        backgroundColor: c.surface,
         borderRadius: 14,
         padding: 16,
         marginBottom: 12,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
+        borderColor: c.border,
     },
     cardHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    cardTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: COLORS.text },
-    cardDate: { fontSize: 12, color: COLORS.gray },
-    cardMessage: { fontSize: 14, color: COLORS.text, fontStyle: 'italic', marginTop: 8 },
-    cardMeta: { fontSize: 13, color: COLORS.gray, marginTop: 6 },
+    cardTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: c.textPrimary },
+    cardDate: { fontSize: 12, color: c.textSecondary },
+    cardMessage: { fontSize: 14, color: c.textPrimary, fontStyle: 'italic', marginTop: 8 },
+    cardMeta: { fontSize: 13, color: c.textSecondary, marginTop: 6 },
     actionRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
     actionButton: {
         flex: 1,
@@ -499,21 +518,21 @@ const styles = StyleSheet.create({
         paddingVertical: 11,
         borderRadius: 10,
     },
-    approveButton: { backgroundColor: COLORS.primary },
-    approveButtonText: { color: COLORS.white, fontWeight: '700', fontSize: 14 },
-    rejectButton: { backgroundColor: 'rgba(255, 107, 107, 0.12)' },
-    rejectButtonText: { color: '#FF6B6B', fontWeight: '700', fontSize: 14 },
-    shareButton: { backgroundColor: 'rgba(107, 76, 154, 0.1)' },
-    shareButtonText: { color: COLORS.primary, fontWeight: '700', fontSize: 14 },
+    approveButton: { backgroundColor: c.brand },
+    approveButtonText: { color: c.onBrand, fontWeight: '700', fontSize: 14 },
+    rejectButton: { backgroundColor: c.dangerSubtle },
+    rejectButtonText: { color: c.danger, fontWeight: '700', fontSize: 14 },
+    shareButton: { backgroundColor: c.brandSubtleStrong },
+    shareButtonText: { color: c.brand, fontWeight: '700', fontSize: 14 },
     inviteCode: {
         flex: 1,
         fontSize: 18,
         fontWeight: '800',
-        color: COLORS.primary,
+        color: c.brand,
         letterSpacing: 2,
     },
-    rolePill: { backgroundColor: 'rgba(107, 76, 154, 0.1)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-    rolePillText: { fontSize: 12, color: COLORS.primary, fontWeight: '700' },
+    rolePill: { backgroundColor: c.brandSubtleStrong, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+    rolePillText: { fontSize: 12, color: c.brand, fontWeight: '700' },
     fab: {
         position: 'absolute',
         bottom: 24,
@@ -521,65 +540,65 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
-        backgroundColor: COLORS.secondary,
+        backgroundColor: c.highlight,
         paddingVertical: 14,
         paddingHorizontal: 22,
         borderRadius: 999,
-        shadowColor: COLORS.secondary,
+        shadowColor: c.highlight,
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.3,
         shadowRadius: 10,
         elevation: 6,
     },
-    fabText: { color: COLORS.white, fontWeight: 'bold', fontSize: 15 },
+    fabText: { color: c.onHighlight, fontWeight: 'bold', fontSize: 15 },
     sheetBody: { paddingHorizontal: 20, paddingTop: 12 },
-    sheetLabel: { fontSize: 13, fontWeight: '700', color: COLORS.text, marginTop: 14, marginBottom: 8 },
+    sheetLabel: { fontSize: 13, fontWeight: '700', color: c.textPrimary, marginTop: 14, marginBottom: 8 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: {
         paddingVertical: 9,
         paddingHorizontal: 14,
         borderRadius: 999,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
-        backgroundColor: COLORS.white,
+        borderColor: c.border,
+        backgroundColor: c.surface,
     },
-    chipActive: { borderColor: COLORS.primary, backgroundColor: 'rgba(107, 76, 154, 0.08)' },
-    chipText: { fontSize: 13, color: COLORS.gray, fontWeight: '600' },
-    chipTextActive: { color: COLORS.primary },
+    chipActive: { borderColor: c.brand, backgroundColor: c.brandSubtle },
+    chipText: { fontSize: 13, color: c.textSecondary, fontWeight: '600' },
+    chipTextActive: { color: c.brand },
     input: {
-        backgroundColor: COLORS.white,
+        backgroundColor: c.surface,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
+        borderColor: c.border,
         borderRadius: 10,
         paddingVertical: 12,
         paddingHorizontal: 12,
         fontSize: 14,
-        color: COLORS.text,
+        color: c.textPrimary,
     },
     createButton: {
         marginTop: 22,
-        backgroundColor: COLORS.secondary,
+        backgroundColor: c.highlight,
         paddingVertical: 15,
         borderRadius: 14,
         alignItems: 'center',
     },
-    createButtonText: { color: COLORS.white, fontSize: 16, fontWeight: 'bold' },
+    createButtonText: { color: c.onHighlight, fontSize: 16, fontWeight: 'bold' },
     linkRow: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        backgroundColor: COLORS.white,
+        backgroundColor: c.surface,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
+        borderColor: c.border,
         borderRadius: 14,
         paddingHorizontal: 16,
         paddingVertical: 16,
         marginBottom: 12,
     },
-    linkRowText: { flex: 1, fontSize: 15, fontWeight: '600', color: COLORS.text },
-    soonCard: { backgroundColor: 'rgba(0,0,0,0.04)', borderRadius: 14, padding: 16, marginTop: 4 },
-    soonTitle: { fontSize: 13, fontWeight: '700', color: COLORS.text, marginBottom: 4 },
-    soonText: { fontSize: 13, color: COLORS.gray, lineHeight: 19 },
+    linkRowText: { flex: 1, fontSize: 15, fontWeight: '600', color: c.textPrimary },
+    soonCard: { backgroundColor: c.surfaceMuted, borderRadius: 14, padding: 16, marginTop: 4 },
+    soonTitle: { fontSize: 13, fontWeight: '700', color: c.textPrimary, marginBottom: 4 },
+    soonText: { fontSize: 13, color: c.textSecondary, lineHeight: 19 },
     empty: { alignItems: 'center', paddingVertical: 48, gap: 10 },
-    emptyText: { fontSize: 14, color: COLORS.gray },
+    emptyText: { fontSize: 14, color: c.textSecondary },
 });

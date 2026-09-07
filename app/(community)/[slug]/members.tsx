@@ -13,7 +13,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from '../../../constants/Colors';
 import { RoleBadge } from '../../../components/RoleBadge';
 import { Sheet } from '../../../components/ui';
 import { AuthContext } from '../../../context/AuthContext';
@@ -26,6 +25,9 @@ import {
 } from '../../../hooks/useCommunityAdmin';
 import { roleLabel, memberStatusLabel } from '../../../utils/labels';
 import type { CommunityMember, CommunityRoleKey } from '../../../types';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
+import { useTheme } from '../../../hooks/useTheme';
+import type { ThemeTokens } from '../../../theme';
 
 function fullName(member: CommunityMember, deletedLabel: string) {
     const u = member.user;
@@ -43,6 +45,8 @@ function initials(member: CommunityMember) {
 }
 
 export default function MembersScreen() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
     const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -154,7 +158,7 @@ export default function MembersScreen() {
                     onPress={() => router.back()}
                     accessibilityLabel={t('common.back')}
                 >
-                    <Ionicons name="arrow-back" size={22} color={COLORS.primary} />
+                    <Ionicons name="arrow-back" size={22} color={c.brand} />
                 </TouchableOpacity>
                 <View style={styles.headerTextWrap}>
                     <Text style={styles.headerTitle}>{t('members.title')}</Text>
@@ -167,7 +171,7 @@ export default function MembersScreen() {
 
             {membersQuery.isLoading && !refreshing ? (
                 <View style={styles.centered}>
-                    <ActivityIndicator size="large" color={COLORS.primary} />
+                    <ActivityIndicator size="large" color={c.brand} />
                 </View>
             ) : (
                 <FlatList
@@ -178,8 +182,8 @@ export default function MembersScreen() {
                         <RefreshControl
                             refreshing={refreshing}
                             onRefresh={onRefresh}
-                            colors={[COLORS.primary]}
-                            tintColor={COLORS.primary}
+                            colors={[c.brand]}
+                            tintColor={c.brand}
                         />
                     }
                     renderItem={({ item }) => {
@@ -220,7 +224,7 @@ export default function MembersScreen() {
                                     <Ionicons
                                         name="ellipsis-vertical"
                                         size={16}
-                                        color={COLORS.gray}
+                                        color={c.textSecondary}
                                         style={{ marginLeft: 6 }}
                                     />
                                 ) : null}
@@ -229,7 +233,7 @@ export default function MembersScreen() {
                     }}
                     ListEmptyComponent={
                         <View style={styles.empty}>
-                            <Ionicons name="people-outline" size={36} color={COLORS.gray} />
+                            <Ionicons name="people-outline" size={36} color={c.textSecondary} />
                             <Text style={styles.emptyText}>{t('members.empty')}</Text>
                         </View>
                     }
@@ -312,7 +316,7 @@ export default function MembersScreen() {
                         ) : null}
 
                         {actionPending ? (
-                            <ActivityIndicator color={COLORS.primary} style={{ marginTop: 12 }} />
+                            <ActivityIndicator color={c.brand} style={{ marginTop: 12 }} />
                         ) : null}
                     </View>
                 ) : null}
@@ -334,6 +338,8 @@ function ActionRow({
     destructive?: boolean;
     disabled?: boolean;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     return (
         <TouchableOpacity
             style={styles.actionRow}
@@ -341,7 +347,7 @@ function ActionRow({
             disabled={disabled}
             activeOpacity={0.7}
         >
-            <Ionicons name={icon} size={20} color={destructive ? '#FF6B6B' : COLORS.primary} />
+            <Ionicons name={icon} size={20} color={destructive ? c.danger : c.brand} />
             <Text style={[styles.actionLabel, destructive && styles.actionLabelDestructive]}>
                 {label}
             </Text>
@@ -349,8 +355,9 @@ function ActionRow({
     );
 }
 
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: COLORS.background },
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.background },
     centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     header: {
         flexDirection: 'row',
@@ -362,66 +369,66 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 12,
-        backgroundColor: 'rgba(107, 76, 154, 0.1)',
+        backgroundColor: c.brandSubtleStrong,
         alignItems: 'center',
         justifyContent: 'center',
     },
     headerTextWrap: { flex: 1, marginLeft: 12 },
-    headerTitle: { fontSize: 20, fontWeight: 'bold', color: COLORS.text },
-    headerSubtitle: { fontSize: 13, color: COLORS.gray, marginTop: 2 },
+    headerTitle: { fontSize: 20, fontWeight: 'bold', color: c.textPrimary },
+    headerSubtitle: { fontSize: 13, color: c.textSecondary, marginTop: 2 },
     headerSpacer: { width: 40 },
     listContent: { paddingHorizontal: 20, paddingBottom: 60, paddingTop: 8 },
     memberRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: COLORS.white,
+        backgroundColor: c.surface,
         borderRadius: 14,
         padding: 14,
         marginBottom: 10,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
+        borderColor: c.border,
     },
     avatar: {
         width: 44,
         height: 44,
         borderRadius: 22,
-        backgroundColor: 'rgba(107, 76, 154, 0.15)',
+        backgroundColor: c.brandSubtleStrong,
         alignItems: 'center',
         justifyContent: 'center',
         marginRight: 12,
     },
-    avatarText: { color: COLORS.primary, fontWeight: '700', fontSize: 15 },
+    avatarText: { color: c.brand, fontWeight: '700', fontSize: 15 },
     memberInfo: { flex: 1, marginRight: 8 },
-    memberName: { color: COLORS.text, fontWeight: '700', fontSize: 15 },
+    memberName: { color: c.textPrimary, fontWeight: '700', fontSize: 15 },
     memberMetaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 2 },
-    memberUsername: { color: COLORS.gray, fontSize: 13 },
+    memberUsername: { color: c.textSecondary, fontSize: 13 },
     pendingTag: {
-        color: COLORS.secondary,
+        color: c.highlight,
         fontSize: 11,
         fontWeight: '700',
-        backgroundColor: 'rgba(245, 184, 0, 0.14)',
+        backgroundColor: c.warningSubtle,
         paddingHorizontal: 6,
         paddingVertical: 1,
         borderRadius: 6,
         overflow: 'hidden',
     },
     statusTag: {
-        color: '#FF6B6B',
+        color: c.danger,
         fontSize: 11,
         fontWeight: '700',
-        backgroundColor: 'rgba(255, 107, 107, 0.12)',
+        backgroundColor: c.dangerSubtle,
         paddingHorizontal: 6,
         paddingVertical: 1,
         borderRadius: 6,
         overflow: 'hidden',
     },
     empty: { alignItems: 'center', paddingVertical: 64, gap: 12 },
-    emptyText: { color: COLORS.gray, fontSize: 14 },
+    emptyText: { color: c.textSecondary, fontSize: 14 },
     sheetBody: { paddingBottom: 12 },
     sheetLabel: {
         fontSize: 12,
         fontWeight: '700',
-        color: COLORS.gray,
+        color: c.textSecondary,
         textTransform: 'uppercase',
         letterSpacing: 0.5,
         marginBottom: 10,
@@ -432,20 +439,20 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         borderRadius: 999,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
-        backgroundColor: COLORS.white,
+        borderColor: c.border,
+        backgroundColor: c.surface,
     },
-    chipActive: { borderColor: COLORS.primary, backgroundColor: 'rgba(107, 76, 154, 0.08)' },
-    chipText: { fontSize: 14, color: COLORS.gray, fontWeight: '600' },
-    chipTextActive: { color: COLORS.primary },
+    chipActive: { borderColor: c.brand, backgroundColor: c.brandSubtle },
+    chipText: { fontSize: 14, color: c.textSecondary, fontWeight: '600' },
+    chipTextActive: { color: c.brand },
     actionRow: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
         paddingVertical: 14,
         borderTopWidth: 1,
-        borderTopColor: COLORS.lightGray,
+        borderTopColor: c.border,
     },
-    actionLabel: { fontSize: 15, fontWeight: '600', color: COLORS.text },
-    actionLabelDestructive: { color: '#FF6B6B' },
+    actionLabel: { fontSize: 15, fontWeight: '600', color: c.textPrimary },
+    actionLabelDestructive: { color: c.danger },
 });

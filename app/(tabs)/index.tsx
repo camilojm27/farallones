@@ -11,7 +11,6 @@ import React, { useContext } from "react";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { AuthContext } from "../../context/AuthContext";
-import { colors } from "../../constants/Colors";
 import { spacing } from "../../constants/spacing";
 import { typography } from "../../constants/typography";
 import { Badge, Avatar, Button } from "../../components/ui";
@@ -19,6 +18,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFeed } from "../../hooks/useFeed";
 import i18n from "../../i18n";
 import type { Community, EventDetail } from "../../types";
+import { useThemedStyles } from "../../hooks/useThemedStyles";
+import { useTheme } from "../../hooks/useTheme";
+import type { ThemeTokens } from "../../theme";
 
 function formatEventDate(iso: string): string {
   const tag = i18n.language === "en" ? "en-US" : "es-CO";
@@ -32,6 +34,8 @@ function formatEventDate(iso: string): string {
 }
 
 export default function Home() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const { user } = useContext(AuthContext);
   const router = useRouter();
@@ -51,7 +55,7 @@ export default function Home() {
         <RefreshControl
           refreshing={feedQuery.isRefetching}
           onRefresh={() => feedQuery.refetch()}
-          tintColor={colors.mountainPurple}
+          tintColor={c.brand}
         />
       }
     >
@@ -64,7 +68,7 @@ export default function Home() {
           </View>
         </View>
         <TouchableOpacity style={styles.notificationBtn}>
-          <Ionicons name="notifications-outline" size={18} color={colors.rockGray} />
+          <Ionicons name="notifications-outline" size={18} color={c.textPrimary} />
           <View style={styles.dot} />
         </TouchableOpacity>
       </View>
@@ -145,6 +149,7 @@ export default function Home() {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -154,6 +159,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function EventCard({ event, onPress }: { event: EventDetail; onPress: () => void }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const registered = event.registration;
   return (
@@ -162,7 +169,7 @@ function EventCard({ event, onPress }: { event: EventDetail; onPress: () => void
         <Image source={{ uri: event.cover_image_url }} style={styles.cardImage} />
       ) : (
         <View style={styles.cardImagePlaceholder}>
-          <Ionicons name="image-outline" size={32} color={colors.lightGray} />
+          <Ionicons name="image-outline" size={32} color={c.border} />
         </View>
       )}
       <View style={styles.cardOverlay}>
@@ -178,11 +185,11 @@ function EventCard({ event, onPress }: { event: EventDetail; onPress: () => void
           {event.title}
         </Text>
         <View style={styles.metaRow}>
-          <Ionicons name="calendar-outline" size={13} color={colors.gray} />
+          <Ionicons name="calendar-outline" size={13} color={c.textSecondary} />
           <Text style={styles.cardMeta}>{formatEventDate(event.starts_at)}</Text>
         </View>
         <View style={styles.metaRow}>
-          <Ionicons name="people-outline" size={13} color={colors.gray} />
+          <Ionicons name="people-outline" size={13} color={c.textSecondary} />
           <Text style={styles.cardMeta}>
             {event.capacity
               ? t("home.attendeesCapacity", { count: event.attendee_count, capacity: event.capacity })
@@ -205,9 +212,11 @@ function EmptyCard({
   ctaLabel: string;
   onPress: () => void;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.emptyCard}>
-      <Ionicons name={icon} size={32} color={colors.gray} />
+      <Ionicons name={icon} size={32} color={c.textSecondary} />
       <Text style={styles.emptyText}>{text}</Text>
       <Button title={ctaLabel} variant="secondary" onPress={onPress} style={styles.emptyCta} />
     </View>
@@ -215,6 +224,7 @@ function EmptyCard({
 }
 
 function FeedSkeleton() {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View>
       <View style={styles.section}>
@@ -238,10 +248,11 @@ function FeedSkeleton() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.mistWhite,
+    backgroundColor: c.background,
   },
   scrollContent: {
     padding: spacing.lg,
@@ -265,18 +276,18 @@ const styles = StyleSheet.create({
   greeting: {
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.semibold,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   subtitle: {
     fontSize: typography.sizes.xs,
-    color: colors.gray,
+    color: c.textSecondary,
   },
   notificationBtn: {
     width: 32,
     height: 32,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -287,7 +298,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: colors.mountainPurple,
+    backgroundColor: c.brand,
   },
   section: {
     marginBottom: spacing.xl,
@@ -295,7 +306,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.semibold,
-    color: colors.gray,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginBottom: spacing.md,
@@ -312,16 +323,16 @@ const styles = StyleSheet.create({
   },
   communityName: {
     fontSize: typography.sizes.xs,
-    color: colors.rockGray,
+    color: c.textPrimary,
     fontWeight: typography.weights.medium,
     textAlign: "center",
   },
   card: {
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderRadius: 10,
     marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
     overflow: "hidden",
   },
   cardImage: {
@@ -332,7 +343,7 @@ const styles = StyleSheet.create({
   cardImagePlaceholder: {
     width: "100%",
     height: 160,
-    backgroundColor: colors.lightGray,
+    backgroundColor: c.border,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -353,7 +364,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.semibold,
-    color: colors.rockGray,
+    color: c.textPrimary,
     marginBottom: 2,
   },
   metaRow: {
@@ -362,22 +373,22 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   cardMeta: {
-    color: colors.gray,
+    color: c.textSecondary,
     fontSize: typography.sizes.xs,
   },
   emptyCard: {
     alignItems: "center",
     gap: spacing.sm,
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.lg,
   },
   emptyText: {
     fontSize: typography.sizes.sm,
-    color: colors.gray,
+    color: c.textSecondary,
     fontWeight: typography.weights.medium,
     textAlign: "center",
   },
@@ -385,7 +396,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   skeletonBox: {
-    backgroundColor: colors.lightGray,
+    backgroundColor: c.border,
     borderRadius: 6,
   },
   skeletonTitle: {
@@ -401,7 +412,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.lightGray,
+    backgroundColor: c.border,
   },
   skeletonChipLabel: {
     width: 48,
@@ -410,7 +421,7 @@ const styles = StyleSheet.create({
   cardSkeleton: {
     height: 220,
     borderRadius: 10,
-    backgroundColor: colors.lightGray,
+    backgroundColor: c.border,
     marginBottom: spacing.md,
   },
 });

@@ -108,7 +108,7 @@ export default function Register() {
         >
           <View style={styles.header}>
             <View style={styles.iconContainer}>
-              <Ionicons name="trail-sign-outline" size={40} color={c.surface} />
+              <Ionicons name="trail-sign-outline" size={40} color={c.onBrand} />
             </View>
             <Text style={styles.title}>{t("auth.register.title")}</Text>
             <Text style={styles.subtitle}>{t("auth.register.subtitle")}</Text>

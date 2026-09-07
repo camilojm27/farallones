@@ -14,13 +14,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { colors } from "../../../constants/Colors";
 import { spacing } from "../../../constants/spacing";
 import { typography } from "../../../constants/typography";
 import { Button } from "../../../components/ui";
 import { DynamicProfileField } from "../../../components/DynamicProfileField";
 import { useCommunityJoinForm, useRequestJoinCommunity } from "../../../hooks/useCommunity";
 import type { RegistrationRequirement } from "../../../types";
+import { useThemedStyles } from "../../../hooks/useThemedStyles";
+import { useTheme } from "../../../hooks/useTheme";
+import type { ThemeTokens } from "../../../theme";
 
 type DynamicValue = string | number | string[] | Record<string, string> | null | undefined;
 
@@ -45,6 +47,8 @@ function fieldLabel(field: RegistrationRequirement): string {
 }
 
 export default function CommunityJoinScreen() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const formQuery = useCommunityJoinForm(slug);
@@ -146,7 +150,7 @@ export default function CommunityJoinScreen() {
   if (formQuery.isLoading) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <ActivityIndicator size="large" color={colors.mountainPurple} />
+        <ActivityIndicator size="large" color={c.brand} />
       </SafeAreaView>
     );
   }
@@ -154,7 +158,7 @@ export default function CommunityJoinScreen() {
   if (!form) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <Ionicons name="alert-circle-outline" size={42} color={colors.gray} />
+        <Ionicons name="alert-circle-outline" size={42} color={c.textSecondary} />
         <Text style={styles.emptyTitle}>{t("join.loadError")}</Text>
         <Button title={t("common.back")} variant="secondary" onPress={() => router.back()} style={styles.centerButton} />
       </SafeAreaView>
@@ -165,7 +169,7 @@ export default function CommunityJoinScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.headerButton} onPress={() => router.back()} accessibilityLabel={t("common.back")}>
-          <Ionicons name="chevron-back" size={22} color={colors.rockGray} />
+          <Ionicons name="chevron-back" size={22} color={c.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{t("join.title")}</Text>
         <View style={styles.headerButton} />
@@ -188,7 +192,7 @@ export default function CommunityJoinScreen() {
 
           {requirements.length > 0 && (
             <View style={styles.summaryBox}>
-              <Ionicons name="checkmark-circle-outline" size={20} color={colors.trailGreen} />
+              <Ionicons name="checkmark-circle-outline" size={20} color={c.success} />
               <Text style={styles.summaryText}>
                 {t("join.progress", {
                   satisfied: satisfiedCount,
@@ -225,7 +229,7 @@ export default function CommunityJoinScreen() {
               value={message}
               onChangeText={setMessage}
               placeholder={t("join.messagePlaceholder")}
-              placeholderTextColor={colors.gray}
+              placeholderTextColor={c.textSecondary}
               multiline
               textAlignVertical="top"
             />
@@ -244,10 +248,11 @@ export default function CommunityJoinScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.mistWhite,
+    backgroundColor: c.background,
   },
   flex: {
     flex: 1,
@@ -258,7 +263,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.md,
     padding: spacing.xl,
-    backgroundColor: colors.mistWhite,
+    backgroundColor: c.background,
   },
   centerButton: {
     minWidth: 140,
@@ -270,8 +275,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.lightGray,
-    backgroundColor: colors.white,
+    borderBottomColor: c.border,
+    backgroundColor: c.surface,
   },
   headerButton: {
     width: 36,
@@ -282,23 +287,23 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.bold,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   scrollContent: {
     padding: spacing.lg,
     paddingBottom: spacing["3xl"],
   },
   introCard: {
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
     borderRadius: 12,
     padding: spacing.lg,
     marginBottom: spacing.lg,
   },
   kicker: {
     fontSize: typography.sizes.xs,
-    color: colors.gray,
+    color: c.textSecondary,
     fontWeight: typography.weights.medium,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -307,12 +312,12 @@ const styles = StyleSheet.create({
   communityName: {
     fontSize: typography.sizes.xl,
     fontWeight: typography.weights.bold,
-    color: colors.rockGray,
+    color: c.textPrimary,
     marginBottom: spacing.sm,
   },
   introText: {
     fontSize: typography.sizes.sm,
-    color: colors.gray,
+    color: c.textSecondary,
     lineHeight: 20,
   },
   summaryBox: {
@@ -321,32 +326,32 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: 8,
-    backgroundColor: "rgba(90, 140, 111, 0.1)",
+    backgroundColor: c.success,
     marginBottom: spacing.lg,
   },
   summaryText: {
     flex: 1,
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
     lineHeight: 20,
   },
   errorBox: {
-    backgroundColor: "rgba(255, 107, 107, 0.1)",
+    backgroundColor: c.danger,
     borderLeftWidth: 3,
-    borderLeftColor: colors.adventureCoral,
+    borderLeftColor: c.danger,
     borderRadius: 8,
     padding: spacing.md,
     marginBottom: spacing.lg,
   },
   errorText: {
-    color: colors.adventureCoral,
+    color: c.danger,
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.medium,
     lineHeight: 20,
   },
   emptyTitle: {
     fontSize: typography.sizes.base,
-    color: colors.rockGray,
+    color: c.textPrimary,
     fontWeight: typography.weights.semibold,
     textAlign: "center",
   },
@@ -357,20 +362,20 @@ const styles = StyleSheet.create({
   messageLabel: {
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.medium,
-    color: colors.gray,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginBottom: 6,
   },
   messageInput: {
     minHeight: 96,
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
     borderRadius: 8,
     paddingVertical: 12,
     paddingHorizontal: 12,
-    color: colors.rockGray,
+    color: c.textPrimary,
     fontSize: typography.sizes.sm,
     lineHeight: 20,
   },

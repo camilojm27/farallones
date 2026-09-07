@@ -12,13 +12,17 @@ import { useLocalSearchParams, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from '../../constants/Colors';
 import { Button } from '../../components/ui';
 import { AuthContext } from '../../context/AuthContext';
 import { useConsumeInvite, useInvitePreview } from '../../hooks/useInvite';
 import { roleLabel } from '../../utils/labels';
+import { useThemedStyles } from '../../hooks/useThemedStyles';
+import { useTheme } from '../../hooks/useTheme';
+import type { ThemeTokens } from '../../theme';
 
 export default function InviteRedeemScreen() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     const { t } = useTranslation();
     const { code } = useLocalSearchParams<{ code: string }>();
     const { user } = useContext(AuthContext);
@@ -58,7 +62,7 @@ export default function InviteRedeemScreen() {
     if (previewQuery.isLoading) {
         return (
             <SafeAreaView style={styles.centered} edges={['top']}>
-                <ActivityIndicator size="large" color={COLORS.primary} />
+                <ActivityIndicator size="large" color={c.brand} />
             </SafeAreaView>
         );
     }
@@ -66,7 +70,7 @@ export default function InviteRedeemScreen() {
     if (previewQuery.isError || !preview) {
         return (
             <SafeAreaView style={styles.centered} edges={['top']}>
-                <Ionicons name="alert-circle-outline" size={48} color={COLORS.gray} />
+                <Ionicons name="alert-circle-outline" size={48} color={c.textSecondary} />
                 <Text style={styles.errorTitle}>{t('invite.invalidTitle')}</Text>
                 <Text style={styles.errorText}>{t('invite.invalidBody')}</Text>
                 <Button title={t('common.back')} variant="secondary" onPress={() => router.replace('/(tabs)/communities')} />
@@ -84,7 +88,7 @@ export default function InviteRedeemScreen() {
                     onPress={() => router.replace('/(tabs)/communities')}
                     accessibilityLabel={t('common.close')}
                 >
-                    <Ionicons name="close" size={22} color={COLORS.text} />
+                    <Ionicons name="close" size={22} color={c.textPrimary} />
                 </TouchableOpacity>
             </View>
 
@@ -108,7 +112,7 @@ export default function InviteRedeemScreen() {
                 ) : null}
 
                 <View style={styles.rolePill}>
-                    <Ionicons name="ribbon-outline" size={14} color={COLORS.primary} />
+                    <Ionicons name="ribbon-outline" size={14} color={c.brand} />
                     <Text style={styles.rolePillText}>
                         {t('invite.joinAs', { role: roleLabel(preview.role_on_join) })}
                     </Text>
@@ -127,11 +131,12 @@ export default function InviteRedeemScreen() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: COLORS.background },
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.background },
     centered: {
         flex: 1,
-        backgroundColor: COLORS.background,
+        backgroundColor: c.background,
         alignItems: 'center',
         justifyContent: 'center',
         padding: 24,
@@ -142,7 +147,7 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 20,
-        backgroundColor: 'rgba(0,0,0,0.05)',
+        backgroundColor: c.surfaceMuted,
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -150,32 +155,32 @@ const styles = StyleSheet.create({
     avatarWrap: { marginBottom: 24 },
     avatar: { width: 110, height: 110, borderRadius: 55 },
     avatarPlaceholder: {
-        backgroundColor: 'rgba(107, 76, 154, 0.12)',
+        backgroundColor: c.brandSubtle,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    avatarInitial: { color: COLORS.primary, fontWeight: 'bold', fontSize: 44 },
+    avatarInitial: { color: c.brand, fontWeight: 'bold', fontSize: 44 },
     kicker: {
         fontSize: 13,
-        color: COLORS.gray,
+        color: c.textSecondary,
         fontWeight: '600',
         textTransform: 'uppercase',
         letterSpacing: 0.5,
         marginBottom: 6,
     },
-    title: { fontSize: 26, fontWeight: 'bold', color: COLORS.text, textAlign: 'center', marginBottom: 12 },
-    description: { fontSize: 15, color: COLORS.gray, textAlign: 'center', lineHeight: 22, marginBottom: 20 },
+    title: { fontSize: 26, fontWeight: 'bold', color: c.textPrimary, textAlign: 'center', marginBottom: 12 },
+    description: { fontSize: 15, color: c.textSecondary, textAlign: 'center', lineHeight: 22, marginBottom: 20 },
     rolePill: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
-        backgroundColor: 'rgba(107, 76, 154, 0.08)',
+        backgroundColor: c.brandSubtle,
         paddingHorizontal: 14,
         paddingVertical: 8,
         borderRadius: 999,
     },
-    rolePillText: { color: COLORS.primary, fontWeight: '700', fontSize: 13 },
+    rolePillText: { color: c.brand, fontWeight: '700', fontSize: 13 },
     footer: { padding: 24 },
-    errorTitle: { fontSize: 18, fontWeight: 'bold', color: COLORS.text },
-    errorText: { fontSize: 14, color: COLORS.gray, textAlign: 'center', lineHeight: 20 },
+    errorTitle: { fontSize: 18, fontWeight: 'bold', color: c.textPrimary },
+    errorText: { fontSize: 14, color: c.textSecondary, textAlign: 'center', lineHeight: 20 },
 });
