@@ -48,11 +48,11 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
   );
 }
 
-const makeStyles = (t: ThemeTokens) =>
+const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     overlay: {
       flex: 1,
-      backgroundColor: t.scrim,
+      backgroundColor: c.scrim,
     },
     sheet: {
       position: "absolute",
@@ -60,32 +60,32 @@ const makeStyles = (t: ThemeTokens) =>
       left: 0,
       right: 0,
       maxHeight: SCREEN_HEIGHT * 0.8,
-      backgroundColor: t.surface,
+      backgroundColor: c.surface,
       borderTopLeftRadius: 32,
       borderTopRightRadius: 32,
       paddingBottom: spacing["3xl"],
       // Keeps the sheet edge visible against a dark background.
       borderTopWidth: 1,
-      borderColor: t.border,
+      borderColor: c.border,
     },
     header: {
       alignItems: "center",
       paddingTop: spacing.md,
       paddingBottom: spacing.lg,
       borderBottomWidth: 1,
-      borderBottomColor: t.border,
+      borderBottomColor: c.border,
     },
     handle: {
       width: 40,
       height: 4,
       borderRadius: 2,
-      backgroundColor: t.borderStrong,
+      backgroundColor: c.borderStrong,
       marginBottom: spacing.md,
     },
     title: {
       fontSize: typography.sizes.lg,
       fontWeight: typography.weights.bold,
-      color: t.textPrimary,
+      color: c.textPrimary,
     },
     content: {
       paddingHorizontal: spacing.xl,

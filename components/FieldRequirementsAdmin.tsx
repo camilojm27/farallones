@@ -13,7 +13,6 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from '../constants/Colors';
 import i18n from '../i18n';
 import { Sheet } from './ui';
 import {
@@ -29,6 +28,9 @@ import type {
     FieldVerificationLevel,
     ProfileFieldDefinition,
 } from '../types';
+import { useThemedStyles } from '../hooks/useThemedStyles';
+import { useTheme } from '../hooks/useTheme';
+import type { ThemeTokens } from '../theme';
 
 interface Props {
     scope: FieldRequirementScope;
@@ -63,6 +65,8 @@ export function humanizeFieldLabel(key: string | null | undefined): string {
 }
 
 export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }: Props) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
     const requirementsQuery = useFieldRequirements(scope, slug);
@@ -144,7 +148,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
         <SafeAreaView style={styles.container} edges={['top']}>
             <View style={styles.header}>
                 <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel={t('common.back')}>
-                    <Ionicons name="arrow-back" size={22} color={COLORS.primary} />
+                    <Ionicons name="arrow-back" size={22} color={c.brand} />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle} numberOfLines={1}>
                     {title}
@@ -156,10 +160,10 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                 <Text style={styles.subtitle}>{subtitle}</Text>
 
                 {requirementsQuery.isLoading ? (
-                    <ActivityIndicator color={COLORS.primary} style={{ marginTop: 24 }} />
+                    <ActivityIndicator color={c.brand} style={{ marginTop: 24 }} />
                 ) : requirements.length === 0 ? (
                     <View style={styles.empty}>
-                        <Ionicons name="list-outline" size={28} color={COLORS.gray} />
+                        <Ionicons name="list-outline" size={28} color={c.textSecondary} />
                         <Text style={styles.emptyText}>{t('fieldReq.empty')}</Text>
                     </View>
                 ) : (
@@ -177,7 +181,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                                         <Ionicons
                                             name="chevron-up"
                                             size={20}
-                                            color={index === 0 ? COLORS.lightGray : COLORS.gray}
+                                            color={index === 0 ? c.border : c.textSecondary}
                                         />
                                     </TouchableOpacity>
                                     <TouchableOpacity
@@ -188,11 +192,11 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                                         <Ionicons
                                             name="chevron-down"
                                             size={20}
-                                            color={index === requirements.length - 1 ? COLORS.lightGray : COLORS.gray}
+                                            color={index === requirements.length - 1 ? c.border : c.textSecondary}
                                         />
                                     </TouchableOpacity>
                                     <TouchableOpacity onPress={() => handleDelete(requirement)} hitSlop={6}>
-                                        <Ionicons name="trash-outline" size={18} color="#FF6B6B" />
+                                        <Ionicons name="trash-outline" size={18} color={c.danger} />
                                     </TouchableOpacity>
                                 </View>
                             </View>
@@ -202,8 +206,8 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                                 <Switch
                                     value={requirement.is_required}
                                     onValueChange={(v) => handleToggleRequired(requirement, v)}
-                                    trackColor={{ true: COLORS.primary, false: COLORS.lightGray }}
-                                    thumbColor={COLORS.white}
+                                    trackColor={{ true: c.brand, false: c.border }}
+                                    thumbColor={c.surface}
                                 />
                             </View>
 
@@ -225,7 +229,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                                         <Ionicons
                                             name={selected ? 'radio-button-on' : 'radio-button-off'}
                                             size={18}
-                                            color={selected ? COLORS.primary : COLORS.gray}
+                                            color={selected ? c.brand : c.textSecondary}
                                         />
                                         <View style={styles.verifTextWrap}>
                                             <Text style={styles.verifText}>{t(level.labelKey)}</Text>
@@ -239,14 +243,14 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                 )}
 
                 <TouchableOpacity style={styles.addButton} onPress={() => setAddOpen(true)} activeOpacity={0.85}>
-                    <Ionicons name="add" size={20} color={COLORS.white} />
+                    <Ionicons name="add" size={20} color={c.surface} />
                     <Text style={styles.addButtonText}>{t('fieldReq.addField')}</Text>
                 </TouchableOpacity>
 
                 {/* Preview */}
                 <View style={styles.previewCard}>
                     <View style={styles.previewHeader}>
-                        <Ionicons name="eye-outline" size={18} color={COLORS.primary} />
+                        <Ionicons name="eye-outline" size={18} color={c.brand} />
                         <Text style={styles.previewTitle}>{t('fieldReq.preview')}</Text>
                     </View>
                     <Text style={styles.previewSubtitle}>{t('fieldReq.previewSubtitle')}</Text>
@@ -255,11 +259,11 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                     ) : (
                         requiredForPreview.map((r) => (
                             <View key={r.id} style={styles.previewRow}>
-                                <Ionicons name="ellipse" size={6} color={COLORS.primary} />
+                                <Ionicons name="ellipse" size={6} color={c.brand} />
                                 <Text style={styles.previewField}>{labelFor(r)}</Text>
                                 {r.verification_level === 'org_verified' ? (
                                     <View style={styles.verifBadge}>
-                                        <Ionicons name="shield-checkmark" size={11} color={COLORS.primary} />
+                                        <Ionicons name="shield-checkmark" size={11} color={c.brand} />
                                         <Text style={styles.verifBadgeText}>{t('fieldReq.verified')}</Text>
                                     </View>
                                 ) : null}
@@ -289,18 +293,18 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                                 </View>
                                 {def.is_pii ? (
                                     <View style={styles.piiBadge}>
-                                        <Ionicons name="lock-closed-outline" size={11} color={COLORS.primary} />
+                                        <Ionicons name="lock-closed-outline" size={11} color={c.brand} />
                                         <Text style={styles.piiText}>{t('fieldReq.private')}</Text>
                                     </View>
                                 ) : null}
-                                <Ionicons name="add-circle" size={22} color={COLORS.primary} />
+                                <Ionicons name="add-circle" size={22} color={c.brand} />
                             </TouchableOpacity>
                         ))
                     )}
 
                     <Text style={styles.sheetSection}>{t('fieldReq.customFieldSection')}</Text>
                     <View style={styles.soonRow}>
-                        <Ionicons name="construct-outline" size={16} color={COLORS.gray} />
+                        <Ionicons name="construct-outline" size={16} color={c.textSecondary} />
                         <Text style={styles.soonText}>{t('fieldReq.customSoon')}</Text>
                     </View>
                 </View>
@@ -309,8 +313,9 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
     );
 }
 
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: COLORS.background },
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.background },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -322,28 +327,28 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 12,
-        backgroundColor: 'rgba(107, 76, 154, 0.1)',
+        backgroundColor: c.brandSubtleStrong,
         alignItems: 'center',
         justifyContent: 'center',
     },
     headerSpacer: { width: 40 },
-    headerTitle: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: 'bold', color: COLORS.text },
+    headerTitle: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: 'bold', color: c.textPrimary },
     content: { paddingHorizontal: 16, paddingBottom: 60 },
-    subtitle: { fontSize: 14, color: COLORS.gray, lineHeight: 20, marginBottom: 16 },
+    subtitle: { fontSize: 14, color: c.textSecondary, lineHeight: 20, marginBottom: 16 },
     empty: { alignItems: 'center', paddingVertical: 32, gap: 10 },
-    emptyText: { color: COLORS.gray, fontSize: 14 },
+    emptyText: { color: c.textSecondary, fontSize: 14 },
     reqCard: {
-        backgroundColor: COLORS.white,
+        backgroundColor: c.surface,
         borderRadius: 16,
         padding: 16,
         marginBottom: 12,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
+        borderColor: c.border,
     },
     reqHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     reqTitleWrap: { flex: 1 },
-    reqTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text },
-    reqType: { fontSize: 12, color: COLORS.gray, marginTop: 2 },
+    reqTitle: { fontSize: 16, fontWeight: '700', color: c.textPrimary },
+    reqType: { fontSize: 12, color: c.textSecondary, marginTop: 2 },
     reqActions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
     requiredRow: {
         flexDirection: 'row',
@@ -352,8 +357,8 @@ const styles = StyleSheet.create({
         marginTop: 12,
         marginBottom: 6,
     },
-    requiredLabel: { fontSize: 15, fontWeight: '600', color: COLORS.text },
-    verifLabel: { fontSize: 13, fontWeight: '700', color: COLORS.text, marginTop: 8, marginBottom: 6 },
+    requiredLabel: { fontSize: 15, fontWeight: '600', color: c.textPrimary },
+    verifLabel: { fontSize: 13, fontWeight: '700', color: c.textPrimary, marginTop: 8, marginBottom: 6 },
     verifOption: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -362,70 +367,70 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
         borderRadius: 10,
     },
-    verifOptionSelected: { backgroundColor: 'rgba(107, 76, 154, 0.06)' },
+    verifOptionSelected: { backgroundColor: c.brandSubtle },
     verifOptionDisabled: { opacity: 0.45 },
     verifTextWrap: { flex: 1 },
-    verifText: { fontSize: 14, fontWeight: '600', color: COLORS.text },
-    verifHint: { fontSize: 12, color: COLORS.gray },
+    verifText: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
+    verifHint: { fontSize: 12, color: c.textSecondary },
     addButton: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         gap: 8,
-        backgroundColor: COLORS.primary,
+        backgroundColor: c.brand,
         paddingVertical: 15,
         borderRadius: 14,
         marginTop: 6,
     },
-    addButtonText: { color: COLORS.white, fontWeight: '700', fontSize: 15 },
+    addButtonText: { color: c.surface, fontWeight: '700', fontSize: 15 },
     previewCard: {
-        backgroundColor: COLORS.white,
+        backgroundColor: c.surface,
         borderRadius: 16,
         padding: 16,
         marginTop: 20,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
+        borderColor: c.border,
     },
     previewHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-    previewTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text },
-    previewSubtitle: { fontSize: 12, color: COLORS.gray, lineHeight: 17, marginBottom: 12 },
-    previewEmpty: { fontSize: 13, color: COLORS.gray },
+    previewTitle: { fontSize: 15, fontWeight: '700', color: c.textPrimary },
+    previewSubtitle: { fontSize: 12, color: c.textSecondary, lineHeight: 17, marginBottom: 12 },
+    previewEmpty: { fontSize: 13, color: c.textSecondary },
     previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
-    previewField: { flex: 1, fontSize: 14, color: COLORS.text },
+    previewField: { flex: 1, fontSize: 14, color: c.textPrimary },
     verifBadge: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 4,
-        backgroundColor: 'rgba(107, 76, 154, 0.1)',
+        backgroundColor: c.brandSubtleStrong,
         paddingHorizontal: 8,
         paddingVertical: 3,
         borderRadius: 999,
     },
-    verifBadgeText: { fontSize: 11, color: COLORS.primary, fontWeight: '600' },
+    verifBadgeText: { fontSize: 11, color: c.brand, fontWeight: '600' },
     sheetBody: { paddingHorizontal: 20, paddingTop: 12 },
-    sheetSection: { fontSize: 13, fontWeight: '700', color: COLORS.text, marginTop: 12, marginBottom: 8 },
-    sheetEmpty: { fontSize: 13, color: COLORS.gray, paddingVertical: 8 },
+    sheetSection: { fontSize: 13, fontWeight: '700', color: c.textPrimary, marginTop: 12, marginBottom: 8 },
+    sheetEmpty: { fontSize: 13, color: c.textSecondary, paddingVertical: 8 },
     catalogRow: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
         paddingVertical: 12,
         borderBottomWidth: 1,
-        borderBottomColor: COLORS.lightGray,
+        borderBottomColor: c.border,
     },
     catalogTextWrap: { flex: 1 },
-    catalogLabel: { fontSize: 15, fontWeight: '600', color: COLORS.text },
-    catalogMeta: { fontSize: 12, color: COLORS.gray, marginTop: 2 },
+    catalogLabel: { fontSize: 15, fontWeight: '600', color: c.textPrimary },
+    catalogMeta: { fontSize: 12, color: c.textSecondary, marginTop: 2 },
     piiBadge: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 3,
-        backgroundColor: 'rgba(107, 76, 154, 0.1)',
+        backgroundColor: c.brandSubtleStrong,
         paddingHorizontal: 6,
         paddingVertical: 2,
         borderRadius: 999,
     },
-    piiText: { fontSize: 10, color: COLORS.primary, fontWeight: '600' },
+    piiText: { fontSize: 10, color: c.brand, fontWeight: '600' },
     soonRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
-    soonText: { flex: 1, fontSize: 13, color: COLORS.gray },
+    soonText: { flex: 1, fontSize: 13, color: c.textSecondary },
 });

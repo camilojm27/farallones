@@ -8,9 +8,11 @@ import {
 } from "react-native";
 import React, { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { COLORS } from "../constants/Colors";
 import { spacing } from "../constants/spacing";
 import { typography } from "../constants/typography";
+import { useThemedStyles } from "../hooks/useThemedStyles";
+import { useTheme } from "../hooks/useTheme";
+import type { ThemeTokens } from "../theme";
 
 interface Props extends TextInputProps {
   label: string;
@@ -24,6 +26,8 @@ export default function FormTextField({
   isPassword = false,
   ...rest
 }: Props) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
 
@@ -41,7 +45,7 @@ export default function FormTextField({
           secureTextEntry={isPassword && !isPasswordVisible}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
-          placeholderTextColor={COLORS.gray}
+          placeholderTextColor={c.textSecondary}
           {...rest}
         ></TextInput>
         {isPassword && (
@@ -52,7 +56,7 @@ export default function FormTextField({
             <Ionicons
               name={isPasswordVisible ? "eye-off" : "eye"}
               size={24}
-              color={COLORS.gray}
+              color={c.textSecondary}
             />
           </TouchableOpacity>
         )}
@@ -68,12 +72,13 @@ export default function FormTextField({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
   container: {
     marginBottom: spacing.lg,
   },
   label: {
-    color: COLORS.text,
+    color: c.textPrimary,
     fontWeight: typography.weights.semibold,
     marginBottom: spacing.xs,
     fontSize: typography.sizes.sm,
@@ -81,23 +86,23 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.white,
+    backgroundColor: c.surface,
     borderRadius: 8,
-    borderColor: COLORS.lightGray,
+    borderColor: c.border,
     borderWidth: 1,
   },
   inputFocused: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.white,
+    borderColor: c.brand,
+    backgroundColor: c.surface,
   },
   inputError: {
-    borderColor: COLORS.accent,
+    borderColor: c.danger,
   },
   textInput: {
     flex: 1,
     height: 48,
     paddingHorizontal: 14,
-    color: COLORS.text,
+    color: c.textPrimary,
     fontSize: typography.sizes.base,
   },
   icon: {
@@ -105,7 +110,7 @@ const styles = StyleSheet.create({
     paddingRight: 14,
   },
   error: {
-    color: COLORS.accent,
+    color: c.danger,
     marginTop: spacing.xs,
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.medium,

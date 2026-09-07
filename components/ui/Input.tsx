@@ -60,13 +60,13 @@ export function Input({ label, error, isPassword = false, ...rest }: InputProps)
   );
 }
 
-const makeStyles = (t: ThemeTokens) =>
+const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     container: {
       marginBottom: spacing.lg,
     },
     label: {
-      color: t.textPrimary,
+      color: c.textPrimary,
       fontWeight: typography.weights.semibold,
       marginBottom: spacing.xs,
       fontSize: typography.sizes.sm,
@@ -74,22 +74,22 @@ const makeStyles = (t: ThemeTokens) =>
     inputContainer: {
       flexDirection: "row",
       alignItems: "center",
-      backgroundColor: t.inputBackground,
+      backgroundColor: c.inputBackground,
       borderRadius: 12,
-      borderColor: t.inputBorder,
+      borderColor: c.inputBorder,
       borderWidth: 1,
     },
     inputFocused: {
-      borderColor: t.inputBorderFocused,
+      borderColor: c.inputBorderFocused,
     },
     inputError: {
-      borderColor: t.danger,
+      borderColor: c.danger,
     },
     textInput: {
       flex: 1,
       height: 48,
       paddingHorizontal: 14,
-      color: t.textPrimary,
+      color: c.textPrimary,
       fontSize: typography.sizes.base,
     },
     icon: {
@@ -97,7 +97,7 @@ const makeStyles = (t: ThemeTokens) =>
       paddingRight: 14,
     },
     error: {
-      color: t.danger,
+      color: c.danger,
       marginTop: spacing.xs,
       fontSize: typography.sizes.xs,
       fontWeight: typography.weights.medium,

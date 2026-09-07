@@ -1,10 +1,12 @@
 import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../constants/Colors';
 import type { Community } from '../types';
 import { VisibilityBadge } from './VisibilityBadge';
 import { RoleBadge } from './RoleBadge';
+import { useThemedStyles } from '../hooks/useThemedStyles';
+import { useTheme } from '../hooks/useTheme';
+import type { ThemeTokens } from '../theme';
 
 interface Props {
     community: Community;
@@ -12,6 +14,8 @@ interface Props {
 }
 
 export function CommunityCard({ community, onPress }: Props) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     const memberCount = community.member_count ?? 0;
     const role = community.viewer?.role_key;
 
@@ -25,7 +29,7 @@ export function CommunityCard({ community, onPress }: Props) {
                     />
                 ) : (
                     <View style={[styles.cover, styles.coverPlaceholder]}>
-                        <Ionicons name="people-circle-outline" size={36} color={COLORS.white} />
+                        <Ionicons name="people-circle-outline" size={36} color={c.surface} />
                     </View>
                 )}
                 <View style={styles.avatarWrapper}>
@@ -59,7 +63,7 @@ export function CommunityCard({ community, onPress }: Props) {
                         <Ionicons
                             name="people-outline"
                             size={13}
-                            color={COLORS.text}
+                            color={c.textPrimary}
                             style={{ marginRight: 4 }}
                         />
                         <Text style={styles.memberText}>
@@ -74,15 +78,16 @@ export function CommunityCard({ community, onPress }: Props) {
     );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
     card: {
-        backgroundColor: COLORS.white,
+        backgroundColor: c.surface,
         borderRadius: 20,
         marginBottom: 16,
         overflow: 'hidden',
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
-        shadowColor: COLORS.text,
+        borderColor: c.border,
+        shadowColor: c.textPrimary,
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.05,
         shadowRadius: 10,
@@ -91,7 +96,7 @@ const styles = StyleSheet.create({
     coverContainer: {
         height: 96,
         position: 'relative',
-        backgroundColor: COLORS.primary,
+        backgroundColor: c.brand,
     },
     cover: {
         width: '100%',
@@ -100,14 +105,14 @@ const styles = StyleSheet.create({
     coverPlaceholder: {
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: COLORS.primary,
+        backgroundColor: c.brand,
     },
     avatarWrapper: {
         position: 'absolute',
         bottom: -22,
         left: 16,
         padding: 3,
-        backgroundColor: COLORS.white,
+        backgroundColor: c.surface,
         borderRadius: 999,
     },
     avatar: {
@@ -116,12 +121,12 @@ const styles = StyleSheet.create({
         borderRadius: 28,
     },
     avatarPlaceholder: {
-        backgroundColor: COLORS.secondary,
+        backgroundColor: c.highlight,
         alignItems: 'center',
         justifyContent: 'center',
     },
     avatarInitial: {
-        color: COLORS.primary,
+        color: c.brand,
         fontWeight: 'bold',
         fontSize: 22,
     },
@@ -133,12 +138,12 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: COLORS.primary,
+        color: c.brand,
         marginBottom: 4,
     },
     description: {
         fontSize: 14,
-        color: COLORS.gray,
+        color: c.textSecondary,
         lineHeight: 20,
         marginBottom: 12,
     },
@@ -151,14 +156,14 @@ const styles = StyleSheet.create({
     memberPill: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: COLORS.lightGray,
+        backgroundColor: c.border,
         paddingHorizontal: 10,
         paddingVertical: 4,
         borderRadius: 999,
     },
     memberText: {
         fontSize: 12,
-        color: COLORS.text,
+        color: c.textPrimary,
         fontWeight: '600',
     },
 });

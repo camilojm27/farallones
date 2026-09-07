@@ -12,21 +12,21 @@ interface BadgeProps {
   style?: ViewStyle;
 }
 
-function getVariant(t: ThemeTokens, variant: BadgeVariant): { bg: string; text: string } {
+function getVariant(c: ThemeTokens, variant: BadgeVariant): { bg: string; text: string } {
   switch (variant) {
     case "success":
-      return { bg: t.successSubtle, text: t.success };
+      return { bg: c.successSubtle, text: c.success };
     // warningText rather than warning: yellow on a yellow tint is unreadable.
     case "warning":
-      return { bg: t.warningSubtle, text: t.warningText };
+      return { bg: c.warningSubtle, text: c.warningText };
     case "error":
-      return { bg: t.dangerSubtle, text: t.danger };
+      return { bg: c.dangerSubtle, text: c.danger };
     case "info":
-      return { bg: t.brandSubtle, text: t.brand };
+      return { bg: c.brandSubtle, text: c.brand };
     case "purple":
-      return { bg: t.brand, text: t.onBrand };
+      return { bg: c.brand, text: c.onBrand };
     default:
-      return { bg: t.surfaceMuted, text: t.textPrimary };
+      return { bg: c.surfaceMuted, text: c.textPrimary };
   }
 }
 

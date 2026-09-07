@@ -2,34 +2,41 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from '../constants/Colors';
 import { visibilityLabel } from '../utils/labels';
 import type { CommunityVisibility } from '../types';
+import { useThemedStyles } from '../hooks/useThemedStyles';
+import { useTheme } from '../hooks/useTheme';
+import type { ThemeTokens } from '../theme';
 
 interface Props {
     visibility: CommunityVisibility;
     size?: 'sm' | 'md';
 }
 
-const CONFIG: Record<
+const visibilityStyles = (
+    c: ThemeTokens,
+): Record<
     CommunityVisibility,
     { icon: keyof typeof Ionicons.glyphMap; tint: string; bg: string }
-> = {
+> => ({
     public_request: {
         icon: 'earth-outline',
-        tint: COLORS.success,
-        bg: 'rgba(90, 140, 111, 0.12)',
+        tint: c.success,
+        bg: c.successSubtle,
     },
     private_invite: {
         icon: 'lock-closed-outline',
-        tint: COLORS.primary,
-        bg: 'rgba(107, 76, 154, 0.12)',
+        tint: c.brand,
+        bg: c.brandSubtle,
     },
-};
+});
 
 export function VisibilityBadge({ visibility, size = 'md' }: Props) {
+    const { tokens } = useTheme();
+    const styles = useThemedStyles(makeStyles);
     useTranslation(); // re-render on language change
-    const config = CONFIG[visibility] ?? CONFIG.public_request;
+    const config = visibilityStyles(tokens);
+    const { icon, tint, bg } = config[visibility] ?? config.public_request;
     const label = visibilityLabel(visibility);
     const small = size === 'sm';
 
@@ -37,24 +44,25 @@ export function VisibilityBadge({ visibility, size = 'md' }: Props) {
         <View
             style={[
                 styles.badge,
-                { backgroundColor: config.bg },
+                { backgroundColor: bg },
                 small && styles.badgeSm,
             ]}
         >
             <Ionicons
-                name={config.icon}
+                name={icon}
                 size={small ? 12 : 14}
-                color={config.tint}
+                color={tint}
                 style={{ marginRight: 6 }}
             />
-            <Text style={[styles.label, { color: config.tint }, small && styles.labelSm]}>
+            <Text style={[styles.label, { color: tint }, small && styles.labelSm]}>
                 {label}
             </Text>
         </View>
     );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
     badge: {
         flexDirection: 'row',
         alignItems: 'center',

@@ -24,15 +24,15 @@ export function Card({ children, onPress, style }: CardProps) {
   return cardContent;
 }
 
-const makeStyles = (t: ThemeTokens) =>
+const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     card: {
-      backgroundColor: t.surface,
+      backgroundColor: c.surface,
       borderRadius: 20,
       padding: spacing.lg,
       borderWidth: 1,
-      borderColor: t.border,
-      shadowColor: t.shadow,
+      borderColor: c.border,
+      shadowColor: c.shadow,
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.08,
       shadowRadius: 8,
