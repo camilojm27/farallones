@@ -8,8 +8,9 @@ import {
   KeyboardAvoidingView,
   ScrollView,
 } from "react-native";
-import React, { useState, useContext } from "react";
+import React, { useMemo, useState, useContext } from "react";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import FormTextField from "../components/FormTextField";
 import { Button } from "../components/ui";
 import { register, loadUser } from "../services/AuthService";
@@ -22,32 +23,43 @@ import { COLORS } from "../constants/Colors";
 import { spacing } from "../constants/spacing";
 import { typography } from "../constants/typography";
 
-const RegisterSchema = z
-  .object({
-    first_name: z.string().min(1, "First name is required."),
-    last_name: z.string().min(1, "Last name is required."),
-    email: z.string().email("Please enter a valid email address."),
-    password: z.string().min(8, "Password must be at least 8 characters long."),
-    password_confirmation: z.string(),
-  })
-  .refine((data) => data.password === data.password_confirmation, {
-    message: "Passwords do not match.",
-    path: ["password_confirmation"],
-  });
-
-type RegisterFormData = z.infer<typeof RegisterSchema>;
+type RegisterFormData = {
+  first_name: string;
+  last_name: string;
+  email: string;
+  password: string;
+  password_confirmation: string;
+};
 
 export default function Register() {
+  const { t } = useTranslation();
   const { setUser } = useContext(AuthContext);
   const [generalError, setGeneralError] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
+
+  const schema = useMemo(
+    () =>
+      z
+        .object({
+          first_name: z.string().min(1, t("auth.validation.firstNameRequired")),
+          last_name: z.string().min(1, t("auth.validation.lastNameRequired")),
+          email: z.string().email(t("auth.validation.emailInvalid")),
+          password: z.string().min(8, t("auth.validation.passwordMin", { count: 8 })),
+          password_confirmation: z.string(),
+        })
+        .refine((data) => data.password === data.password_confirmation, {
+          message: t("auth.validation.passwordsMismatch"),
+          path: ["password_confirmation"],
+        }),
+    [t]
+  );
 
   const {
     control,
     handleSubmit,
     formState: { errors },
   } = useForm<RegisterFormData>({
-    resolver: zodResolver(RegisterSchema),
+    resolver: zodResolver(schema),
   });
 
   async function handleRegister(data: RegisterFormData) {
@@ -67,12 +79,12 @@ export default function Register() {
         if (errors) {
           setGeneralError(Object.values(errors).flat().join("\n"));
         } else {
-          setGeneralError(error.response.data?.message ?? "Please check your input.");
+          setGeneralError(error.response.data?.message ?? t("auth.register.checkData"));
         }
       } else if (!error.response) {
-        setGeneralError("Cannot reach the server. Please check your connection.");
+        setGeneralError(t("errors.network"));
       } else {
-        setGeneralError("An unexpected error occurred. Please try again.");
+        setGeneralError(t("errors.unexpected"));
       }
     } finally {
       setIsLoading(false);
@@ -94,8 +106,8 @@ export default function Register() {
             <View style={styles.iconContainer}>
               <Ionicons name="trail-sign-outline" size={40} color={COLORS.white} />
             </View>
-            <Text style={styles.title}>Crear Cuenta</Text>
-            <Text style={styles.subtitle}>Empieza tu aventura con nosotros</Text>
+            <Text style={styles.title}>{t("auth.register.title")}</Text>
+            <Text style={styles.subtitle}>{t("auth.register.subtitle")}</Text>
           </View>
 
           {generalError ? (
@@ -109,7 +121,7 @@ export default function Register() {
             name="first_name"
             render={({ field: { onChange, onBlur, value } }) => (
               <FormTextField
-                label="Nombre"
+                label={t("auth.fields.firstName")}
                 value={value}
                 onBlur={onBlur}
                 onChangeText={onChange}
@@ -122,7 +134,7 @@ export default function Register() {
             name="last_name"
             render={({ field: { onChange, onBlur, value } }) => (
               <FormTextField
-                label="Apellido"
+                label={t("auth.fields.lastName")}
                 value={value}
                 onBlur={onBlur}
                 onChangeText={onChange}
@@ -135,7 +147,7 @@ export default function Register() {
             name="email"
             render={({ field: { onChange, onBlur, value } }) => (
               <FormTextField
-                label="Correo electrónico"
+                label={t("auth.fields.email")}
                 value={value}
                 onBlur={onBlur}
                 onChangeText={onChange}
@@ -149,7 +161,7 @@ export default function Register() {
             name="password"
             render={({ field: { onChange, onBlur, value } }) => (
               <FormTextField
-                label="Contraseña"
+                label={t("auth.fields.password")}
                 value={value}
                 onBlur={onBlur}
                 onChangeText={onChange}
@@ -163,7 +175,7 @@ export default function Register() {
             name="password_confirmation"
             render={({ field: { onChange, onBlur, value } }) => (
               <FormTextField
-                label="Confirmar Contraseña"
+                label={t("auth.fields.passwordConfirm")}
                 value={value}
                 onBlur={onBlur}
                 onChangeText={onChange}
@@ -178,7 +190,7 @@ export default function Register() {
           />
 
           <Button
-            title="Crear Cuenta"
+            title={t("auth.register.submit")}
             onPress={handleSubmit(handleRegister)}
             variant="primary"
             loading={isLoading}
@@ -186,9 +198,9 @@ export default function Register() {
           />
 
           <View style={styles.loginLinkContainer}>
-            <Text style={styles.loginText}>¿Ya tienes una cuenta?</Text>
+            <Text style={styles.loginText}>{t("auth.register.haveAccount")}</Text>
             <TouchableOpacity onPress={() => router.push("/login")}>
-              <Text style={styles.loginLink}>Inicia sesión aquí</Text>
+              <Text style={styles.loginLink}>{t("auth.register.loginLink")}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>

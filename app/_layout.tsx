@@ -10,6 +10,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "expo-router/react-navigation";
 import { queryClient } from "../lib/queryClient";
 import { navigationTheme } from "../constants/theme";
+import i18n, { getStoredLocale, initI18n } from "../i18n";
 
 export default function Layout() {
   const [user, setUser] = useState<User | null>(null);
@@ -20,6 +21,10 @@ export default function Layout() {
 
   useEffect(() => {
     async function bootstrap() {
+      // Resolve the UI language (stored override → device → default) before
+      // rendering any screen, so the first paint is already localized.
+      await initI18n();
+
       // Skip the API call entirely if there's no stored token.
       // This prevents a needless 401 from triggering the interceptor on first launch.
       const token = await getToken();
@@ -32,6 +37,12 @@ export default function Layout() {
         const loadedUser = await loadUser();
         setUser(loadedUser);
         setIsOffline(false);
+        // Honor the user's saved language unless they set an explicit override
+        // on this device (the override always wins).
+        const override = await getStoredLocale();
+        if (!override && loadedUser.locale && i18n.language !== loadedUser.locale) {
+          await i18n.changeLanguage(loadedUser.locale);
+        }
       } catch (error: any) {
         if (error instanceof ServiceUnavailableError && error.cachedUser) {
           setUser(error.cachedUser);
@@ -84,6 +95,7 @@ export default function Layout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="(community)" options={{ headerShown: false }} />
             <Stack.Screen name="(event)" options={{ headerShown: false }} />
+            <Stack.Screen name="invite/[code]" options={{ headerShown: false }} />
             <Stack.Screen name="login" options={{ headerShown: false }} />
             <Stack.Screen name="register" options={{ headerShown: false }} />
             <Stack.Screen name="forgot-password" options={{ headerShown: false }} />

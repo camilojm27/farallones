@@ -11,6 +11,7 @@ import {
   RefreshControl,
 } from "react-native";
 import React, { useContext, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AuthContext, User } from "../../context/AuthContext";
 import { logout, loadUser, updateUser } from "../../services/AuthService";
 import { router } from "expo-router";
@@ -41,14 +42,10 @@ import type {
   UserVehicle,
   VehicleType,
 } from "../../types";
+import { vehicleTypeLabel, countryName } from "../../utils/labels";
+import i18n from "../../i18n";
 
-const VEHICLE_TYPES: { value: VehicleType; label: string }[] = [
-  { value: "car", label: "Carro" },
-  { value: "motorcycle", label: "Moto" },
-  { value: "van", label: "Van" },
-  { value: "suv", label: "SUV" },
-  { value: "pickup", label: "Camioneta" },
-];
+const VEHICLE_TYPE_VALUES: VehicleType[] = ["car", "motorcycle", "van", "suv", "pickup"];
 
 function humanizeLabel(key: string): string {
   return key
@@ -59,12 +56,13 @@ function humanizeLabel(key: string): string {
 }
 
 function formatValue(value: unknown): string {
-  if (value === null || value === undefined || value === "") return "Sin definir";
+  const notSet = i18n.t("profile.undefined");
+  if (value === null || value === undefined || value === "") return notSet;
   if (typeof value === "object") {
     return Object.entries(value as Record<string, unknown>)
       .filter(([, v]) => v !== null && v !== undefined && v !== "")
       .map(([k, v]) => `${humanizeLabel(k)}: ${String(v)}`)
-      .join("\n") || "Sin definir";
+      .join("\n") || notSet;
   }
   return String(value);
 }
@@ -91,6 +89,7 @@ function defToRequirement(def: ProfileFieldDefinition, value: unknown): Registra
 }
 
 export default function Profile() {
+  const { t } = useTranslation();
   const { user, setUser } = useContext(AuthContext);
   const profileQuery = useProfileData();
   const documentsQuery = useIdentityDocuments();
@@ -111,10 +110,10 @@ export default function Profile() {
   };
 
   const handleLogout = async () => {
-    Alert.alert("Cerrar Sesión", "¿Estás seguro que deseas cerrar sesión?", [
-      { text: "Cancelar", style: "cancel" },
+    Alert.alert(t("profile.logoutTitle"), t("profile.logoutMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Cerrar Sesión",
+        text: t("profile.logoutTitle"),
         style: "destructive",
         onPress: async () => {
           await logout();
@@ -169,14 +168,12 @@ export default function Profile() {
       )}
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Cuenta</Text>
+        <Text style={styles.sectionTitle}>{t("profile.account")}</Text>
         <View style={styles.card}>
-          <AccountRow icon="create-outline" label="Editar perfil" onPress={() => { setIsEditModalVisible(true); setEditModalKey((k) => k + 1); }} />
-          <AccountRow icon="log-out-outline" label="Cerrar sesión" onPress={handleLogout} destructive />
+          <AccountRow icon="create-outline" label={t("profile.editProfile")} onPress={() => { setIsEditModalVisible(true); setEditModalKey((k) => k + 1); }} />
+          <AccountRow icon="log-out-outline" label={t("profile.logout")} onPress={handleLogout} destructive />
         </View>
-        <Text style={styles.deleteHint}>
-          ¿Quieres eliminar tu cuenta? Contacta al equipo de soporte por ahora.
-        </Text>
+        <Text style={styles.deleteHint}>{t("profile.deleteHint")}</Text>
       </View>
 
       <ProfileFieldEditor
@@ -229,7 +226,7 @@ function ProfileHeader({ user }: { user: User }) {
         {user.country_code ? (
           <View style={styles.metaChip}>
             <Text style={styles.metaChipText}>
-              {flagEmoji(user.country_code)} {findCountry(user.country_code)?.name ?? user.country_code}
+              {flagEmoji(user.country_code)} {countryName(user.country_code, findCountry(user.country_code)?.name)}
             </Text>
           </View>
         ) : null}
@@ -247,6 +244,7 @@ function PersonalDataSection({
   values: Record<string, unknown>;
   onEdit: (def: ProfileFieldDefinition) => void;
 }) {
+  const { t } = useTranslation();
   const sorted = useMemo(
     () => [...definitions].sort((a, b) => a.field_key.localeCompare(b.field_key)),
     [definitions],
@@ -255,11 +253,9 @@ function PersonalDataSection({
   if (definitions.length === 0) {
     return (
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Datos personales</Text>
+        <Text style={styles.sectionTitle}>{t("profile.personalData")}</Text>
         <View style={styles.emptyCard}>
-          <Text style={styles.emptyText}>
-            No hay campos del catálogo disponibles para tu país.
-          </Text>
+          <Text style={styles.emptyText}>{t("profile.noCatalog")}</Text>
         </View>
       </View>
     );
@@ -267,7 +263,7 @@ function PersonalDataSection({
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>Datos personales</Text>
+      <Text style={styles.sectionTitle}>{t("profile.personalData")}</Text>
       <View style={styles.card}>
         {sorted.map((def, idx) => {
           const value = values[def.field_key];
@@ -287,7 +283,7 @@ function PersonalDataSection({
                   ) : null}
                 </View>
                 <Text style={[styles.rowValue, !hasValue && styles.rowValueMuted]} numberOfLines={2}>
-                  {hasValue ? formatValue(value) : "Sin definir"}
+                  {hasValue ? formatValue(value) : t("profile.undefined")}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color={colors.gray} />
@@ -308,30 +304,33 @@ function IdentityDocumentsSection({
   onAdd: () => void;
   userCountry: string;
 }) {
+  const { t } = useTranslation();
   const setPrimary = useSetPrimaryIdentityDocument();
   const removeDoc = useDeleteIdentityDocument();
 
   const handleDelete = (doc: IdentityDocument) => {
-    Alert.alert("Eliminar documento", `¿Eliminar ${doc.document_type} ${doc.document_number}?`, [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Eliminar", style: "destructive", onPress: () => removeDoc.mutate(doc.id) },
-    ]);
+    Alert.alert(
+      t("profile.deleteDocTitle"),
+      t("profile.deleteDocMessage", { type: doc.document_type, number: doc.document_number }),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("profile.delete"), style: "destructive", onPress: () => removeDoc.mutate(doc.id) },
+      ],
+    );
   };
 
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Documentos de identidad</Text>
+        <Text style={styles.sectionTitle}>{t("profile.identityDocs")}</Text>
         <TouchableOpacity onPress={onAdd}>
-          <Text style={styles.addLink}>+ Agregar</Text>
+          <Text style={styles.addLink}>{t("profile.add")}</Text>
         </TouchableOpacity>
       </View>
       {documents.length === 0 ? (
         <View style={styles.emptyCard}>
           <Ionicons name="card-outline" size={24} color={colors.gray} />
-          <Text style={styles.emptyText}>
-            Agrega tu cédula o pasaporte para inscribirte a eventos que lo requieran.
-          </Text>
+          <Text style={styles.emptyText}>{t("profile.noDocs")}</Text>
         </View>
       ) : (
         <View style={styles.card}>
@@ -342,8 +341,8 @@ function IdentityDocumentsSection({
                   <Text style={styles.rowLabel}>
                     {doc.country_code} · {doc.document_type}
                   </Text>
-                  {doc.is_primary ? <Badge label="Principal" variant="success" /> : null}
-                  {doc.verified_at ? <Badge label="Verificado" variant="info" /> : null}
+                  {doc.is_primary ? <Badge label={t("profile.primary")} variant="success" /> : null}
+                  {doc.verified_at ? <Badge label={t("profile.verified")} variant="info" /> : null}
                 </View>
                 <Text style={styles.rowValue}>{doc.document_number}</Text>
               </View>
@@ -372,34 +371,37 @@ function VehiclesSection({
   vehicles: UserVehicle[];
   onAdd: () => void;
 }) {
+  const { t } = useTranslation();
   const removeVehicle = useDeleteVehicle();
 
   const handleDelete = (vehicle: UserVehicle) => {
-    Alert.alert("Eliminar vehículo", `¿Eliminar ${vehicle.plate}?`, [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Eliminar", style: "destructive", onPress: () => removeVehicle.mutate(vehicle.id) },
-    ]);
+    Alert.alert(
+      t("profile.deleteVehicleTitle"),
+      t("profile.deleteVehicleMessage", { plate: vehicle.plate }),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("profile.delete"), style: "destructive", onPress: () => removeVehicle.mutate(vehicle.id) },
+      ],
+    );
   };
 
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Vehículos</Text>
+        <Text style={styles.sectionTitle}>{t("profile.vehicles")}</Text>
         <TouchableOpacity onPress={onAdd}>
-          <Text style={styles.addLink}>+ Agregar</Text>
+          <Text style={styles.addLink}>{t("profile.add")}</Text>
         </TouchableOpacity>
       </View>
       {vehicles.length === 0 ? (
         <View style={styles.emptyCard}>
           <Ionicons name="car-outline" size={24} color={colors.gray} />
-          <Text style={styles.emptyText}>
-            Aún no has registrado un vehículo. Agrega uno para coordinar transporte en eventos.
-          </Text>
+          <Text style={styles.emptyText}>{t("profile.noVehicles")}</Text>
         </View>
       ) : (
         <View style={styles.card}>
           {vehicles.map((vehicle, idx) => {
-            const typeLabel = VEHICLE_TYPES.find((t) => t.value === vehicle.vehicle_type)?.label ?? vehicle.vehicle_type;
+            const typeLabel = vehicleTypeLabel(vehicle.vehicle_type);
             return (
               <View key={vehicle.id} style={[styles.row, idx < vehicles.length - 1 && styles.rowDivider]}>
                 <View style={styles.rowText}>
@@ -408,7 +410,7 @@ function VehiclesSection({
                     <Badge label={typeLabel} variant="info" />
                   </View>
                   <Text style={styles.rowValue}>
-                    {[vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(" · ") || `${vehicle.capacity} asientos`}
+                    {[vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(" · ") || t("profile.seatsCount", { count: vehicle.capacity })}
                   </Text>
                 </View>
                 <TouchableOpacity onPress={() => handleDelete(vehicle)} style={styles.iconButton}>
@@ -432,6 +434,7 @@ function ProfileFieldEditor({
   currentValue: unknown;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const update = useUpdateProfileData();
   const remove = useDeleteProfileField();
   const [value, setValue] = useState<unknown>(currentValue);
@@ -443,15 +446,15 @@ function ProfileFieldEditor({
       await update.mutateAsync({ [definition.field_key]: value });
       onClose();
     } catch (err: any) {
-      Alert.alert("No se pudo guardar", err?.response?.data?.message ?? "Intenta de nuevo.");
+      Alert.alert(t("profile.saveError"), err?.response?.data?.message ?? t("profile.tryAgain"));
     }
   };
 
   const handleClear = () => {
-    Alert.alert("Borrar valor", "¿Eliminar este dato de tu perfil?", [
-      { text: "Cancelar", style: "cancel" },
+    Alert.alert(t("profile.clearTitle"), t("profile.clearMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Borrar",
+        text: t("profile.clear"),
         style: "destructive",
         onPress: async () => {
           await remove.mutateAsync(definition.field_key);
@@ -469,10 +472,10 @@ function ProfileFieldEditor({
           value={value as never}
           onChange={(next) => setValue(next)}
         />
-        <Button title="Guardar" variant="secondary" onPress={handleSave} loading={update.isPending} />
+        <Button title={t("profile.save")} variant="secondary" onPress={handleSave} loading={update.isPending} />
         {currentValue !== null && currentValue !== undefined && currentValue !== "" ? (
           <Button
-            title="Borrar valor"
+            title={t("profile.clearTitle")}
             variant="ghost"
             onPress={handleClear}
             style={{ marginTop: spacing.sm }}
@@ -492,6 +495,7 @@ function AddIdentityDocumentSheet({
   onClose: () => void;
   defaultCountry: string;
 }) {
+  const { t } = useTranslation();
   const create = useCreateIdentityDocument();
   const [country, setCountry] = useState(defaultCountry);
   const [docType, setDocType] = useState("");
@@ -500,7 +504,7 @@ function AddIdentityDocumentSheet({
 
   const handleSubmit = async () => {
     if (!country.trim() || !docType.trim() || !docNumber.trim()) {
-      Alert.alert("Datos incompletos", "País, tipo y número son obligatorios.");
+      Alert.alert(t("profile.incompleteTitle"), t("profile.docIncompleteMessage"));
       return;
     }
     try {
@@ -516,17 +520,17 @@ function AddIdentityDocumentSheet({
       setMakePrimary(false);
       onClose();
     } catch (err: any) {
-      Alert.alert("No se pudo guardar", err?.response?.data?.message ?? "Intenta de nuevo.");
+      Alert.alert(t("profile.saveError"), err?.response?.data?.message ?? t("profile.tryAgain"));
     }
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Nuevo documento">
+    <Sheet visible={visible} onClose={onClose} title={t("profile.newDoc")}>
       <View style={styles.sheetBody}>
-        <FormField label="País">
+        <FormField label={t("profile.country")}>
           <CountrySelector value={country} onChange={setCountry} />
         </FormField>
-        <FormField label="Tipo (ej. CC, CE, Pasaporte)">
+        <FormField label={t("profile.docTypeLabel")}>
           <TextInput
             style={styles.input}
             value={docType}
@@ -535,7 +539,7 @@ function AddIdentityDocumentSheet({
             maxLength={16}
           />
         </FormField>
-        <FormField label="Número">
+        <FormField label={t("profile.number")}>
           <TextInput
             style={styles.input}
             value={docNumber}
@@ -549,15 +553,16 @@ function AddIdentityDocumentSheet({
             size={20}
             color={makePrimary ? colors.mountainPurple : colors.gray}
           />
-          <Text style={styles.checkboxLabel}>Marcar como documento principal</Text>
+          <Text style={styles.checkboxLabel}>{t("profile.markPrimary")}</Text>
         </TouchableOpacity>
-        <Button title="Guardar documento" variant="secondary" onPress={handleSubmit} loading={create.isPending} />
+        <Button title={t("profile.saveDoc")} variant="secondary" onPress={handleSubmit} loading={create.isPending} />
       </View>
     </Sheet>
   );
 }
 
 function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
   const create = useCreateVehicle();
   const [plate, setPlate] = useState("");
   const [color, setColor] = useState("");
@@ -584,12 +589,12 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
 
   const handleSubmit = async () => {
     if (!plate.trim()) {
-      Alert.alert("Datos incompletos", "La placa es obligatoria.");
+      Alert.alert(t("profile.incompleteTitle"), t("profile.plateRequired"));
       return;
     }
     const capacityInt = parseInt(capacity, 10);
     if (!capacityInt || capacityInt < 1) {
-      Alert.alert("Capacidad inválida", "Indica una capacidad válida.");
+      Alert.alert(t("profile.invalidCapacityTitle"), t("profile.invalidCapacityMessage"));
       return;
     }
     try {
@@ -608,18 +613,18 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
       const status = err?.response?.status;
       const message =
         status === 422
-          ? Object.values(err.response.data?.errors ?? {}).flat().join("\n") || "Datos inválidos."
-          : err?.response?.data?.message ?? "Intenta de nuevo.";
-      Alert.alert("No se pudo guardar", message);
+          ? Object.values(err.response.data?.errors ?? {}).flat().join("\n") || t("profile.invalidData")
+          : err?.response?.data?.message ?? t("profile.tryAgain");
+      Alert.alert(t("profile.saveError"), message);
     }
   };
 
-  const typeLabel = VEHICLE_TYPES.find((t) => t.value === vehicleType)?.label ?? vehicleType;
+  const typeLabel = vehicleTypeLabel(vehicleType);
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Nuevo vehículo">
+    <Sheet visible={visible} onClose={onClose} title={t("profile.newVehicle")}>
       <View style={styles.sheetBody}>
-        <FormField label="Placa">
+        <FormField label={t("profile.plate")}>
           <TextInput
             style={styles.input}
             value={plate}
@@ -630,7 +635,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
             maxLength={16}
           />
         </FormField>
-        <FormField label="Tipo">
+        <FormField label={t("profile.type")}>
           <TouchableOpacity
             onPress={() => setTypePickerOpen(true)}
             activeOpacity={0.7}
@@ -640,7 +645,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
             <Ionicons name="chevron-down" size={16} color={colors.gray} />
           </TouchableOpacity>
         </FormField>
-        <FormField label="Capacidad (pasajeros)">
+        <FormField label={t("profile.capacityPassengers")}>
           <TextInput
             style={styles.input}
             value={capacity}
@@ -648,43 +653,43 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
             keyboardType="number-pad"
           />
         </FormField>
-        <FormField label="Color">
+        <FormField label={t("profile.color")}>
           <TextInput style={styles.input} value={color} onChangeText={setColor} />
         </FormField>
-        <FormField label="Marca">
+        <FormField label={t("profile.make")}>
           <TextInput style={styles.input} value={make} onChangeText={setMake} />
         </FormField>
-        <FormField label="Modelo">
+        <FormField label={t("profile.model")}>
           <TextInput style={styles.input} value={model} onChangeText={setModel} />
         </FormField>
-        <FormField label="Año">
+        <FormField label={t("profile.year")}>
           <TouchableOpacity
             onPress={() => setYearPickerOpen(true)}
             activeOpacity={0.7}
             style={[styles.input, styles.pickerRow]}
           >
             <Text style={[styles.pickerText, !year && styles.pickerPlaceholder]}>
-              {year || "Selecciona el año"}
+              {year || t("profile.selectYear")}
             </Text>
             <Ionicons name="chevron-down" size={16} color={colors.gray} />
           </TouchableOpacity>
         </FormField>
-        <Button title="Guardar vehículo" variant="secondary" onPress={handleSubmit} loading={create.isPending} />
+        <Button title={t("profile.saveVehicle")} variant="secondary" onPress={handleSubmit} loading={create.isPending} />
       </View>
 
-      <Sheet visible={typePickerOpen} onClose={() => setTypePickerOpen(false)} title="Tipo de vehículo">
+      <Sheet visible={typePickerOpen} onClose={() => setTypePickerOpen(false)} title={t("profile.vehicleType")}>
         <View style={styles.sheetBody}>
-          {VEHICLE_TYPES.map((t) => (
+          {VEHICLE_TYPE_VALUES.map((value) => (
             <TouchableOpacity
-              key={t.value}
+              key={value}
               style={styles.option}
               onPress={() => {
-                setVehicleType(t.value);
+                setVehicleType(value);
                 setTypePickerOpen(false);
               }}
             >
-              <Text style={styles.optionText}>{t.label}</Text>
-              {vehicleType === t.value ? (
+              <Text style={styles.optionText}>{vehicleTypeLabel(value)}</Text>
+              {vehicleType === value ? (
                 <Ionicons name="checkmark" size={18} color={colors.mountainPurple} />
               ) : null}
             </TouchableOpacity>
@@ -692,7 +697,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
         </View>
       </Sheet>
 
-      <Sheet visible={yearPickerOpen} onClose={() => setYearPickerOpen(false)} title="Año del vehículo">
+      <Sheet visible={yearPickerOpen} onClose={() => setYearPickerOpen(false)} title={t("profile.vehicleYear")}>
         <View style={styles.sheetBody}>
           {yearOptions.map((y) => {
             const label = String(y);
@@ -763,6 +768,7 @@ function EditProfileModal({
   onSaved: () => Promise<void>;
   user: User;
 }) {
+  const { t } = useTranslation();
   const [firstName, setFirstName] = useState(user.first_name || "");
   const [lastName, setLastName] = useState(user.last_name || "");
   const [username, setUsername] = useState(user.username || "");
@@ -780,15 +786,15 @@ function EditProfileModal({
     try {
       if (newPassword) {
         if (newPassword.length < 8) {
-          setEditError("La contraseña debe tener al menos 8 caracteres.");
+          setEditError(t("profile.passwordMin"));
           return;
         }
         if (newPassword !== confirmPassword) {
-          setEditError("Las contraseñas no coinciden.");
+          setEditError(t("profile.passwordsMismatch"));
           return;
         }
         if (!currentPassword) {
-          setEditError("La contraseña actual es requerida.");
+          setEditError(t("profile.currentPasswordRequired"));
           return;
         }
       }
@@ -818,7 +824,7 @@ function EditProfileModal({
             : String(errors),
         );
       } else {
-        setEditError(err.response?.data?.message ?? "Ocurrió un error.");
+        setEditError(err.response?.data?.message ?? t("profile.genericError"));
       }
     } finally {
       setIsLoading(false);
@@ -830,7 +836,7 @@ function EditProfileModal({
       <View style={styles.modalOverlay}>
         <View style={styles.modalContent}>
           <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Editar perfil</Text>
+            <Text style={styles.modalTitle}>{t("profile.editProfile")}</Text>
             <TouchableOpacity onPress={onClose}>
               <Ionicons name="close" size={26} color={colors.rockGray} />
             </TouchableOpacity>
@@ -841,16 +847,16 @@ function EditProfileModal({
                 <Text style={styles.errorText}>{editError}</Text>
               </View>
             ) : null}
-            <FormField label="Nombre">
+            <FormField label={t("profile.firstName")}>
               <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} />
             </FormField>
-            <FormField label="Apellido">
+            <FormField label={t("profile.lastName")}>
               <TextInput style={styles.input} value={lastName} onChangeText={setLastName} />
             </FormField>
-            <FormField label="Usuario">
+            <FormField label={t("profile.username")}>
               <TextInput style={styles.input} value={username} onChangeText={setUsername} autoCapitalize="none" />
             </FormField>
-            <FormField label="Correo">
+            <FormField label={t("profile.email")}>
               <TextInput
                 style={styles.input}
                 value={email}
@@ -859,7 +865,7 @@ function EditProfileModal({
                 autoCapitalize="none"
               />
             </FormField>
-            <FormField label="Teléfono (E.164)">
+            <FormField label={t("profile.phoneE164")}>
               <TextInput
                 style={styles.input}
                 value={phoneNumber}
@@ -869,18 +875,18 @@ function EditProfileModal({
                 placeholderTextColor={colors.gray}
               />
             </FormField>
-            <Text style={styles.modalSection}>Cambiar contraseña (opcional)</Text>
-            <FormField label="Contraseña actual">
+            <Text style={styles.modalSection}>{t("profile.changePassword")}</Text>
+            <FormField label={t("profile.currentPassword")}>
               <TextInput style={styles.input} value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry />
             </FormField>
-            <FormField label="Nueva contraseña">
+            <FormField label={t("profile.newPassword")}>
               <TextInput style={styles.input} value={newPassword} onChangeText={setNewPassword} secureTextEntry />
             </FormField>
-            <FormField label="Confirmar contraseña">
+            <FormField label={t("profile.confirmPassword")}>
               <TextInput style={styles.input} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
             </FormField>
-            <Button title="Guardar cambios" variant="secondary" loading={isLoading} onPress={handleUpdate} />
-            <Button title="Cancelar" variant="ghost" onPress={onClose} style={{ marginTop: spacing.sm }} />
+            <Button title={t("profile.saveChanges")} variant="secondary" loading={isLoading} onPress={handleUpdate} />
+            <Button title={t("common.cancel")} variant="ghost" onPress={onClose} style={{ marginTop: spacing.sm }} />
             <View style={{ height: spacing["2xl"] }} />
           </ScrollView>
         </View>

@@ -29,12 +29,20 @@ import {
 } from "../../../hooks/useEvent";
 import { pulseAnimation } from "../../../utils/animations";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import i18n from "../../../i18n";
+import { attendanceLabel } from "../../../utils/labels";
 
-import type { EventAttendee, VerificationStatus } from "../../../types";
+import type { EventAttendee } from "../../../types";
+
+function localeTag(): string {
+  return i18n.language === "en" ? "en-US" : "es-CO";
+}
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleDateString("es-CO", {
+  return d.toLocaleDateString(localeTag(), {
     weekday: "long",
     year: "numeric",
     month: "long",
@@ -44,24 +52,13 @@ function formatDate(iso: string): string {
 
 function formatTime(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit" });
 }
 
 function formatEndTime(iso: string | null): string | null {
   if (!iso) return null;
   const d = new Date(iso);
-  return d.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
-}
-
-function statusLabel(status: string): string {
-  const map: Record<string, string> = {
-    going: "Asistiendo",
-    maybe: "Quizás",
-    not_going: "No asistiré",
-    pending_approval: "Pendiente de aprobación",
-    waitlist: "En lista de espera",
-  };
-  return map[status] ?? status;
+  return d.toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit" });
 }
 
 function statusVariant(status: string): "success" | "warning" | "error" | "default" {
@@ -73,12 +70,6 @@ function statusVariant(status: string): "success" | "warning" | "error" | "defau
     not_going: "error",
   };
   return map[status] ?? "default";
-}
-
-function verificationLabel(v: VerificationStatus): string {
-  return v === "pending_verification"
-    ? "Esperando verificación del organizador"
-    : "Verificación rechazada";
 }
 
 const visibleAttendees = (attendees: EventAttendee[]) =>
@@ -97,6 +88,7 @@ export default function EventDetailScreen() {
     registered?: string;
     pending?: string;
   }>();
+  const { t } = useTranslation();
   const [refreshing, setRefreshing] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(registered === "1");
 
@@ -173,20 +165,20 @@ export default function EventDetailScreen() {
 
   const handleCancelEvent = () => {
     Alert.alert(
-      "Cancelar evento",
-      "El evento quedará marcado como cancelado para todos los asistentes. ¿Continuar?",
+      t("event.cancelEventTitle"),
+      t("event.cancelEventMessage"),
       [
-        { text: "Volver", style: "cancel" },
-        { text: "Cancelar evento", style: "destructive", onPress: () => cancelEvent.mutate() },
+        { text: t("common.back"), style: "cancel" },
+        { text: t("event.cancelEventConfirm"), style: "destructive", onPress: () => cancelEvent.mutate() },
       ],
     );
   };
 
   const handleDeleteEvent = () => {
-    Alert.alert("Eliminar evento", "Esta acción no se puede deshacer.", [
-      { text: "Volver", style: "cancel" },
+    Alert.alert(t("event.deleteEventTitle"), t("event.deleteEventMessage"), [
+      { text: t("common.back"), style: "cancel" },
       {
-        text: "Eliminar",
+        text: t("event.delete"),
         style: "destructive",
         onPress: () => deleteEvent.mutate(undefined, { onSuccess: () => router.back() }),
       },
@@ -196,31 +188,31 @@ export default function EventDetailScreen() {
   const handleOrganizerMenu = () => {
     if (!event) return;
     const buttons: { text: string; style?: "cancel" | "destructive"; onPress?: () => void }[] = [
-      { text: "Editar evento", onPress: handleEdit },
+      { text: t("event.editEvent"), onPress: handleEdit },
     ];
     if (event.status !== "cancelled") {
-      buttons.push({ text: "Cancelar evento", onPress: handleCancelEvent });
+      buttons.push({ text: t("event.cancelEventConfirm"), onPress: handleCancelEvent });
     }
-    buttons.push({ text: "Eliminar evento", style: "destructive", onPress: handleDeleteEvent });
-    buttons.push({ text: "Cerrar", style: "cancel" });
-    Alert.alert("Acciones del evento", undefined, buttons);
+    buttons.push({ text: t("event.deleteEventTitle"), style: "destructive", onPress: handleDeleteEvent });
+    buttons.push({ text: t("common.close"), style: "cancel" });
+    Alert.alert(t("event.organizerMenu"), undefined, buttons);
   };
 
   const handleReviewAttendee = (attendee: EventAttendee, action: "approve" | "reject") => {
     const name = attendee.user
       ? `${attendee.user.first_name} ${attendee.user.last_name}`.trim()
-      : "este asistente";
+      : t("event.thisAttendee");
     const isApprove = action === "approve";
 
     Alert.alert(
-      isApprove ? "Aprobar inscripción" : "Rechazar inscripción",
+      isApprove ? t("event.approveTitle") : t("event.rejectTitle"),
       isApprove
-        ? `¿Aprobar la inscripción de ${name}?`
-        : `¿Rechazar la inscripción de ${name}?`,
+        ? t("event.approveMessage", { name })
+        : t("event.rejectMessage", { name }),
       [
-        { text: "Volver", style: "cancel" },
+        { text: t("common.back"), style: "cancel" },
         {
-          text: isApprove ? "Aprobar" : "Rechazar",
+          text: isApprove ? t("event.approve") : t("event.reject"),
           style: isApprove ? "default" : "destructive",
           onPress: () => reviewAttendee.mutate({ attendeeId: attendee.id, action }),
         },
@@ -240,9 +232,9 @@ export default function EventDetailScreen() {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
         <Ionicons name="alert-circle-outline" size={48} color={colors.gray} />
-        <Text style={styles.errorText}>No se pudo cargar el evento</Text>
+        <Text style={styles.errorText}>{t("event.loadError")}</Text>
         <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.backLink}>Volver</Text>
+          <Text style={styles.backLink}>{t("common.back")}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -285,15 +277,13 @@ export default function EventDetailScreen() {
           {event.status === "cancelled" && (
             <View style={styles.cancelledBanner}>
               <Ionicons name="close-circle" size={18} color={colors.adventureCoral} />
-              <Text style={styles.cancelledBannerText}>Este evento fue cancelado.</Text>
+              <Text style={styles.cancelledBannerText}>{t("event.cancelledBanner")}</Text>
             </View>
           )}
           {event.status === "draft" && (
             <View style={styles.draftBanner}>
               <Ionicons name="create-outline" size={18} color={colors.gray} />
-              <Text style={styles.draftBannerText}>
-                Este evento es un borrador. Publícalo desde “Editar evento”.
-              </Text>
+              <Text style={styles.draftBannerText}>{t("event.draftBanner")}</Text>
             </View>
           )}
 
@@ -302,8 +292,8 @@ export default function EventDetailScreen() {
               <Ionicons name="checkmark-circle" size={20} color={colors.trailGreen} />
               <Text style={styles.confirmationText}>
                 {pending === "1" || reg?.verification_status === "pending_verification"
-                  ? "¡Listo! Tu inscripción quedó registrada y está pendiente de verificación del organizador."
-                  : "¡Listo! Tu inscripción quedó confirmada."}
+                  ? t("event.confirmPending")
+                  : t("event.confirmConfirmed")}
               </Text>
             </View>
           )}
@@ -317,12 +307,10 @@ export default function EventDetailScreen() {
               />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.verificationTitle, { color: reg.verification_status === "pending_verification" ? colors.dawnYellow : colors.adventureCoral }]}>
-                  {verificationLabel(reg.verification_status)}
+                  {reg.verification_status === "pending_verification" ? t("event.verifyPending") : t("event.verifyRejected")}
                 </Text>
                 {reg.verification_status === "pending_verification" && (
-                  <Text style={styles.verificationDesc}>
-                    El organizador está revisando tus datos. Esto puede tomar hasta 24 horas.
-                  </Text>
+                  <Text style={styles.verificationDesc}>{t("event.verifyPendingDesc")}</Text>
                 )}
                 {reg.verification_status === "rejected" && reg.review_note && (
                   <Text style={styles.verificationDesc}>{reg.review_note}</Text>
@@ -333,27 +321,27 @@ export default function EventDetailScreen() {
 
           {reg?.status && (
             <View style={styles.statusRow}>
-              <Text style={styles.statusRowLabel}>Tu estado:</Text>
-              <Badge label={statusLabel(reg.status)} variant={statusVariant(reg.status)} />
+              <Text style={styles.statusRowLabel}>{t("event.yourStatus")}</Text>
+              <Badge label={attendanceLabel(reg.status)} variant={statusVariant(reg.status)} />
             </View>
           )}
 
           <View style={styles.infoSection}>
-            <InfoRow icon="calendar-outline" label="Fecha" value={formatDate(event.starts_at)} />
+            <InfoRow icon="calendar-outline" label={t("event.date")} value={formatDate(event.starts_at)} />
             <InfoRow
               icon="time-outline"
-              label="Hora"
+              label={t("event.time")}
               value={`${formatTime(event.starts_at)}${formatEndTime(event.ends_at) ? ` — ${formatEndTime(event.ends_at)}` : ""}`}
             />
             {event.location?.name && (
-              <InfoRow icon="location-outline" label="Ubicación" value={event.location.name} />
+              <InfoRow icon="location-outline" label={t("event.location")} value={event.location.name} />
             )}
             {event.mode !== "in_person" && event.virtual_url && (
-              <InfoRow icon="link-outline" label="Enlace virtual" value={event.virtual_url} />
+              <InfoRow icon="link-outline" label={t("event.virtualLink")} value={event.virtual_url} />
             )}
             <InfoRow
               icon="people-outline"
-              label="Asistentes"
+              label={t("event.attendees")}
               value={
                 event.capacity
                   ? `${event.attendee_count} / ${event.capacity}`
@@ -364,7 +352,7 @@ export default function EventDetailScreen() {
 
           {event.description && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Descripción</Text>
+              <Text style={styles.sectionTitle}>{t("event.description")}</Text>
               <Text style={styles.description}>{event.description}</Text>
             </View>
           )}
@@ -377,7 +365,7 @@ export default function EventDetailScreen() {
                 activeOpacity={0.7}
               >
                 <Ionicons name="car-outline" size={18} color={colors.mountainPurple} />
-                <Text style={styles.transportText}>Coordina o busca transporte para este evento</Text>
+                <Text style={styles.transportText}>{t("event.transportBanner")}</Text>
                 <Ionicons name="chevron-forward" size={18} color={colors.mountainPurple} />
               </TouchableOpacity>
             </View>
@@ -385,7 +373,7 @@ export default function EventDetailScreen() {
 
           {pendingReview.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Por revisar ({pendingReview.length})</Text>
+              <Text style={styles.sectionTitle}>{t("event.toReview", { count: pendingReview.length })}</Text>
               {pendingReview.map((a) => (
                 <ReviewAttendeeCard
                   key={a.id}
@@ -400,17 +388,15 @@ export default function EventDetailScreen() {
 
           {visible.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>
-                Asistentes ({visible.length})
-              </Text>
+              <Text style={styles.sectionTitle}>{t("event.attendeesCount", { count: visible.length })}</Text>
               {visible.map((a) => (
                 <View key={a.id} style={styles.attendeeRow}>
                   <Avatar name={a.user?.first_name ? `${a.user.first_name} ${a.user.last_name}` : undefined} size={32} />
                   <Text style={styles.attendeeName}>
-                    {a.user ? `${a.user.first_name} ${a.user.last_name}` : "Usuario"}
+                    {a.user ? `${a.user.first_name} ${a.user.last_name}` : t("event.userFallback")}
                   </Text>
                   {a.user === null && (
-                    <Badge label={statusLabel(a.status)} variant={statusVariant(a.status)} />
+                    <Badge label={attendanceLabel(a.status)} variant={statusVariant(a.status)} />
                   )}
                 </View>
               ))}
@@ -423,13 +409,13 @@ export default function EventDetailScreen() {
 
       <View style={styles.bottomBar}>
         {event.status === "cancelled" ? (
-          <Text style={styles.bottomNote}>Este evento fue cancelado.</Text>
+          <Text style={styles.bottomNote}>{t("event.cancelledBanner")}</Text>
         ) : event.status === "draft" ? (
-          <Button title="Editar / publicar" onPress={handleEdit} variant="primary" style={styles.attendButton} />
+          <Button title={t("event.editPublish")} onPress={handleEdit} variant="primary" style={styles.attendButton} />
         ) : !isRegistered ? (
           <Animated.View style={heartbeat.animatedStyle}>
             <Button
-              title="Asistir"
+              title={t("event.attend")}
               onPress={handleAttend}
               variant="primary"
               loading={registerMutation.isPending}
@@ -438,7 +424,7 @@ export default function EventDetailScreen() {
           </Animated.View>
         ) : canChangeStatus ? (
           <>
-            <Text style={styles.bottomBarLabel}>¿Vas a ir?</Text>
+            <Text style={styles.bottomBarLabel}>{t("event.goingQuestion")}</Text>
             <StatusSegment
               current={reg!.status}
               onChange={handleChangeStatus}
@@ -446,20 +432,20 @@ export default function EventDetailScreen() {
             />
           </>
         ) : (
-          <Text style={styles.bottomNote}>{statusNote(reg!.status)}</Text>
+          <Text style={styles.bottomNote}>{statusNote(reg!.status, t)}</Text>
         )}
       </View>
     </View>
   );
 }
 
-function statusNote(status: string): string {
+function statusNote(status: string, t: TFunction): string {
   const map: Record<string, string> = {
-    pending_approval: "Tu inscripción está pendiente de aprobación del organizador.",
-    waitlist: "Estás en lista de espera. Te avisaremos si se libera un cupo.",
-    rejected: "Tu inscripción fue rechazada.",
+    pending_approval: t("event.notePending"),
+    waitlist: t("event.noteWaitlist"),
+    rejected: t("event.noteRejected"),
   };
-  return map[status] ?? "Estado gestionado por el organizador.";
+  return map[status] ?? t("event.noteDefault");
 }
 
 function ReviewAttendeeCard({
@@ -473,20 +459,21 @@ function ReviewAttendeeCard({
   onApprove: () => void;
   onReject: () => void;
 }) {
+  const { t } = useTranslation();
   const name = attendee.user
     ? `${attendee.user.first_name} ${attendee.user.last_name}`.trim()
-    : "Usuario";
+    : t("event.userFallback");
   const reason =
     attendee.status === "pending_approval"
-      ? "Pendiente por aprobación"
-      : "Pendiente de verificación";
+      ? t("event.reviewPendingApproval")
+      : t("event.reviewPendingVerification");
 
   return (
     <View style={styles.reviewCard}>
       <View style={styles.reviewHeader}>
         <Avatar name={name} size={34} />
         <View style={styles.reviewInfo}>
-          <Text style={styles.reviewName}>{name || "Usuario"}</Text>
+          <Text style={styles.reviewName}>{name || t("event.userFallback")}</Text>
           {attendee.user?.email ? (
             <Text style={styles.reviewMeta}>{attendee.user.email}</Text>
           ) : null}
@@ -495,7 +482,7 @@ function ReviewAttendeeCard({
       <Badge label={reason} variant="warning" />
       {attendee.extra_data && Object.keys(attendee.extra_data).length > 0 ? (
         <Text style={styles.reviewMeta}>
-          Aportó {Object.keys(attendee.extra_data).length} dato(s) adicionales.
+          {t("event.reviewExtraData", { count: Object.keys(attendee.extra_data).length })}
         </Text>
       ) : null}
       <View style={styles.reviewActions}>
@@ -504,14 +491,14 @@ function ReviewAttendeeCard({
           onPress={onReject}
           disabled={loading}
         >
-          <Text style={styles.reviewRejectText}>Rechazar</Text>
+          <Text style={styles.reviewRejectText}>{t("event.reject")}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.reviewButton, styles.reviewApprove]}
           onPress={onApprove}
           disabled={loading}
         >
-          <Text style={styles.reviewApproveText}>Aprobar</Text>
+          <Text style={styles.reviewApproveText}>{t("event.approve")}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -527,10 +514,11 @@ function StatusSegment({
   onChange: (status: "maybe" | "going" | "not_going") => void;
   loading: boolean;
 }) {
+  const { t } = useTranslation();
   const options: { value: "going" | "maybe" | "not_going"; label: string }[] = [
-    { value: "going", label: "Asistiré" },
-    { value: "maybe", label: "Quizás" },
-    { value: "not_going", label: "No iré" },
+    { value: "going", label: t("event.segGoing") },
+    { value: "maybe", label: t("event.segMaybe") },
+    { value: "not_going", label: t("event.segNotGoing") },
   ];
   return (
     <View style={styles.segment}>

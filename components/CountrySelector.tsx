@@ -9,11 +9,13 @@ import {
   FlatList,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { colors } from "../constants/Colors";
 import { typography } from "../constants/typography";
 import { spacing } from "../constants/spacing";
 import { flagEmoji, findCountry } from "../constants/countries";
 import { useCountries } from "../hooks/useCountries";
+import { countryName } from "../utils/labels";
 import type { Country } from "../types";
 
 interface CountrySelectorProps {
@@ -30,6 +32,7 @@ interface CountrySelectorProps {
  * code (no image assets).
  */
 export function CountrySelector({ value, onChange, error, placeholder }: CountrySelectorProps) {
+  const { t, i18n } = useTranslation();
   const { data: countries = [] } = useCountries();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -45,10 +48,13 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
     return countries.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
+        countryName(c.code, c.name).toLowerCase().includes(q) ||
         c.code.toLowerCase().includes(q) ||
         c.dial_code.includes(q),
     );
-  }, [countries, query]);
+    // i18n.language drives the localized name used for matching.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [countries, query, i18n.language]);
 
   const close = () => {
     setOpen(false);
@@ -69,10 +75,10 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
       >
         {selected ? (
           <Text style={styles.fieldValue}>
-            {flagEmoji(selected.code)}  {selected.name}
+            {flagEmoji(selected.code)}  {countryName(selected.code, selected.name)}
           </Text>
         ) : (
-          <Text style={styles.placeholder}>{placeholder ?? "Selecciona un país"}</Text>
+          <Text style={styles.placeholder}>{placeholder ?? t("country.select")}</Text>
         )}
         <Ionicons name="chevron-down" size={16} color={colors.gray} />
       </TouchableOpacity>
@@ -82,7 +88,7 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.handle} />
-            <Text style={styles.title}>Selecciona un país</Text>
+            <Text style={styles.title}>{t("country.select")}</Text>
           </View>
 
           <View style={styles.searchBox}>
@@ -91,7 +97,7 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
               style={styles.searchInput}
               value={query}
               onChangeText={setQuery}
-              placeholder="Buscar país"
+              placeholder={t("country.search")}
               placeholderTextColor={colors.gray}
               autoCorrect={false}
               autoCapitalize="none"
@@ -110,7 +116,7 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
             style={styles.list}
             initialNumToRender={20}
             ListEmptyComponent={
-              <Text style={styles.empty}>No se encontraron países</Text>
+              <Text style={styles.empty}>{t("country.empty")}</Text>
             }
             renderItem={({ item }) => {
               const isSelected = item.code === value?.toUpperCase();
@@ -120,7 +126,7 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
                   onPress={() => select(item)}
                 >
                   <Text style={styles.flag}>{flagEmoji(item.code)}</Text>
-                  <Text style={styles.name}>{item.name}</Text>
+                  <Text style={styles.name}>{countryName(item.code, item.name)}</Text>
                   <Text style={styles.dial}>{item.dial_code}</Text>
                   {isSelected && (
                     <Ionicons name="checkmark" size={18} color={colors.mountainPurple} />
