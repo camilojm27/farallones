@@ -1,7 +1,8 @@
 import { View, Text, StyleSheet, ViewStyle } from "react-native";
-import { colors } from "../../constants/Colors";
 import { typography } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
+import { useTheme } from "../../hooks/useTheme";
+import type { ThemeTokens } from "../../theme";
 
 type BadgeVariant = "default" | "success" | "warning" | "error" | "info" | "purple";
 
@@ -11,17 +12,27 @@ interface BadgeProps {
   style?: ViewStyle;
 }
 
-const variantStyles: Record<BadgeVariant, { bg: string; text: string }> = {
-  default: { bg: colors.lightGray, text: colors.rockGray },
-  success: { bg: "rgba(90, 140, 111, 0.12)", text: colors.trailGreen },
-  warning: { bg: "rgba(245, 184, 0, 0.15)", text: colors.dawnYellow },
-  error: { bg: "rgba(255, 107, 107, 0.12)", text: colors.adventureCoral },
-  info: { bg: "rgba(107, 76, 154, 0.1)", text: colors.mountainPurple },
-  purple: { bg: colors.mountainPurple, text: colors.white },
-};
+function getVariant(t: ThemeTokens, variant: BadgeVariant): { bg: string; text: string } {
+  switch (variant) {
+    case "success":
+      return { bg: t.successSubtle, text: t.success };
+    // warningText rather than warning: yellow on a yellow tint is unreadable.
+    case "warning":
+      return { bg: t.warningSubtle, text: t.warningText };
+    case "error":
+      return { bg: t.dangerSubtle, text: t.danger };
+    case "info":
+      return { bg: t.brandSubtle, text: t.brand };
+    case "purple":
+      return { bg: t.brand, text: t.onBrand };
+    default:
+      return { bg: t.surfaceMuted, text: t.textPrimary };
+  }
+}
 
 export function Badge({ label, variant = "default", style }: BadgeProps) {
-  const { bg, text: textColor } = variantStyles[variant];
+  const { tokens } = useTheme();
+  const { bg, text: textColor } = getVariant(tokens, variant);
 
   return (
     <View style={[styles.badge, { backgroundColor: bg }, style]}>

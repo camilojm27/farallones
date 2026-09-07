@@ -8,9 +8,11 @@ import {
 } from "react-native";
 import { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "../../constants/Colors";
 import { typography } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
+import { useTheme } from "../../hooks/useTheme";
+import { useThemedStyles } from "../../hooks/useThemedStyles";
+import type { ThemeTokens } from "../../theme";
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -21,6 +23,8 @@ interface InputProps extends TextInputProps {
 export function Input({ label, error, isPassword = false, ...rest }: InputProps) {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
+  const { tokens } = useTheme();
+  const styles = useThemedStyles(makeStyles);
 
   return (
     <View style={styles.container}>
@@ -38,7 +42,7 @@ export function Input({ label, error, isPassword = false, ...rest }: InputProps)
           secureTextEntry={isPassword && !isPasswordVisible}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
-          placeholderTextColor={colors.gray}
+          placeholderTextColor={tokens.inputPlaceholder}
           {...rest}
         />
         {isPassword && (
@@ -46,7 +50,7 @@ export function Input({ label, error, isPassword = false, ...rest }: InputProps)
             <Ionicons
               name={isPasswordVisible ? "eye-off" : "eye"}
               size={20}
-              color={colors.gray}
+              color={tokens.inputPlaceholder}
             />
           </TouchableOpacity>
         )}
@@ -56,45 +60,46 @@ export function Input({ label, error, isPassword = false, ...rest }: InputProps)
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    marginBottom: spacing.lg,
-  },
-  label: {
-    color: colors.rockGray,
-    fontWeight: typography.weights.semibold,
-    marginBottom: spacing.xs,
-    fontSize: typography.sizes.sm,
-  },
-  inputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.white,
-    borderRadius: 12,
-    borderColor: colors.lightGray,
-    borderWidth: 1,
-  },
-  inputFocused: {
-    borderColor: colors.mountainPurple,
-  },
-  inputError: {
-    borderColor: colors.adventureCoral,
-  },
-  textInput: {
-    flex: 1,
-    height: 48,
-    paddingHorizontal: 14,
-    color: colors.rockGray,
-    fontSize: typography.sizes.base,
-  },
-  icon: {
-    padding: 10,
-    paddingRight: 14,
-  },
-  error: {
-    color: colors.adventureCoral,
-    marginTop: spacing.xs,
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.medium,
-  },
-});
+const makeStyles = (t: ThemeTokens) =>
+  StyleSheet.create({
+    container: {
+      marginBottom: spacing.lg,
+    },
+    label: {
+      color: t.textPrimary,
+      fontWeight: typography.weights.semibold,
+      marginBottom: spacing.xs,
+      fontSize: typography.sizes.sm,
+    },
+    inputContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: t.inputBackground,
+      borderRadius: 12,
+      borderColor: t.inputBorder,
+      borderWidth: 1,
+    },
+    inputFocused: {
+      borderColor: t.inputBorderFocused,
+    },
+    inputError: {
+      borderColor: t.danger,
+    },
+    textInput: {
+      flex: 1,
+      height: 48,
+      paddingHorizontal: 14,
+      color: t.textPrimary,
+      fontSize: typography.sizes.base,
+    },
+    icon: {
+      padding: 10,
+      paddingRight: 14,
+    },
+    error: {
+      color: t.danger,
+      marginTop: spacing.xs,
+      fontSize: typography.sizes.xs,
+      fontWeight: typography.weights.medium,
+    },
+  });

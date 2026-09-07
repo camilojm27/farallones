@@ -1,6 +1,7 @@
 import { View, StyleSheet, TouchableOpacity, ViewStyle } from "react-native";
-import { colors } from "../../constants/Colors";
 import { spacing } from "../../constants/spacing";
+import { useThemedStyles } from "../../hooks/useThemedStyles";
+import type { ThemeTokens } from "../../theme";
 
 interface CardProps {
   children: React.ReactNode;
@@ -9,6 +10,7 @@ interface CardProps {
 }
 
 export function Card({ children, onPress, style }: CardProps) {
+  const styles = useThemedStyles(makeStyles);
   const cardContent = <View style={[styles.card, style]}>{children}</View>;
 
   if (onPress) {
@@ -22,17 +24,18 @@ export function Card({ children, onPress, style }: CardProps) {
   return cardContent;
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.white,
-    borderRadius: 20,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.lightGray,
-    shadowColor: colors.rockGray,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-});
+const makeStyles = (t: ThemeTokens) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: t.surface,
+      borderRadius: 20,
+      padding: spacing.lg,
+      borderWidth: 1,
+      borderColor: t.border,
+      shadowColor: t.shadow,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+  });

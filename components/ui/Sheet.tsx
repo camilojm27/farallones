@@ -7,9 +7,10 @@ import {
   Dimensions,
   ScrollView,
 } from "react-native";
-import { colors } from "../../constants/Colors";
 import { typography } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
+import { useThemedStyles } from "../../hooks/useThemedStyles";
+import type { ThemeTokens } from "../../theme";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
@@ -21,6 +22,8 @@ interface SheetProps {
 }
 
 export function Sheet({ visible, onClose, title, children }: SheetProps) {
+  const styles = useThemedStyles(makeStyles);
+
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <TouchableWithoutFeedback onPress={onClose}>
@@ -45,43 +48,47 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(61, 61, 92, 0.5)",
-  },
-  sheet: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    maxHeight: SCREEN_HEIGHT * 0.8,
-    backgroundColor: colors.white,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    paddingBottom: spacing["3xl"],
-  },
-  header: {
-    alignItems: "center",
-    paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.lightGray,
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.lightGray,
-    marginBottom: spacing.md,
-  },
-  title: {
-    fontSize: typography.sizes.lg,
-    fontWeight: typography.weights.bold,
-    color: colors.rockGray,
-  },
-  content: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
-  },
-});
+const makeStyles = (t: ThemeTokens) =>
+  StyleSheet.create({
+    overlay: {
+      flex: 1,
+      backgroundColor: t.scrim,
+    },
+    sheet: {
+      position: "absolute",
+      bottom: 0,
+      left: 0,
+      right: 0,
+      maxHeight: SCREEN_HEIGHT * 0.8,
+      backgroundColor: t.surface,
+      borderTopLeftRadius: 32,
+      borderTopRightRadius: 32,
+      paddingBottom: spacing["3xl"],
+      // Keeps the sheet edge visible against a dark background.
+      borderTopWidth: 1,
+      borderColor: t.border,
+    },
+    header: {
+      alignItems: "center",
+      paddingTop: spacing.md,
+      paddingBottom: spacing.lg,
+      borderBottomWidth: 1,
+      borderBottomColor: t.border,
+    },
+    handle: {
+      width: 40,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: t.borderStrong,
+      marginBottom: spacing.md,
+    },
+    title: {
+      fontSize: typography.sizes.lg,
+      fontWeight: typography.weights.bold,
+      color: t.textPrimary,
+    },
+    content: {
+      paddingHorizontal: spacing.xl,
+      paddingTop: spacing.lg,
+    },
+  });

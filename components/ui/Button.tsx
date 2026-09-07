@@ -6,9 +6,10 @@ import {
   ViewStyle,
   TextStyle,
 } from "react-native";
-import { colors } from "../../constants/Colors";
 import { typography } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
+import { useTheme } from "../../hooks/useTheme";
+import type { ThemeTokens } from "../../theme";
 
 type ButtonVariant = "primary" | "secondary" | "ghost";
 
@@ -22,11 +23,19 @@ interface ButtonProps {
   textStyle?: TextStyle;
 }
 
-const variantStyles: Record<ButtonVariant, { bg: string; text: string; border?: string }> = {
-  primary: { bg: colors.adventureCoral, text: colors.white },
-  secondary: { bg: colors.mountainPurple, text: colors.white },
-  ghost: { bg: "transparent", text: colors.mountainPurple, border: colors.mountainPurple },
-};
+function getVariant(
+  t: ThemeTokens,
+  variant: ButtonVariant
+): { bg: string; text: string; border?: string } {
+  switch (variant) {
+    case "secondary":
+      return { bg: t.brand, text: t.onBrand };
+    case "ghost":
+      return { bg: "transparent", text: t.brand, border: t.brand };
+    default:
+      return { bg: t.action, text: t.onAction };
+  }
+}
 
 export function Button({
   title,
@@ -37,7 +46,8 @@ export function Button({
   style,
   textStyle,
 }: ButtonProps) {
-  const { bg, text: textColor, border } = variantStyles[variant];
+  const { tokens } = useTheme();
+  const { bg, text: textColor, border } = getVariant(tokens, variant);
   const isDisabled = disabled || loading;
 
   return (
