@@ -1,6 +1,7 @@
 import { View, Text, Image, StyleSheet, ViewStyle } from "react-native";
-import { colors } from "../../constants/Colors";
 import { typography } from "../../constants/typography";
+import { useThemedStyles } from "../../hooks/useThemedStyles";
+import type { ThemeTokens } from "../../theme";
 
 interface AvatarProps {
   source?: { uri: string } | null;
@@ -19,6 +20,7 @@ function getInitials(name?: string): string {
 }
 
 export function Avatar({ source, name, size = 48, style }: AvatarProps) {
+  const styles = useThemedStyles(makeStyles);
   const fontSize = size * 0.4;
   const initials = getInitials(name);
 
@@ -49,20 +51,21 @@ export function Avatar({ source, name, size = 48, style }: AvatarProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    overflow: "hidden",
-  },
-  image: {
-    resizeMode: "cover",
-  },
-  placeholder: {
-    backgroundColor: colors.dawnYellow,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  initials: {
-    color: colors.mountainPurple,
-    fontWeight: typography.weights.bold,
-  },
-});
+const makeStyles = (t: ThemeTokens) =>
+  StyleSheet.create({
+    container: {
+      overflow: "hidden",
+    },
+    image: {
+      resizeMode: "cover",
+    },
+    placeholder: {
+      backgroundColor: t.highlight,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    initials: {
+      color: t.onHighlight,
+      fontWeight: typography.weights.bold,
+    },
+  });

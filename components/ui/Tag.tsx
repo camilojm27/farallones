@@ -1,8 +1,9 @@
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "../../constants/Colors";
 import { typography } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
+import { useTheme } from "../../hooks/useTheme";
+import type { ThemeTokens } from "../../theme";
 
 type TagVariant = "default" | "outline";
 
@@ -12,13 +13,18 @@ interface TagProps {
   onRemove?: () => void;
 }
 
-const variantStyles: Record<TagVariant, { bg: string; border: string; text: string }> = {
-  default: { bg: "rgba(107, 76, 154, 0.08)", border: "transparent", text: colors.mountainPurple },
-  outline: { bg: "transparent", border: colors.lightGray, text: colors.rockGray },
-};
+function getVariant(
+  t: ThemeTokens,
+  variant: TagVariant
+): { bg: string; border: string; text: string } {
+  return variant === "outline"
+    ? { bg: "transparent", border: t.border, text: t.textPrimary }
+    : { bg: t.brandSubtle, border: "transparent", text: t.brand };
+}
 
 export function Tag({ label, variant = "default", onRemove }: TagProps) {
-  const { bg, border, text: textColor } = variantStyles[variant];
+  const { tokens } = useTheme();
+  const { bg, border, text: textColor } = getVariant(tokens, variant);
 
   return (
     <View style={[styles.tag, { backgroundColor: bg, borderColor: border, borderWidth: border === "transparent" ? 0 : 1 }]}>
