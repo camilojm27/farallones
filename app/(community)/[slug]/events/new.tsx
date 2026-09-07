@@ -16,7 +16,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from '../../../../constants/Colors';
 import FormTextField from '../../../../components/FormTextField';
 import { useEvent, useCreateEvent, useUpdateEvent, usePublishEvent } from '../../../../hooks/useEvent';
 import i18n from '../../../../i18n';
@@ -27,6 +26,9 @@ import type {
     EventRegistrationPolicy,
     EventVisibility,
 } from '../../../../types';
+import { useThemedStyles } from '../../../../hooks/useThemedStyles';
+import { useTheme } from '../../../../hooks/useTheme';
+import type { ThemeTokens } from '../../../../theme';
 
 // ---------------------------------------------------------------------------
 // Option metadata (icons are static; labels resolve via i18n at render time)
@@ -80,6 +82,8 @@ function formatParts(value: string): string {
 // ===========================================================================
 
 export default function EventFormScreen() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     const params = useLocalSearchParams<{ slug: string; event?: string }>();
     const communitySlug = params.slug;
     const editSlug = params.event;
@@ -89,7 +93,7 @@ export default function EventFormScreen() {
     if (isEdit && eventQuery.isLoading) {
         return (
             <View style={styles.centered}>
-                <ActivityIndicator size="large" color={COLORS.primary} />
+                <ActivityIndicator size="large" color={c.brand} />
             </View>
         );
     }
@@ -116,6 +120,8 @@ function EventForm({
     isEdit: boolean;
     event: EventDetail | undefined;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
     const createEvent = useCreateEvent(communitySlug);
@@ -247,7 +253,7 @@ function EventForm({
         <SafeAreaView style={styles.container} edges={['top']}>
             <View style={styles.header}>
                 <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel={t('common.back')}>
-                    <Ionicons name="arrow-back" size={22} color={COLORS.primary} />
+                    <Ionicons name="arrow-back" size={22} color={c.brand} />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>{isEdit ? t('eventForm.editTitle') : t('eventForm.newTitle')}</Text>
                 <View style={styles.headerSpacer} />
@@ -302,7 +308,7 @@ function EventForm({
                                         <Ionicons
                                             name={opt.icon}
                                             size={18}
-                                            color={selected ? COLORS.primary : COLORS.gray}
+                                            color={selected ? c.brand : c.textSecondary}
                                         />
                                         <Text style={[styles.modeChipText, selected && styles.modeChipTextSelected]}>
                                             {t(opt.titleKey)}
@@ -419,9 +425,9 @@ function EventForm({
                                 }
                                 activeOpacity={0.7}
                             >
-                                <Ionicons name="options-outline" size={18} color={COLORS.primary} />
+                                <Ionicons name="options-outline" size={18} color={c.brand} />
                                 <Text style={styles.linkRowText}>{t('eventForm.configureFields')}</Text>
-                                <Ionicons name="chevron-forward" size={18} color={COLORS.gray} />
+                                <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
                             </TouchableOpacity>
                         ) : (
                             <Text style={styles.hintText}>{t('eventForm.saveFirstHint')}</Text>
@@ -447,7 +453,7 @@ function EventForm({
                             activeOpacity={0.85}
                         >
                             {busy ? (
-                                <ActivityIndicator color={COLORS.primary} />
+                                <ActivityIndicator color={c.brand} />
                             ) : (
                                 <Text style={styles.secondaryButtonText}>
                                     {isEdit ? t('eventForm.saveChanges') : t('eventForm.saveDraft')}
@@ -462,7 +468,7 @@ function EventForm({
                                 disabled={busy}
                                 activeOpacity={0.85}
                             >
-                                <Ionicons name="megaphone-outline" size={18} color={COLORS.white} />
+                                <Ionicons name="megaphone-outline" size={18} color={c.onBrand} />
                                 <Text style={styles.primaryButtonText}>{t('eventForm.publish')}</Text>
                             </TouchableOpacity>
                         )}
@@ -486,10 +492,12 @@ function SectionCard({
     icon: keyof typeof Ionicons.glyphMap;
     children: React.ReactNode;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     return (
         <View style={styles.card}>
             <View style={styles.cardHeader}>
-                <Ionicons name={icon} size={18} color={COLORS.primary} />
+                <Ionicons name={icon} size={18} color={c.brand} />
                 <Text style={styles.cardTitle}>{title}</Text>
             </View>
             {children}
@@ -498,6 +506,7 @@ function SectionCard({
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
+  const styles = useThemedStyles(makeStyles);
     return <Text style={styles.fieldLabel}>{children}</Text>;
 }
 
@@ -510,6 +519,7 @@ function OptionCards({
     value: string;
     onChange: (value: string) => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
     return (
         <View style={styles.optionGroup}>
             {options.map((opt) => {
@@ -546,6 +556,8 @@ function ToggleRow({
     value: boolean;
     onChange: (value: boolean) => void;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     return (
         <View style={styles.toggleRow}>
             <View style={styles.toggleTextWrap}>
@@ -555,8 +567,8 @@ function ToggleRow({
             <Switch
                 value={value}
                 onValueChange={onChange}
-                trackColor={{ true: COLORS.primary, false: COLORS.lightGray }}
-                thumbColor={COLORS.white}
+                trackColor={{ true: c.brand, false: c.border }}
+                thumbColor={c.surface}
             />
         </View>
     );
@@ -573,6 +585,8 @@ function DateTimeField({
     onChange: (iso: string) => void;
     error?: string;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     const { t } = useTranslation();
     const months = getMonths();
     const [open, setOpen] = useState(false);
@@ -616,11 +630,11 @@ function DateTimeField({
                 onPress={handleOpen}
                 activeOpacity={0.7}
             >
-                <Ionicons name="time-outline" size={16} color={COLORS.gray} />
+                <Ionicons name="time-outline" size={16} color={c.textSecondary} />
                 <Text style={[styles.dtValue, !value && styles.dtPlaceholder]}>
                     {value ? formatParts(value) : t('eventForm.selectDateTime')}
                 </Text>
-                <Ionicons name="chevron-down" size={16} color={COLORS.gray} />
+                <Ionicons name="chevron-down" size={16} color={c.textSecondary} />
             </TouchableOpacity>
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -657,6 +671,7 @@ function Wheel({
     format: (value: number) => string;
     label: string;
 }) {
+  const styles = useThemedStyles(makeStyles);
     return (
         <View style={styles.wheel}>
             <Text style={styles.wheelLabel}>{label}</Text>
@@ -680,10 +695,11 @@ function Wheel({
     );
 }
 
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: COLORS.background },
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.background },
     flex: { flex: 1 },
-    centered: { flex: 1, backgroundColor: COLORS.background, alignItems: 'center', justifyContent: 'center' },
+    centered: { flex: 1, backgroundColor: c.background, alignItems: 'center', justifyContent: 'center' },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -695,25 +711,25 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 12,
-        backgroundColor: 'rgba(107, 76, 154, 0.1)',
+        backgroundColor: c.brandSubtleStrong,
         alignItems: 'center',
         justifyContent: 'center',
     },
     headerSpacer: { width: 40 },
-    headerTitle: { fontSize: 20, fontWeight: 'bold', color: COLORS.text },
+    headerTitle: { fontSize: 20, fontWeight: 'bold', color: c.textPrimary },
     content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 60 },
     card: {
-        backgroundColor: COLORS.white,
+        backgroundColor: c.surface,
         borderRadius: 16,
         padding: 16,
         marginBottom: 16,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
+        borderColor: c.border,
     },
     cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
-    cardTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text },
+    cardTitle: { fontSize: 16, fontWeight: '700', color: c.textPrimary },
     textArea: { height: 100, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top' },
-    fieldLabel: { fontSize: 13, fontWeight: '700', color: COLORS.text, marginBottom: 8, marginTop: 4 },
+    fieldLabel: { fontSize: 13, fontWeight: '700', color: c.textPrimary, marginBottom: 8, marginTop: 4 },
     modeRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
     modeChip: {
         flex: 1,
@@ -724,12 +740,12 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
         borderRadius: 12,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
-        backgroundColor: COLORS.white,
+        borderColor: c.border,
+        backgroundColor: c.surface,
     },
-    modeChipSelected: { borderColor: COLORS.primary, backgroundColor: 'rgba(107, 76, 154, 0.06)' },
-    modeChipText: { fontSize: 13, fontWeight: '600', color: COLORS.gray },
-    modeChipTextSelected: { color: COLORS.primary },
+    modeChipSelected: { borderColor: c.brand, backgroundColor: c.brandSubtle },
+    modeChipText: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
+    modeChipTextSelected: { color: c.brand },
     optionGroup: { gap: 10, marginBottom: 8 },
     optionCard: {
         flexDirection: 'row',
@@ -738,23 +754,23 @@ const styles = StyleSheet.create({
         padding: 14,
         borderRadius: 14,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
+        borderColor: c.border,
     },
-    optionCardSelected: { borderColor: COLORS.primary, backgroundColor: 'rgba(107, 76, 154, 0.06)' },
+    optionCardSelected: { borderColor: c.brand, backgroundColor: c.brandSubtle },
     radioOuter: {
         width: 20,
         height: 20,
         borderRadius: 10,
         borderWidth: 2,
-        borderColor: COLORS.primary,
+        borderColor: c.brand,
         alignItems: 'center',
         justifyContent: 'center',
         marginTop: 2,
     },
-    radioInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.primary },
+    radioInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.brand },
     optionTextWrap: { flex: 1 },
-    optionTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text },
-    optionSubtitle: { fontSize: 13, color: COLORS.gray, lineHeight: 18, marginTop: 2 },
+    optionTitle: { fontSize: 15, fontWeight: '700', color: c.textPrimary },
+    optionSubtitle: { fontSize: 13, color: c.textSecondary, lineHeight: 18, marginTop: 2 },
     toggleRow: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -763,74 +779,74 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
     },
     toggleTextWrap: { flex: 1 },
-    toggleLabel: { fontSize: 15, fontWeight: '600', color: COLORS.text },
-    toggleHint: { fontSize: 12, color: COLORS.gray, lineHeight: 16, marginTop: 2 },
+    toggleLabel: { fontSize: 15, fontWeight: '600', color: c.textPrimary },
+    toggleHint: { fontSize: 12, color: c.textSecondary, lineHeight: 16, marginTop: 2 },
     linkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
-    linkRowText: { flex: 1, fontSize: 14, fontWeight: '600', color: COLORS.text },
-    hintText: { fontSize: 13, color: COLORS.gray, lineHeight: 19 },
+    linkRowText: { flex: 1, fontSize: 14, fontWeight: '600', color: c.textPrimary },
+    hintText: { fontSize: 13, color: c.textSecondary, lineHeight: 19 },
     dtWrap: { marginBottom: 12 },
     dtField: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
+        borderColor: c.border,
         borderRadius: 12,
         paddingHorizontal: 12,
         paddingVertical: 14,
-        backgroundColor: COLORS.white,
+        backgroundColor: c.surface,
     },
-    dtFieldError: { borderColor: '#FF6B6B' },
-    dtValue: { flex: 1, fontSize: 15, color: COLORS.text },
-    dtPlaceholder: { color: COLORS.gray },
-    errorText: { color: '#FF6B6B', fontSize: 12, fontWeight: '500', marginTop: 4 },
-    modalOverlay: { flex: 1, backgroundColor: 'rgba(61, 61, 92, 0.5)' },
+    dtFieldError: { borderColor: c.danger },
+    dtValue: { flex: 1, fontSize: 15, color: c.textPrimary },
+    dtPlaceholder: { color: c.textSecondary },
+    errorText: { color: c.danger, fontSize: 12, fontWeight: '500', marginTop: 4 },
+    modalOverlay: { flex: 1, backgroundColor: c.scrim },
     modalSheet: {
         position: 'absolute',
         bottom: 0,
         left: 0,
         right: 0,
-        backgroundColor: COLORS.white,
+        backgroundColor: c.surface,
         borderTopLeftRadius: 28,
         borderTopRightRadius: 28,
         padding: 20,
         paddingBottom: 36,
     },
-    modalTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text, textAlign: 'center', marginBottom: 14 },
+    modalTitle: { fontSize: 16, fontWeight: '700', color: c.textPrimary, textAlign: 'center', marginBottom: 14 },
     wheelRow: { flexDirection: 'row', gap: 6 },
     wheel: { flex: 1, alignItems: 'center' },
-    wheelLabel: { fontSize: 11, color: COLORS.gray, marginBottom: 6, textTransform: 'uppercase' },
+    wheelLabel: { fontSize: 11, color: c.textSecondary, marginBottom: 6, textTransform: 'uppercase' },
     wheelScroll: { height: 180, width: '100%' },
     wheelItem: { paddingVertical: 9, alignItems: 'center', borderRadius: 8 },
-    wheelItemSelected: { backgroundColor: 'rgba(107, 76, 154, 0.1)' },
-    wheelItemText: { fontSize: 15, color: COLORS.gray },
-    wheelItemTextSelected: { color: COLORS.primary, fontWeight: '700' },
+    wheelItemSelected: { backgroundColor: c.brandSubtleStrong },
+    wheelItemText: { fontSize: 15, color: c.textSecondary },
+    wheelItemTextSelected: { color: c.brand, fontWeight: '700' },
     modalConfirm: {
         marginTop: 18,
-        backgroundColor: COLORS.primary,
+        backgroundColor: c.brand,
         paddingVertical: 14,
         borderRadius: 14,
         alignItems: 'center',
     },
-    modalConfirmText: { color: COLORS.white, fontSize: 16, fontWeight: '700' },
+    modalConfirmText: { color: c.onBrand, fontSize: 16, fontWeight: '700' },
     actions: { gap: 12, marginTop: 8 },
     secondaryButton: {
         borderWidth: 1.5,
-        borderColor: COLORS.primary,
+        borderColor: c.brand,
         paddingVertical: 15,
         borderRadius: 16,
         alignItems: 'center',
     },
-    secondaryButtonText: { color: COLORS.primary, fontSize: 16, fontWeight: '700' },
+    secondaryButtonText: { color: c.brand, fontSize: 16, fontWeight: '700' },
     primaryButton: {
         flexDirection: 'row',
         gap: 8,
-        backgroundColor: COLORS.secondary,
+        backgroundColor: c.highlight,
         paddingVertical: 16,
         borderRadius: 16,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    primaryButtonText: { color: COLORS.white, fontSize: 16, fontWeight: 'bold' },
+    primaryButtonText: { color: c.onHighlight, fontSize: 16, fontWeight: 'bold' },
     disabled: { opacity: 0.5 },
 });

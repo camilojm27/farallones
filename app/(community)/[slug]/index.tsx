@@ -14,7 +14,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from '../../../constants/Colors';
 import { VisibilityBadge } from '../../../components/VisibilityBadge';
 import { RoleBadge } from '../../../components/RoleBadge';
 import {
@@ -24,6 +23,9 @@ import {
 } from '../../../hooks/useCommunity';
 import i18n from '../../../i18n';
 import type { CommunityEvent } from '../../../types';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
+import { useTheme } from '../../../hooks/useTheme';
+import type { ThemeTokens } from '../../../theme';
 
 function eventLocaleTag() {
     return i18n.language === 'en' ? 'en-US' : 'es-CO';
@@ -48,6 +50,8 @@ function getEventTime(value: string | null | undefined) {
 }
 
 export default function CommunityDetailScreen() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
     const { slug, requestSent } = useLocalSearchParams<{ slug: string; requestSent?: string }>();
@@ -126,7 +130,7 @@ export default function CommunityDetailScreen() {
     if (communityQuery.isLoading) {
         return (
             <View style={styles.centered}>
-                <ActivityIndicator size="large" color={COLORS.primary} />
+                <ActivityIndicator size="large" color={c.brand} />
             </View>
         );
     }
@@ -157,8 +161,8 @@ export default function CommunityDetailScreen() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={onRefresh}
-                        colors={[COLORS.primary]}
-                        tintColor={COLORS.primary}
+                        colors={[c.brand]}
+                        tintColor={c.brand}
                     />
                 }
             >
@@ -178,7 +182,7 @@ export default function CommunityDetailScreen() {
                             onPress={() => router.back()}
                             accessibilityLabel={t('common.back')}
                         >
-                            <Ionicons name="arrow-back" size={22} color={COLORS.white} />
+                            <Ionicons name="arrow-back" size={22} color={c.onBrand} />
                         </TouchableOpacity>
                         {canEdit ? (
                             <TouchableOpacity
@@ -189,7 +193,7 @@ export default function CommunityDetailScreen() {
                                 <Ionicons
                                     name="create-outline"
                                     size={22}
-                                    color={COLORS.white}
+                                    color={c.onBrand}
                                 />
                             </TouchableOpacity>
                         ) : (
@@ -236,7 +240,7 @@ export default function CommunityDetailScreen() {
                         <Ionicons
                             name="people"
                             size={16}
-                            color={COLORS.primary}
+                            color={c.brand}
                             style={{ marginRight: 6 }}
                         />
                         <Text style={styles.membersText}>
@@ -245,7 +249,7 @@ export default function CommunityDetailScreen() {
                         <Ionicons
                             name="chevron-forward"
                             size={14}
-                            color={COLORS.gray}
+                            color={c.textSecondary}
                             style={{ marginLeft: 6 }}
                         />
                     </TouchableOpacity>
@@ -272,7 +276,7 @@ export default function CommunityDetailScreen() {
                                         <Ionicons
                                             name="settings-outline"
                                             size={20}
-                                            color={COLORS.white}
+                                            color={c.onAction}
                                             style={{ marginRight: 8 }}
                                         />
                                         <Text style={styles.adminButtonText}>
@@ -287,7 +291,7 @@ export default function CommunityDetailScreen() {
                                         disabled={actionLoading}
                                     >
                                         {leave.isPending ? (
-                                            <ActivityIndicator color={COLORS.accent} />
+                                            <ActivityIndicator color={c.action} />
                                         ) : (
                                             <Text style={styles.leaveButtonText}>
                                                 {t('community.leave')}
@@ -304,7 +308,7 @@ export default function CommunityDetailScreen() {
                                 activeOpacity={0.85}
                             >
                                 {actionLoading ? (
-                                    <ActivityIndicator color={COLORS.white} />
+                                    <ActivityIndicator color={c.onAction} />
                                 ) : (
                                     <>
                                         <Ionicons
@@ -314,7 +318,7 @@ export default function CommunityDetailScreen() {
                                                     : 'mail-outline'
                                             }
                                             size={20}
-                                            color={COLORS.white}
+                                            color={c.onAction}
                                             style={{ marginRight: 8 }}
                                         />
                                         <Text style={styles.joinButtonText}>
@@ -339,19 +343,19 @@ export default function CommunityDetailScreen() {
                                     }
                                     activeOpacity={0.8}
                                 >
-                                    <Ionicons name="add" size={18} color={COLORS.white} />
+                                    <Ionicons name="add" size={18} color={c.onBrand} />
                                     <Text style={styles.createEventText}>{t('community.create')}</Text>
                                 </TouchableOpacity>
                             ) : null}
                         </View>
                         {eventsQuery.isLoading ? (
-                            <ActivityIndicator color={COLORS.primary} />
+                            <ActivityIndicator color={c.brand} />
                         ) : events.length === 0 ? (
                             <View style={styles.emptyEvents}>
                                 <Ionicons
                                     name="calendar-outline"
                                     size={28}
-                                    color={COLORS.gray}
+                                    color={c.textSecondary}
                                 />
                                 <Text style={styles.emptyEventsText}>
                                     {t('community.noEvents')}
@@ -376,7 +380,7 @@ export default function CommunityDetailScreen() {
                                     <View style={styles.eventBody}>
                                         {event.status === 'draft' ? (
                                             <View style={styles.draftBadge}>
-                                                <Ionicons name="create-outline" size={11} color={COLORS.gray} />
+                                                <Ionicons name="create-outline" size={11} color={c.textSecondary} />
                                                 <Text style={styles.draftBadgeText}>{t('community.draft')}</Text>
                                             </View>
                                         ) : event.status === 'cancelled' ? (
@@ -395,7 +399,7 @@ export default function CommunityDetailScreen() {
                                                 <Ionicons
                                                     name="time-outline"
                                                     size={12}
-                                                    color={COLORS.gray}
+                                                    color={c.textSecondary}
                                                 />{' '}
                                                 {getEventTime(event.starts_at)}
                                             </Text>
@@ -407,7 +411,7 @@ export default function CommunityDetailScreen() {
                                                     <Ionicons
                                                         name="location-outline"
                                                         size={12}
-                                                        color={COLORS.gray}
+                                                        color={c.textSecondary}
                                                     />{' '}
                                                     {event.location.name}
                                                 </Text>
@@ -424,7 +428,7 @@ export default function CommunityDetailScreen() {
                                             }
                                             hitSlop={8}
                                         >
-                                            <Ionicons name="create-outline" size={18} color={COLORS.primary} />
+                                            <Ionicons name="create-outline" size={18} color={c.brand} />
                                         </TouchableOpacity>
                                     ) : null}
                                 </TouchableOpacity>
@@ -437,37 +441,38 @@ export default function CommunityDetailScreen() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: COLORS.background },
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.background },
     scroll: { paddingBottom: 80 },
     centered: {
         flex: 1,
-        backgroundColor: COLORS.background,
+        backgroundColor: c.background,
         alignItems: 'center',
         justifyContent: 'center',
         padding: 24,
     },
     errorText: {
         fontSize: 16,
-        color: COLORS.gray,
+        color: c.textSecondary,
         marginBottom: 16,
         textAlign: 'center',
     },
     errorAction: {
-        backgroundColor: COLORS.primary,
+        backgroundColor: c.brand,
         paddingHorizontal: 24,
         paddingVertical: 12,
         borderRadius: 12,
     },
-    errorActionText: { color: COLORS.white, fontWeight: '700' },
+    errorActionText: { color: c.onBrand, fontWeight: '700' },
     cover: {
         height: 220,
         width: '100%',
-        backgroundColor: COLORS.primary,
+        backgroundColor: c.brand,
         position: 'relative',
     },
     coverImage: { width: '100%', height: '100%', opacity: 0.85 },
-    coverPlaceholder: { width: '100%', height: '100%', backgroundColor: COLORS.primary },
+    coverPlaceholder: { width: '100%', height: '100%', backgroundColor: c.brand },
     headerOverlay: {
         position: 'absolute',
         top: 0,
@@ -481,13 +486,13 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 20,
-        backgroundColor: 'rgba(0,0,0,0.3)',
+        backgroundColor: c.overlayOnImage,
         alignItems: 'center',
         justifyContent: 'center',
     },
     iconButtonSpacer: { width: 40, height: 40 },
     body: {
-        backgroundColor: COLORS.background,
+        backgroundColor: c.background,
         borderTopLeftRadius: 28,
         borderTopRightRadius: 28,
         marginTop: -28,
@@ -499,21 +504,21 @@ const styles = StyleSheet.create({
         marginTop: -68,
         marginBottom: 12,
         padding: 4,
-        backgroundColor: COLORS.background,
+        backgroundColor: c.background,
         borderRadius: 999,
         alignSelf: 'flex-start',
     },
     avatar: { width: 84, height: 84, borderRadius: 42 },
     avatarPlaceholder: {
-        backgroundColor: COLORS.secondary,
+        backgroundColor: c.highlight,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    avatarInitial: { color: COLORS.primary, fontWeight: 'bold', fontSize: 32 },
+    avatarInitial: { color: c.brand, fontWeight: 'bold', fontSize: 32 },
     title: {
         fontSize: 26,
         fontWeight: 'bold',
-        color: COLORS.text,
+        color: c.textPrimary,
         marginBottom: 10,
     },
     metaRow: {
@@ -527,16 +532,16 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         marginBottom: 16,
     },
-    membersText: { color: COLORS.text, fontWeight: '600', fontSize: 14 },
+    membersText: { color: c.textPrimary, fontWeight: '600', fontSize: 14 },
     description: {
         fontSize: 15,
-        color: COLORS.text,
+        color: c.textPrimary,
         lineHeight: 23,
         marginBottom: 24,
     },
     descriptionEmpty: {
         fontSize: 15,
-        color: COLORS.gray,
+        color: c.textSecondary,
         fontStyle: 'italic',
         marginBottom: 24,
     },
@@ -549,29 +554,29 @@ const styles = StyleSheet.create({
         borderRadius: 16,
     },
     joinButton: {
-        backgroundColor: COLORS.accent,
-        shadowColor: COLORS.accent,
+        backgroundColor: c.action,
+        shadowColor: c.action,
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.3,
         shadowRadius: 10,
         elevation: 6,
     },
-    joinButtonText: { color: COLORS.white, fontSize: 17, fontWeight: 'bold' },
+    joinButtonText: { color: c.onAction, fontSize: 17, fontWeight: 'bold' },
     leaveButton: {
-        backgroundColor: 'rgba(255, 107, 107, 0.04)',
+        backgroundColor: c.dangerSubtle,
         borderWidth: 1,
-        borderColor: 'rgba(255, 107, 107, 0.2)',
+        borderColor: c.danger,
     },
-    leaveButtonText: { color: '#FF6B6B', fontSize: 16, fontWeight: '600' },
+    leaveButtonText: { color: c.danger, fontSize: 16, fontWeight: '600' },
     adminButton: {
-        backgroundColor: COLORS.primary,
-        shadowColor: COLORS.primary,
+        backgroundColor: c.brand,
+        shadowColor: c.brand,
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.25,
         shadowRadius: 8,
         elevation: 5,
     },
-    adminButtonText: { color: COLORS.white, fontSize: 17, fontWeight: 'bold' },
+    adminButtonText: { color: c.onBrand, fontSize: 17, fontWeight: 'bold' },
     section: { marginBottom: 8 },
     sectionHeader: {
         marginBottom: 12,
@@ -582,66 +587,66 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: COLORS.text,
+        color: c.textPrimary,
         letterSpacing: 0.3,
     },
     createEventButton: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 4,
-        backgroundColor: COLORS.secondary,
+        backgroundColor: c.highlight,
         paddingVertical: 7,
         paddingHorizontal: 12,
         borderRadius: 999,
     },
-    createEventText: { color: COLORS.white, fontWeight: '700', fontSize: 13 },
+    createEventText: { color: c.onHighlight, fontWeight: '700', fontSize: 13 },
     eventEditButton: {
         width: 36,
         height: 36,
         borderRadius: 10,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: 'rgba(107, 76, 154, 0.08)',
+        backgroundColor: c.brandSubtle,
     },
     draftBadge: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 3,
         alignSelf: 'flex-start',
-        backgroundColor: 'rgba(0,0,0,0.06)',
+        backgroundColor: c.surfaceMuted,
         paddingHorizontal: 7,
         paddingVertical: 2,
         borderRadius: 999,
         marginBottom: 4,
     },
-    draftBadgeText: { fontSize: 10, fontWeight: '700', color: COLORS.gray, letterSpacing: 0.3 },
+    draftBadgeText: { fontSize: 10, fontWeight: '700', color: c.textSecondary, letterSpacing: 0.3 },
     cancelledBadge: {
         alignSelf: 'flex-start',
-        backgroundColor: 'rgba(255, 107, 107, 0.12)',
+        backgroundColor: c.dangerSubtle,
         paddingHorizontal: 7,
         paddingVertical: 2,
         borderRadius: 999,
         marginBottom: 4,
     },
-    cancelledBadgeText: { fontSize: 10, fontWeight: '700', color: '#FF6B6B', letterSpacing: 0.3 },
+    cancelledBadgeText: { fontSize: 10, fontWeight: '700', color: c.danger, letterSpacing: 0.3 },
     emptyEvents: {
         alignItems: 'center',
         paddingVertical: 24,
         gap: 8,
     },
-    emptyEventsText: { color: COLORS.gray, fontSize: 14 },
+    emptyEventsText: { color: c.textSecondary, fontSize: 14 },
     eventCard: {
-        backgroundColor: COLORS.white,
+        backgroundColor: c.surface,
         borderRadius: 14,
         padding: 14,
         flexDirection: 'row',
         alignItems: 'center',
         marginBottom: 10,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
+        borderColor: c.border,
     },
     eventDateBox: {
-        backgroundColor: 'rgba(107, 76, 154, 0.06)',
+        backgroundColor: c.brandSubtle,
         width: 52,
         height: 56,
         alignItems: 'center',
@@ -650,19 +655,19 @@ const styles = StyleSheet.create({
         marginRight: 14,
     },
     eventMonthText: {
-        color: COLORS.primary,
+        color: c.brand,
         fontSize: 10,
         fontWeight: '800',
         letterSpacing: 1,
     },
     eventDayText: {
-        color: COLORS.text,
+        color: c.textPrimary,
         fontSize: 18,
         fontWeight: '800',
         marginTop: 2,
     },
     eventBody: { flex: 1 },
-    eventTitle: { color: COLORS.text, fontWeight: '700', fontSize: 15 },
+    eventTitle: { color: c.textPrimary, fontWeight: '700', fontSize: 15 },
     eventMetaRow: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -670,7 +675,7 @@ const styles = StyleSheet.create({
         marginTop: 4,
     },
     eventMetaText: {
-        color: COLORS.gray,
+        color: c.textSecondary,
         fontSize: 12,
         flexDirection: 'row',
         alignItems: 'center',

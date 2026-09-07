@@ -12,7 +12,6 @@ import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { colors } from "../../../constants/Colors";
 import { typography } from "../../../constants/typography";
 import { spacing } from "../../../constants/spacing";
 import { Button } from "../../../components/ui";
@@ -20,6 +19,9 @@ import { DynamicProfileField } from "../../../components/DynamicProfileField";
 import { useEventRegistrationForm, useRegisterForEvent } from "../../../hooks/useEvent";
 import { useState } from "react";
 import type { RegisterForEventPayload, RegistrationRequirement } from "../../../types";
+import { useThemedStyles } from "../../../hooks/useThemedStyles";
+import { useTheme } from "../../../hooks/useTheme";
+import type { ThemeTokens } from "../../../theme";
 
 // Stable per-field key for local form state. Globals use their field_key;
 // custom fields fall back to their id (they don't carry a field_key).
@@ -28,6 +30,8 @@ function fieldId(field: RegistrationRequirement): string {
 }
 
 export default function RegisterScreen() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const formQuery = useEventRegistrationForm(slug);
@@ -114,7 +118,7 @@ export default function RegisterScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <ActivityIndicator size="large" color={colors.mountainPurple} />
+        <ActivityIndicator size="large" color={c.brand} />
       </SafeAreaView>
     );
   }
@@ -122,7 +126,7 @@ export default function RegisterScreen() {
   if (error || !form) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <Ionicons name="alert-circle-outline" size={48} color={colors.gray} />
+        <Ionicons name="alert-circle-outline" size={48} color={c.textSecondary} />
         <Text style={styles.errorText}>{t("eventRegister.loadError")}</Text>
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backLink}>{t("common.back")}</Text>
@@ -137,7 +141,7 @@ export default function RegisterScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.headerBack}>
-          <Ionicons name="chevron-back" size={22} color={colors.rockGray} />
+          <Ionicons name="chevron-back" size={22} color={c.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{t("eventRegister.title")}</Text>
         <View style={styles.headerBack} />
@@ -154,7 +158,7 @@ export default function RegisterScreen() {
         >
           {!allSatisfied && (
             <View style={styles.summaryBox}>
-              <Ionicons name="checkmark-circle-outline" size={20} color={colors.trailGreen} />
+              <Ionicons name="checkmark-circle-outline" size={20} color={c.success} />
               <Text style={styles.summaryText}>
                 {t("eventRegister.progress", { satisfied: satisfiedCount, total: totalCount, pending: pendingFields.length })}
               </Text>
@@ -163,7 +167,7 @@ export default function RegisterScreen() {
 
           {allSatisfied && (
             <View style={styles.allSetBox}>
-              <Ionicons name="checkmark-circle" size={24} color={colors.trailGreen} />
+              <Ionicons name="checkmark-circle" size={24} color={c.success} />
               <Text style={styles.allSetText}>{t("eventRegister.allSet")}</Text>
             </View>
           )}
@@ -213,10 +217,11 @@ export default function RegisterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.mistWhite,
+    backgroundColor: c.background,
   },
   flex: {
     flex: 1,
@@ -225,16 +230,16 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: colors.mistWhite,
+    backgroundColor: c.background,
     gap: spacing.md,
   },
   errorText: {
     fontSize: typography.sizes.sm,
-    color: colors.gray,
+    color: c.textSecondary,
   },
   backLink: {
     fontSize: typography.sizes.sm,
-    color: colors.mountainPurple,
+    color: c.brand,
     fontWeight: typography.weights.semibold,
   },
   header: {
@@ -244,8 +249,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.lightGray,
-    backgroundColor: colors.white,
+    borderBottomColor: c.border,
+    backgroundColor: c.surface,
   },
   headerBack: {
     width: 36,
@@ -256,7 +261,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.semibold,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   scrollContent: {
     padding: spacing.xl,
@@ -265,43 +270,43 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: spacing.md,
-    backgroundColor: "rgba(90, 140, 111, 0.08)",
+    backgroundColor: c.successSubtle,
     padding: spacing.md,
     borderRadius: 8,
     marginBottom: spacing.xl,
     borderLeftWidth: 3,
-    borderLeftColor: colors.trailGreen,
+    borderLeftColor: c.success,
   },
   summaryText: {
     flex: 1,
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
     lineHeight: 20,
   },
   allSetBox: {
     alignItems: "center",
     gap: spacing.md,
-    backgroundColor: "rgba(90, 140, 111, 0.08)",
+    backgroundColor: c.successSubtle,
     padding: spacing.xl,
     borderRadius: 8,
     marginBottom: spacing.xl,
   },
   allSetText: {
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
     fontWeight: typography.weights.medium,
     textAlign: "center",
   },
   errorBox: {
-    backgroundColor: "rgba(255, 107, 107, 0.06)",
+    backgroundColor: c.dangerSubtle,
     padding: spacing.md,
     borderRadius: 6,
     marginBottom: spacing.lg,
     borderLeftWidth: 3,
-    borderLeftColor: colors.adventureCoral,
+    borderLeftColor: c.danger,
   },
   generalErrorText: {
-    color: colors.adventureCoral,
+    color: c.danger,
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.medium,
     lineHeight: 18,
@@ -312,26 +317,26 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.medium,
-    color: colors.gray,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginBottom: 6,
   },
   input: {
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
     borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 12,
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   inputError: {
-    borderColor: colors.adventureCoral,
+    borderColor: c.danger,
   },
   fieldError: {
-    color: colors.adventureCoral,
+    color: c.danger,
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.medium,
     marginTop: 4,

@@ -91,7 +91,7 @@ export default function Login() {
       >
         <View style={styles.header}>
           <View style={styles.iconContainer}>
-            <Ionicons name="compass-outline" size={40} color={c.surface} />
+            <Ionicons name="compass-outline" size={40} color={c.onBrand} />
           </View>
           <Text style={styles.title}>{t("auth.login.title")}</Text>
           <Text style={styles.subtitle}>{t("auth.login.subtitle")}</Text>

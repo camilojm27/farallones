@@ -80,7 +80,7 @@ export default function ForgotPassword() {
       >
         <View style={styles.header}>
           <View style={styles.iconContainer}>
-            <Ionicons name="mail-outline" size={40} color={c.surface} />
+            <Ionicons name="mail-outline" size={40} color={c.onBrand} />
           </View>
           <Text style={styles.title}>{t("auth.forgot.title")}</Text>
           <Text style={styles.subtitle}>{t("auth.forgot.subtitle")}</Text>

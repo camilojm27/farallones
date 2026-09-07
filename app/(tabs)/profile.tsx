@@ -16,7 +16,6 @@ import { AuthContext, User } from "../../context/AuthContext";
 import { logout, loadUser, updateUser } from "../../services/AuthService";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "../../constants/Colors";
 import { spacing } from "../../constants/spacing";
 import { typography } from "../../constants/typography";
 import { Button, Avatar, Badge, Sheet } from "../../components/ui";
@@ -44,6 +43,9 @@ import type {
 } from "../../types";
 import { vehicleTypeLabel, countryName } from "../../utils/labels";
 import i18n from "../../i18n";
+import { useThemedStyles } from "../../hooks/useThemedStyles";
+import { useTheme } from "../../hooks/useTheme";
+import type { ThemeTokens } from "../../theme";
 
 const VEHICLE_TYPE_VALUES: VehicleType[] = ["car", "motorcycle", "van", "suv", "pickup"];
 
@@ -89,6 +91,8 @@ function defToRequirement(def: ProfileFieldDefinition, value: unknown): Registra
 }
 
 export default function Profile() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const { user, setUser } = useContext(AuthContext);
   const profileQuery = useProfileData();
@@ -127,7 +131,7 @@ export default function Profile() {
   if (!user) {
     return (
       <View style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color={colors.mountainPurple} />
+        <ActivityIndicator size="large" color={c.brand} />
       </View>
     );
   }
@@ -137,14 +141,14 @@ export default function Profile() {
       style={styles.container}
       contentContainerStyle={styles.scrollContent}
       refreshControl={
-        <RefreshControl refreshing={false} onRefresh={handleRefresh} tintColor={colors.mountainPurple} />
+        <RefreshControl refreshing={false} onRefresh={handleRefresh} tintColor={c.brand} />
       }
     >
       <ProfileHeader user={user} />
 
       {isLoading ? (
         <View style={styles.loading}>
-          <ActivityIndicator size="small" color={colors.mountainPurple} />
+          <ActivityIndicator size="small" color={c.brand} />
         </View>
       ) : (
         <>
@@ -209,6 +213,8 @@ export default function Profile() {
 }
 
 function ProfileHeader({ user }: { user: User }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.header}>
       <Avatar name={`${user.first_name} ${user.last_name}`} size={88} style={styles.avatar} />
@@ -219,7 +225,7 @@ function ProfileHeader({ user }: { user: User }) {
       <View style={styles.headerMeta}>
         {user.phone_number ? (
           <View style={styles.metaChip}>
-            <Ionicons name="call-outline" size={12} color={colors.white} />
+            <Ionicons name="call-outline" size={12} color={c.onBrand} />
             <Text style={styles.metaChipText}>{user.phone_number}</Text>
           </View>
         ) : null}
@@ -244,6 +250,8 @@ function PersonalDataSection({
   values: Record<string, unknown>;
   onEdit: (def: ProfileFieldDefinition) => void;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const sorted = useMemo(
     () => [...definitions].sort((a, b) => a.field_key.localeCompare(b.field_key)),
@@ -279,14 +287,14 @@ function PersonalDataSection({
                 <View style={styles.rowLabelLine}>
                   <Text style={styles.rowLabel}>{humanizeLabel(def.i18n_label_key ?? def.field_key)}</Text>
                   {def.is_pii ? (
-                    <Ionicons name="lock-closed" size={11} color={colors.mountainPurple} />
+                    <Ionicons name="lock-closed" size={11} color={c.brand} />
                   ) : null}
                 </View>
                 <Text style={[styles.rowValue, !hasValue && styles.rowValueMuted]} numberOfLines={2}>
                   {hasValue ? formatValue(value) : t("profile.undefined")}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={16} color={colors.gray} />
+              <Ionicons name="chevron-forward" size={16} color={c.textSecondary} />
             </TouchableOpacity>
           );
         })}
@@ -304,6 +312,8 @@ function IdentityDocumentsSection({
   onAdd: () => void;
   userCountry: string;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const setPrimary = useSetPrimaryIdentityDocument();
   const removeDoc = useDeleteIdentityDocument();
@@ -329,7 +339,7 @@ function IdentityDocumentsSection({
       </View>
       {documents.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Ionicons name="card-outline" size={24} color={colors.gray} />
+          <Ionicons name="card-outline" size={24} color={c.textSecondary} />
           <Text style={styles.emptyText}>{t("profile.noDocs")}</Text>
         </View>
       ) : (
@@ -349,11 +359,11 @@ function IdentityDocumentsSection({
               <View style={styles.rowActions}>
                 {!doc.is_primary ? (
                   <TouchableOpacity onPress={() => setPrimary.mutate(doc.id)} style={styles.iconButton}>
-                    <Ionicons name="star-outline" size={18} color={colors.dawnYellow} />
+                    <Ionicons name="star-outline" size={18} color={c.highlight} />
                   </TouchableOpacity>
                 ) : null}
                 <TouchableOpacity onPress={() => handleDelete(doc)} style={styles.iconButton}>
-                  <Ionicons name="trash-outline" size={18} color={colors.adventureCoral} />
+                  <Ionicons name="trash-outline" size={18} color={c.danger} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -371,6 +381,8 @@ function VehiclesSection({
   vehicles: UserVehicle[];
   onAdd: () => void;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const removeVehicle = useDeleteVehicle();
 
@@ -395,7 +407,7 @@ function VehiclesSection({
       </View>
       {vehicles.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Ionicons name="car-outline" size={24} color={colors.gray} />
+          <Ionicons name="car-outline" size={24} color={c.textSecondary} />
           <Text style={styles.emptyText}>{t("profile.noVehicles")}</Text>
         </View>
       ) : (
@@ -414,7 +426,7 @@ function VehiclesSection({
                   </Text>
                 </View>
                 <TouchableOpacity onPress={() => handleDelete(vehicle)} style={styles.iconButton}>
-                  <Ionicons name="trash-outline" size={18} color={colors.adventureCoral} />
+                  <Ionicons name="trash-outline" size={18} color={c.danger} />
                 </TouchableOpacity>
               </View>
             );
@@ -434,6 +446,7 @@ function ProfileFieldEditor({
   currentValue: unknown;
   onClose: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const update = useUpdateProfileData();
   const remove = useDeleteProfileField();
@@ -495,6 +508,8 @@ function AddIdentityDocumentSheet({
   onClose: () => void;
   defaultCountry: string;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const create = useCreateIdentityDocument();
   const [country, setCountry] = useState(defaultCountry);
@@ -551,7 +566,7 @@ function AddIdentityDocumentSheet({
           <Ionicons
             name={makePrimary ? "checkbox" : "square-outline"}
             size={20}
-            color={makePrimary ? colors.mountainPurple : colors.gray}
+            color={makePrimary ? c.brand : c.textSecondary}
           />
           <Text style={styles.checkboxLabel}>{t("profile.markPrimary")}</Text>
         </TouchableOpacity>
@@ -562,6 +577,8 @@ function AddIdentityDocumentSheet({
 }
 
 function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const create = useCreateVehicle();
   const [plate, setPlate] = useState("");
@@ -631,7 +648,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
             onChangeText={setPlate}
             autoCapitalize="characters"
             placeholder="ABC12D"
-            placeholderTextColor={colors.gray}
+            placeholderTextColor={c.textSecondary}
             maxLength={16}
           />
         </FormField>
@@ -642,7 +659,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
             style={[styles.input, styles.pickerRow]}
           >
             <Text style={styles.pickerText}>{typeLabel}</Text>
-            <Ionicons name="chevron-down" size={16} color={colors.gray} />
+            <Ionicons name="chevron-down" size={16} color={c.textSecondary} />
           </TouchableOpacity>
         </FormField>
         <FormField label={t("profile.capacityPassengers")}>
@@ -671,7 +688,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
             <Text style={[styles.pickerText, !year && styles.pickerPlaceholder]}>
               {year || t("profile.selectYear")}
             </Text>
-            <Ionicons name="chevron-down" size={16} color={colors.gray} />
+            <Ionicons name="chevron-down" size={16} color={c.textSecondary} />
           </TouchableOpacity>
         </FormField>
         <Button title={t("profile.saveVehicle")} variant="secondary" onPress={handleSubmit} loading={create.isPending} />
@@ -690,7 +707,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
             >
               <Text style={styles.optionText}>{vehicleTypeLabel(value)}</Text>
               {vehicleType === value ? (
-                <Ionicons name="checkmark" size={18} color={colors.mountainPurple} />
+                <Ionicons name="checkmark" size={18} color={c.brand} />
               ) : null}
             </TouchableOpacity>
           ))}
@@ -712,7 +729,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
               >
                 <Text style={styles.optionText}>{label}</Text>
                 {year === label ? (
-                  <Ionicons name="checkmark" size={18} color={colors.mountainPurple} />
+                  <Ionicons name="checkmark" size={18} color={c.brand} />
                 ) : null}
               </TouchableOpacity>
             );
@@ -724,6 +741,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
 }
 
 function FormField({ label, children }: { label: string; children: React.ReactNode }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.formField}>
       <Text style={styles.formLabel}>{label}</Text>
@@ -743,16 +761,18 @@ function AccountRow({
   onPress: () => void;
   destructive?: boolean;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={styles.row}>
       <Ionicons
         name={icon}
         size={18}
-        color={destructive ? colors.adventureCoral : colors.rockGray}
+        color={destructive ? c.danger : c.textPrimary}
         style={{ marginRight: spacing.md }}
       />
-      <Text style={[styles.rowLabel, destructive && { color: colors.adventureCoral }]}>{label}</Text>
-      <Ionicons name="chevron-forward" size={16} color={colors.gray} />
+      <Text style={[styles.rowLabel, destructive && { color: c.danger }]}>{label}</Text>
+      <Ionicons name="chevron-forward" size={16} color={c.textSecondary} />
     </TouchableOpacity>
   );
 }
@@ -768,6 +788,8 @@ function EditProfileModal({
   onSaved: () => Promise<void>;
   user: User;
 }) {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const [firstName, setFirstName] = useState(user.first_name || "");
   const [lastName, setLastName] = useState(user.last_name || "");
@@ -838,7 +860,7 @@ function EditProfileModal({
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>{t("profile.editProfile")}</Text>
             <TouchableOpacity onPress={onClose}>
-              <Ionicons name="close" size={26} color={colors.rockGray} />
+              <Ionicons name="close" size={26} color={c.textPrimary} />
             </TouchableOpacity>
           </View>
           <ScrollView style={styles.modalBody}>
@@ -872,7 +894,7 @@ function EditProfileModal({
                 onChangeText={setPhoneNumber}
                 keyboardType="phone-pad"
                 placeholder="+573000000000"
-                placeholderTextColor={colors.gray}
+                placeholderTextColor={c.textSecondary}
               />
             </FormField>
             <Text style={styles.modalSection}>{t("profile.changePassword")}</Text>
@@ -895,10 +917,11 @@ function EditProfileModal({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.mistWhite,
+    backgroundColor: c.background,
   },
   centered: {
     justifyContent: "center",
@@ -912,7 +935,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   header: {
-    backgroundColor: colors.mountainPurple,
+    backgroundColor: c.brand,
     paddingTop: spacing["3xl"] + 12,
     paddingBottom: spacing["2xl"],
     alignItems: "center",
@@ -922,16 +945,16 @@ const styles = StyleSheet.create({
   avatar: {
     marginBottom: spacing.md,
     borderWidth: 3,
-    borderColor: colors.mistWhite,
+    borderColor: c.background,
   },
   userName: {
     fontSize: typography.sizes["2xl"],
     fontWeight: typography.weights.bold,
-    color: colors.white,
+    color: c.onBrand,
   },
   userUsername: {
     fontSize: typography.sizes.sm,
-    color: "rgba(255,255,255,0.85)",
+    color: c.onImageMuted,
     fontWeight: typography.weights.medium,
     marginTop: 2,
   },
@@ -950,10 +973,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.18)",
+    backgroundColor: c.borderOnBrand,
   },
   metaChipText: {
-    color: colors.white,
+    color: c.onBrand,
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.medium,
   },
@@ -970,7 +993,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.semibold,
-    color: colors.gray,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginBottom: spacing.md,
@@ -978,13 +1001,13 @@ const styles = StyleSheet.create({
   addLink: {
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.semibold,
-    color: colors.mountainPurple,
+    color: c.brand,
   },
   card: {
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
   },
   row: {
     flexDirection: "row",
@@ -994,7 +1017,7 @@ const styles = StyleSheet.create({
   },
   rowDivider: {
     borderBottomWidth: 1,
-    borderBottomColor: colors.lightGray,
+    borderBottomColor: c.border,
   },
   rowText: {
     flex: 1,
@@ -1008,11 +1031,11 @@ const styles = StyleSheet.create({
   rowLabel: {
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.semibold,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   rowValue: {
     fontSize: typography.sizes.xs,
-    color: colors.gray,
+    color: c.textSecondary,
     marginTop: 2,
   },
   rowValueMuted: {
@@ -1027,10 +1050,10 @@ const styles = StyleSheet.create({
     padding: spacing.xs,
   },
   emptyCard: {
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.lg,
     alignItems: "center",
@@ -1038,13 +1061,13 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: typography.sizes.sm,
-    color: colors.gray,
+    color: c.textSecondary,
     textAlign: "center",
   },
   deleteHint: {
     marginTop: spacing.md,
     fontSize: typography.sizes.xs,
-    color: colors.gray,
+    color: c.textSecondary,
     textAlign: "center",
   },
   sheetBody: {
@@ -1059,19 +1082,19 @@ const styles = StyleSheet.create({
   formLabel: {
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.medium,
-    color: colors.gray,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   input: {
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
     borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 12,
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   checkboxRow: {
     flexDirection: "row",
@@ -1081,7 +1104,7 @@ const styles = StyleSheet.create({
   },
   checkboxLabel: {
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   pickerRow: {
     flexDirection: "row",
@@ -1090,10 +1113,10 @@ const styles = StyleSheet.create({
   },
   pickerText: {
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   pickerPlaceholder: {
-    color: colors.gray,
+    color: c.textSecondary,
   },
   option: {
     flexDirection: "row",
@@ -1105,15 +1128,15 @@ const styles = StyleSheet.create({
   },
   optionText: {
     fontSize: typography.sizes.base,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: c.scrim,
     justifyContent: "flex-end",
   },
   modalContent: {
-    backgroundColor: colors.mistWhite,
+    backgroundColor: c.background,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     maxHeight: "92%",
@@ -1126,12 +1149,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.lightGray,
+    borderBottomColor: c.border,
   },
   modalTitle: {
     fontSize: typography.sizes.lg,
     fontWeight: typography.weights.bold,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   modalBody: {
     paddingHorizontal: spacing.lg,
@@ -1140,18 +1163,18 @@ const styles = StyleSheet.create({
   modalSection: {
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.semibold,
-    color: colors.mountainPurple,
+    color: c.brand,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },
   errorContainer: {
-    backgroundColor: "rgba(255,107,107,0.1)",
+    backgroundColor: c.danger,
     padding: spacing.md,
     borderRadius: 8,
     marginBottom: spacing.md,
   },
   errorText: {
-    color: colors.adventureCoral,
+    color: c.danger,
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.medium,
   },

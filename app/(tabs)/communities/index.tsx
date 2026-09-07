@@ -5,13 +5,17 @@ import { useTranslation } from 'react-i18next';
 import { Community } from '../../../types';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontAwesome } from '@expo/vector-icons';
-import { COLORS } from '../../../constants/Colors';
 import { Sheet } from '../../../components/ui';
 import { InviteService } from '../../../services/InviteService';
 import { useCommunityList } from '../../../hooks/useCommunity';
 import { roleLabel } from '../../../utils/labels';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
+import { useTheme } from '../../../hooks/useTheme';
+import type { ThemeTokens } from '../../../theme';
 
 export default function CommunitiesScreen() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
     const communityQuery = useCommunityList();
@@ -55,9 +59,9 @@ export default function CommunitiesScreen() {
     if (communityQuery.isLoading) {
         return (
             <SafeAreaView style={styles.container} edges={['top']}>
-                <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+                <StatusBar barStyle="dark-content" backgroundColor={c.background} />
                 <View style={styles.centered}>
-                    <ActivityIndicator size="large" color={COLORS.primary} />
+                    <ActivityIndicator size="large" color={c.brand} />
                 </View>
             </SafeAreaView>
         );
@@ -77,14 +81,14 @@ export default function CommunitiesScreen() {
             <View style={styles.cardHeader}>
                 <Text style={styles.cardTitle}>{item.name}</Text>
                 <View style={styles.iconCircle}>
-                    <FontAwesome name="chevron-right" size={12} color={COLORS.primary} />
+                    <FontAwesome name="chevron-right" size={12} color={c.brand} />
                 </View>
             </View>
             <Text style={styles.cardDescription} numberOfLines={2}>{item.description}</Text>
             
             <View style={styles.cardFooter}>
                 <View style={styles.metaPill}>
-                    <FontAwesome name="users" size={11} color={COLORS.primary} style={{ marginRight: 6 }} />
+                    <FontAwesome name="users" size={11} color={c.brand} style={{ marginRight: 6 }} />
                     <Text style={styles.metaText}>{t('communities.membersCount', { count: item.member_count ?? 0 })}</Text>
                 </View>
                 {item.viewer?.is_owner ? (
@@ -108,7 +112,7 @@ export default function CommunitiesScreen() {
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
-            <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+            <StatusBar barStyle="dark-content" backgroundColor={c.background} />
             <View style={styles.header}>
                 <Text style={styles.headerTitle}>{t('tabs.communities')}</Text>
                 <View style={styles.headerActions}>
@@ -116,14 +120,14 @@ export default function CommunitiesScreen() {
                         style={styles.codeButton}
                         onPress={() => setCodeSheetOpen(true)}
                     >
-                        <FontAwesome name="ticket" size={15} color={COLORS.primary} />
+                        <FontAwesome name="ticket" size={15} color={c.brand} />
                         <Text style={styles.codeButtonText}>{t('communities.code')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                         style={styles.createButton}
                         onPress={() => router.push('/(community)/create')}
                     >
-                        <FontAwesome name="plus" size={16} color={COLORS.primary} />
+                        <FontAwesome name="plus" size={16} color={c.brand} />
                         <Text style={styles.createButtonText}>{t('communities.create')}</Text>
                     </TouchableOpacity>
                 </View>
@@ -135,7 +139,7 @@ export default function CommunitiesScreen() {
                 renderItem={renderCommunityItem}
                 renderSectionHeader={renderSectionHeader}
                 refreshControl={
-                    <RefreshControl refreshing={communityQuery.isFetching} onRefresh={onRefresh} colors={[COLORS.primary]} />
+                    <RefreshControl refreshing={communityQuery.isFetching} onRefresh={onRefresh} colors={[c.brand]} />
                 }
                 ListEmptyComponent={() => (
                     <View style={styles.emptyContainer}>
@@ -161,7 +165,7 @@ export default function CommunitiesScreen() {
                         value={code}
                         onChangeText={(value) => setCode(value.toUpperCase())}
                         placeholder="ABC123"
-                        placeholderTextColor={COLORS.gray}
+                        placeholderTextColor={c.textSecondary}
                         autoCapitalize="characters"
                         autoCorrect={false}
                         returnKeyType="go"
@@ -176,45 +180,46 @@ export default function CommunitiesScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: COLORS.background,
+        backgroundColor: c.background,
     },
     centered: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: COLORS.background,
+        backgroundColor: c.background,
     },
     header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
         padding: 24,
-        backgroundColor: COLORS.background,
+        backgroundColor: c.background,
     },
     headerTitle: {
         fontSize: 28,
         fontWeight: 'bold',
-        color: COLORS.primary,
+        color: c.brand,
         letterSpacing: -0.5,
     },
     createButton: {
-        backgroundColor: COLORS.secondary,
+        backgroundColor: c.highlight,
         paddingHorizontal: 16,
         paddingVertical: 10,
         borderRadius: 24,
         flexDirection: 'row',
         alignItems: 'center',
         elevation: 4,
-        shadowColor: COLORS.secondary,
+        shadowColor: c.highlight,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 8,
     },
     createButtonText: {
-        color: COLORS.primary,
+        color: c.brand,
         fontWeight: 'bold',
         marginLeft: 6,
         fontSize: 14,
@@ -228,32 +233,32 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         borderRadius: 24,
         borderWidth: 1,
-        borderColor: 'rgba(107, 76, 154, 0.25)',
-        backgroundColor: COLORS.white,
+        borderColor: c.brandSubtleStrong,
+        backgroundColor: c.surface,
     },
-    codeButtonText: { color: COLORS.primary, fontWeight: 'bold', fontSize: 14 },
+    codeButtonText: { color: c.brand, fontWeight: 'bold', fontSize: 14 },
     codeSheetBody: { paddingBottom: 12, gap: 16 },
-    codeSheetHint: { fontSize: 14, color: COLORS.gray, lineHeight: 20 },
+    codeSheetHint: { fontSize: 14, color: c.textSecondary, lineHeight: 20 },
     codeInput: {
-        backgroundColor: COLORS.background,
+        backgroundColor: c.background,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
+        borderColor: c.border,
         borderRadius: 12,
         paddingVertical: 14,
         paddingHorizontal: 16,
         fontSize: 20,
         fontWeight: '700',
         letterSpacing: 4,
-        color: COLORS.text,
+        color: c.textPrimary,
         textAlign: 'center',
     },
     codeSubmit: {
-        backgroundColor: COLORS.primary,
+        backgroundColor: c.brand,
         paddingVertical: 15,
         borderRadius: 14,
         alignItems: 'center',
     },
-    codeSubmitText: { color: COLORS.white, fontSize: 16, fontWeight: 'bold' },
+    codeSubmitText: { color: c.onBrand, fontSize: 16, fontWeight: 'bold' },
     listContent: {
         padding: 20,
         paddingBottom: 100, // Make room for floating tab bar
@@ -265,21 +270,21 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 20,
         fontWeight: '700',
-        color: COLORS.text,
+        color: c.textPrimary,
         letterSpacing: 0.5,
     },
     card: {
-        backgroundColor: COLORS.white,
+        backgroundColor: c.surface,
         borderRadius: 20,
         padding: 20,
         marginBottom: 16,
-        shadowColor: COLORS.text,
+        shadowColor: c.textPrimary,
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.05,
         shadowRadius: 10,
         elevation: 3,
         borderWidth: 1,
-        borderColor: COLORS.lightGray,
+        borderColor: c.border,
     },
     cardHeader: {
         flexDirection: 'row',
@@ -290,7 +295,7 @@ const styles = StyleSheet.create({
     cardTitle: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: COLORS.primary,
+        color: c.brand,
         flex: 1,
         marginRight: 12,
     },
@@ -298,13 +303,13 @@ const styles = StyleSheet.create({
         width: 28,
         height: 28,
         borderRadius: 14,
-        backgroundColor: 'rgba(107, 76, 154, 0.1)',
+        backgroundColor: c.brandSubtleStrong,
         justifyContent: 'center',
         alignItems: 'center',
     },
     cardDescription: {
         fontSize: 15,
-        color: COLORS.gray,
+        color: c.textSecondary,
         lineHeight: 22,
         marginBottom: 16,
     },
@@ -316,30 +321,30 @@ const styles = StyleSheet.create({
     metaPill: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: 'rgba(107, 76, 154, 0.08)',
+        backgroundColor: c.brandSubtle,
         paddingHorizontal: 12,
         paddingVertical: 6,
         borderRadius: 12,
     },
     metaText: {
         fontSize: 13,
-        color: COLORS.primary,
+        color: c.brand,
         fontWeight: '500',
     },
     ownerPill: {
-        backgroundColor: 'rgba(245, 184, 0, 0.15)',
+        backgroundColor: c.warningSubtle,
         paddingHorizontal: 10,
         paddingVertical: 5,
         borderRadius: 12,
     },
-    ownerPillText: { fontSize: 12, color: '#B07A00', fontWeight: '700' },
+    ownerPillText: { fontSize: 12, color: c.warningText, fontWeight: '700' },
     memberPill: {
-        backgroundColor: 'rgba(90, 140, 111, 0.12)',
+        backgroundColor: c.successSubtle,
         paddingHorizontal: 10,
         paddingVertical: 5,
         borderRadius: 12,
     },
-    memberPillText: { fontSize: 12, color: COLORS.success, fontWeight: '700' },
+    memberPillText: { fontSize: 12, color: c.success, fontWeight: '700' },
     emptyContainer: {
         padding: 32,
         alignItems: 'center',
@@ -348,17 +353,17 @@ const styles = StyleSheet.create({
     },
     emptyText: {
         fontSize: 16,
-        color: COLORS.gray,
+        color: c.textSecondary,
         textAlign: 'center',
         marginBottom: 16,
     },
     refreshButton: {
         padding: 12,
-        backgroundColor: 'rgba(107, 76, 154, 0.1)',
+        backgroundColor: c.brandSubtleStrong,
         borderRadius: 12,
     },
     refreshButtonText: {
-        color: COLORS.primary,
+        color: c.brand,
         fontWeight: 'bold',
     },
 });

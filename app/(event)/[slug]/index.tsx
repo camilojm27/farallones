@@ -13,7 +13,6 @@ import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Animated from "react-native-reanimated";
-import { colors } from "../../../constants/Colors";
 import { typography } from "../../../constants/typography";
 import { spacing } from "../../../constants/spacing";
 import { Badge, Button, Avatar } from "../../../components/ui";
@@ -35,6 +34,9 @@ import i18n from "../../../i18n";
 import { attendanceLabel } from "../../../utils/labels";
 
 import type { EventAttendee } from "../../../types";
+import { useThemedStyles } from "../../../hooks/useThemedStyles";
+import { useTheme } from "../../../hooks/useTheme";
+import type { ThemeTokens } from "../../../theme";
 
 function localeTag(): string {
   return i18n.language === "en" ? "en-US" : "es-CO";
@@ -83,6 +85,8 @@ const pendingReviewAttendees = (attendees: EventAttendee[]) =>
   );
 
 export default function EventDetailScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { tokens: c } = useTheme();
   const { slug, registered, pending } = useLocalSearchParams<{
     slug: string;
     registered?: string;
@@ -223,7 +227,7 @@ export default function EventDetailScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <ActivityIndicator size="large" color={colors.mountainPurple} />
+        <ActivityIndicator size="large" color={c.brand} />
       </SafeAreaView>
     );
   }
@@ -231,7 +235,7 @@ export default function EventDetailScreen() {
   if (error || !event) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <Ionicons name="alert-circle-outline" size={48} color={colors.gray} />
+        <Ionicons name="alert-circle-outline" size={48} color={c.textSecondary} />
         <Text style={styles.errorText}>{t("event.loadError")}</Text>
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backLink}>{t("common.back")}</Text>
@@ -245,7 +249,7 @@ export default function EventDetailScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.mountainPurple} />
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={c.brand} />
         }
       >
         <View style={styles.hero}>
@@ -256,12 +260,12 @@ export default function EventDetailScreen() {
           )}
           <View style={styles.heroGradient} />
           <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={22} color={colors.white} />
+            <Ionicons name="chevron-back" size={22} color={c.onBrand} />
           </TouchableOpacity>
 
           {event.viewer?.can_edit && (
             <TouchableOpacity style={styles.menuButton} onPress={handleOrganizerMenu}>
-              <Ionicons name="ellipsis-horizontal" size={22} color={colors.white} />
+              <Ionicons name="ellipsis-horizontal" size={22} color={c.onBrand} />
             </TouchableOpacity>
           )}
 
@@ -276,20 +280,20 @@ export default function EventDetailScreen() {
         <View style={styles.body}>
           {event.status === "cancelled" && (
             <View style={styles.cancelledBanner}>
-              <Ionicons name="close-circle" size={18} color={colors.adventureCoral} />
+              <Ionicons name="close-circle" size={18} color={c.danger} />
               <Text style={styles.cancelledBannerText}>{t("event.cancelledBanner")}</Text>
             </View>
           )}
           {event.status === "draft" && (
             <View style={styles.draftBanner}>
-              <Ionicons name="create-outline" size={18} color={colors.gray} />
+              <Ionicons name="create-outline" size={18} color={c.textSecondary} />
               <Text style={styles.draftBannerText}>{t("event.draftBanner")}</Text>
             </View>
           )}
 
           {showConfirmation && (
             <View style={styles.confirmationBox}>
-              <Ionicons name="checkmark-circle" size={20} color={colors.trailGreen} />
+              <Ionicons name="checkmark-circle" size={20} color={c.success} />
               <Text style={styles.confirmationText}>
                 {pending === "1" || reg?.verification_status === "pending_verification"
                   ? t("event.confirmPending")
@@ -303,10 +307,10 @@ export default function EventDetailScreen() {
               <Ionicons
                 name={reg.verification_status === "pending_verification" ? "time-outline" : "close-circle-outline"}
                 size={18}
-                color={reg.verification_status === "pending_verification" ? colors.dawnYellow : colors.adventureCoral}
+                color={reg.verification_status === "pending_verification" ? c.warningText : c.danger}
               />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.verificationTitle, { color: reg.verification_status === "pending_verification" ? colors.dawnYellow : colors.adventureCoral }]}>
+                <Text style={[styles.verificationTitle, { color: reg.verification_status === "pending_verification" ? c.warningText : c.danger }]}>
                   {reg.verification_status === "pending_verification" ? t("event.verifyPending") : t("event.verifyRejected")}
                 </Text>
                 {reg.verification_status === "pending_verification" && (
@@ -364,9 +368,9 @@ export default function EventDetailScreen() {
                 onPress={() => router.push(`/(event)/${slug}/transport` as any)}
                 activeOpacity={0.7}
               >
-                <Ionicons name="car-outline" size={18} color={colors.mountainPurple} />
+                <Ionicons name="car-outline" size={18} color={c.brand} />
                 <Text style={styles.transportText}>{t("event.transportBanner")}</Text>
-                <Ionicons name="chevron-forward" size={18} color={colors.mountainPurple} />
+                <Ionicons name="chevron-forward" size={18} color={c.brand} />
               </TouchableOpacity>
             </View>
           )}
@@ -459,6 +463,7 @@ function ReviewAttendeeCard({
   onApprove: () => void;
   onReject: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const name = attendee.user
     ? `${attendee.user.first_name} ${attendee.user.last_name}`.trim()
@@ -514,6 +519,7 @@ function StatusSegment({
   onChange: (status: "maybe" | "going" | "not_going") => void;
   loading: boolean;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const options: { value: "going" | "maybe" | "not_going"; label: string }[] = [
     { value: "going", label: t("event.segGoing") },
@@ -541,9 +547,11 @@ function StatusSegment({
 }
 
 function InfoRow({ icon, label, value }: { icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; value: string }) {
+  const infoStyles = useThemedStyles(makeInfoStyles);
+  const { tokens: c } = useTheme();
   return (
     <View style={infoStyles.row}>
-      <Ionicons name={icon} size={16} color={colors.gray} style={infoStyles.icon} />
+      <Ionicons name={icon} size={16} color={c.textSecondary} style={infoStyles.icon} />
       <View style={infoStyles.content}>
         <Text style={infoStyles.label}>{label}</Text>
         <Text style={infoStyles.value}>{value}</Text>
@@ -552,7 +560,8 @@ function InfoRow({ icon, label, value }: { icon: React.ComponentProps<typeof Ion
   );
 }
 
-const infoStyles = StyleSheet.create({
+const makeInfoStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -567,7 +576,7 @@ const infoStyles = StyleSheet.create({
   },
   label: {
     fontSize: typography.sizes.xs,
-    color: colors.gray,
+    color: c.textSecondary,
     fontWeight: typography.weights.medium,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -575,31 +584,32 @@ const infoStyles = StyleSheet.create({
   },
   value: {
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
     fontWeight: typography.weights.medium,
     lineHeight: 20,
   },
 });
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.mistWhite,
+    backgroundColor: c.background,
   },
   centered: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: colors.mistWhite,
+    backgroundColor: c.background,
     gap: spacing.md,
   },
   errorText: {
     fontSize: typography.sizes.sm,
-    color: colors.gray,
+    color: c.textSecondary,
   },
   backLink: {
     fontSize: typography.sizes.sm,
-    color: colors.mountainPurple,
+    color: c.brand,
     fontWeight: typography.weights.semibold,
   },
   scrollContent: {
@@ -617,11 +627,11 @@ const styles = StyleSheet.create({
   heroPlaceholder: {
     width: "100%",
     height: "100%",
-    backgroundColor: colors.mountainPurple,
+    backgroundColor: c.brand,
   },
   heroGradient: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(0,0,0,0.35)",
+    backgroundColor: c.overlayOnImage,
   },
   backButton: {
     position: "absolute",
@@ -630,7 +640,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "rgba(0,0,0,0.3)",
+    backgroundColor: c.overlayOnImage,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -641,7 +651,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "rgba(0,0,0,0.3)",
+    backgroundColor: c.overlayOnImage,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -658,14 +668,14 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: 8,
     marginBottom: spacing.lg,
-    backgroundColor: "rgba(255, 107, 107, 0.1)",
+    backgroundColor: c.danger,
     borderLeftWidth: 3,
-    borderLeftColor: colors.adventureCoral,
+    borderLeftColor: c.danger,
   },
   cancelledBannerText: {
     flex: 1,
     fontSize: typography.sizes.sm,
-    color: colors.adventureCoral,
+    color: c.danger,
     fontWeight: typography.weights.semibold,
   },
   draftBanner: {
@@ -675,21 +685,21 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: 8,
     marginBottom: spacing.lg,
-    backgroundColor: "rgba(0,0,0,0.05)",
+    backgroundColor: c.surfaceMuted,
   },
   draftBannerText: {
     flex: 1,
     fontSize: typography.sizes.sm,
-    color: colors.gray,
+    color: c.textSecondary,
   },
   statusRowLabel: {
     fontSize: typography.sizes.sm,
-    color: colors.gray,
+    color: c.textSecondary,
     fontWeight: typography.weights.medium,
   },
   segment: {
     flexDirection: "row",
-    backgroundColor: colors.mistWhite,
+    backgroundColor: c.background,
     borderRadius: 12,
     padding: 4,
     gap: 4,
@@ -701,25 +711,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   segmentItemActive: {
-    backgroundColor: colors.mountainPurple,
+    backgroundColor: c.brand,
   },
   segmentText: {
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.semibold,
-    color: colors.rockGray,
+    color: c.textPrimary,
   },
   segmentTextActive: {
-    color: colors.white,
+    color: c.onBrand,
   },
   bottomBarLabel: {
     fontSize: typography.sizes.xs,
-    color: colors.gray,
+    color: c.textSecondary,
     fontWeight: typography.weights.medium,
     marginBottom: spacing.sm,
   },
   bottomNote: {
     fontSize: typography.sizes.sm,
-    color: colors.gray,
+    color: c.textSecondary,
     textAlign: "center",
     paddingVertical: spacing.sm,
     lineHeight: 20,
@@ -727,14 +737,14 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: typography.sizes["2xl"],
     fontWeight: typography.weights.bold,
-    color: colors.white,
-    textShadowColor: "rgba(0,0,0,0.5)",
+    color: c.onImage,
+    textShadowColor: c.scrim,
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 6,
   },
   heroCommunity: {
     fontSize: typography.sizes.sm,
-    color: "rgba(255,255,255,0.85)",
+    color: c.onImageMuted,
     fontWeight: typography.weights.medium,
     marginTop: spacing.xs,
   },
@@ -748,14 +758,14 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: 8,
     marginBottom: spacing.lg,
-    backgroundColor: "rgba(90, 140, 111, 0.1)",
+    backgroundColor: c.success,
     borderLeftWidth: 3,
-    borderLeftColor: colors.trailGreen,
+    borderLeftColor: c.success,
   },
   confirmationText: {
     flex: 1,
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
     fontWeight: typography.weights.medium,
     lineHeight: 20,
   },
@@ -768,12 +778,12 @@ const styles = StyleSheet.create({
     borderLeftWidth: 3,
   },
   verificationPending: {
-    backgroundColor: "rgba(245, 184, 0, 0.08)",
-    borderLeftColor: colors.dawnYellow,
+    backgroundColor: c.warningSubtle,
+    borderLeftColor: c.highlight,
   },
   verificationRejected: {
-    backgroundColor: "rgba(255, 107, 107, 0.08)",
-    borderLeftColor: colors.adventureCoral,
+    backgroundColor: c.dangerSubtle,
+    borderLeftColor: c.danger,
   },
   verificationTitle: {
     fontSize: typography.sizes.sm,
@@ -782,7 +792,7 @@ const styles = StyleSheet.create({
   },
   verificationDesc: {
     fontSize: typography.sizes.xs,
-    color: colors.rockGray,
+    color: c.textPrimary,
     lineHeight: 18,
   },
   statusRow: {
@@ -793,13 +803,13 @@ const styles = StyleSheet.create({
   },
   changeStatusLink: {
     fontSize: typography.sizes.xs,
-    color: colors.mountainPurple,
+    color: c.brand,
     fontWeight: typography.weights.medium,
     textDecorationLine: "underline",
   },
   cancelLink: {
     fontSize: typography.sizes.xs,
-    color: colors.adventureCoral,
+    color: c.danger,
     fontWeight: typography.weights.medium,
     textDecorationLine: "underline",
   },
@@ -812,36 +822,36 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.semibold,
-    color: colors.gray,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginBottom: spacing.sm,
   },
   description: {
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
     lineHeight: 22,
   },
   transportBanner: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    backgroundColor: "rgba(107, 76, 154, 0.08)",
+    backgroundColor: c.brandSubtle,
     padding: spacing.md,
     borderRadius: 8,
     borderLeftWidth: 3,
-    borderLeftColor: colors.mountainPurple,
+    borderLeftColor: c.brand,
   },
   transportText: {
     fontSize: typography.sizes.xs,
-    color: colors.mountainPurple,
+    color: c.brand,
     fontWeight: typography.weights.medium,
     flex: 1,
   },
   reviewCard: {
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
     borderRadius: 10,
     padding: spacing.md,
     marginBottom: spacing.sm,
@@ -857,12 +867,12 @@ const styles = StyleSheet.create({
   },
   reviewName: {
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
     fontWeight: typography.weights.semibold,
   },
   reviewMeta: {
     fontSize: typography.sizes.xs,
-    color: colors.gray,
+    color: c.textSecondary,
     lineHeight: 18,
   },
   reviewActions: {
@@ -877,19 +887,19 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   reviewReject: {
-    backgroundColor: "rgba(255, 107, 107, 0.1)",
+    backgroundColor: c.danger,
   },
   reviewApprove: {
-    backgroundColor: colors.mountainPurple,
+    backgroundColor: c.brand,
   },
   reviewRejectText: {
     fontSize: typography.sizes.sm,
-    color: colors.adventureCoral,
+    color: c.danger,
     fontWeight: typography.weights.semibold,
   },
   reviewApproveText: {
     fontSize: typography.sizes.sm,
-    color: colors.white,
+    color: c.onBrand,
     fontWeight: typography.weights.semibold,
   },
   attendeeRow: {
@@ -898,20 +908,20 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: colors.lightGray,
+    borderBottomColor: c.border,
   },
   attendeeName: {
     fontSize: typography.sizes.sm,
-    color: colors.rockGray,
+    color: c.textPrimary,
     fontWeight: typography.weights.medium,
     flex: 1,
   },
   bottomBar: {
     padding: spacing.lg,
     paddingBottom: spacing["2xl"],
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.lightGray,
+    borderTopColor: c.border,
   },
   attendButton: {
     paddingVertical: 12,

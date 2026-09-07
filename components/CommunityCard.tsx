@@ -29,7 +29,7 @@ export function CommunityCard({ community, onPress }: Props) {
                     />
                 ) : (
                     <View style={[styles.cover, styles.coverPlaceholder]}>
-                        <Ionicons name="people-circle-outline" size={36} color={c.surface} />
+                        <Ionicons name="people-circle-outline" size={36} color={c.onBrand} />
                     </View>
                 )}
                 <View style={styles.avatarWrapper}>
