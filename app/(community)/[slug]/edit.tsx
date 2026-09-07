@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -16,51 +16,48 @@ import { Ionicons } from '@expo/vector-icons';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../../constants/Colors';
 import FormTextField from '../../../components/FormTextField';
 import { VisibilityBadge } from '../../../components/VisibilityBadge';
 import { useCommunity, useUpdateCommunity } from '../../../hooks/useCommunity';
+import { visibilityLabel } from '../../../utils/labels';
 import type { CommunityVisibility } from '../../../types';
 
-const schema = z.object({
-    name: z.string().min(2, 'Mínimo 2 caracteres').max(120, 'Máximo 120 caracteres'),
-    description: z.string().max(5000, 'Demasiado largo').optional().or(z.literal('')),
-    visibility: z.enum(['public_request', 'private_invite']),
-    avatar_url: z.string().url('Debe ser una URL válida').optional().or(z.literal('')),
-    cover_image_url: z
-        .string()
-        .url('Debe ser una URL válida')
-        .optional()
-        .or(z.literal('')),
-});
+type FormValues = {
+    name: string;
+    description?: string;
+    visibility: CommunityVisibility;
+    avatar_url?: string;
+    cover_image_url?: string;
+};
 
-type FormValues = z.infer<typeof schema>;
-
-const VISIBILITY_OPTIONS: {
-    value: CommunityVisibility;
-    title: string;
-    subtitle: string;
-}[] = [
-    {
-        value: 'public_request',
-        title: 'Pública',
-        subtitle: 'Cualquiera puede ver y solicitar unirse',
-    },
-    {
-        value: 'private_invite',
-        title: 'Por invitación',
-        subtitle: 'Sólo personas con invitación pueden ver y unirse',
-    },
+const VISIBILITY_OPTIONS: { value: CommunityVisibility; subtitleKey: string }[] = [
+    { value: 'public_request', subtitleKey: 'createCommunity.publicSubtitle' },
+    { value: 'private_invite', subtitleKey: 'createCommunity.privateSubtitle' },
 ];
 
 export default function EditCommunityScreen() {
     const router = useRouter();
+    const { t } = useTranslation();
     const { slug } = useLocalSearchParams<{ slug: string }>();
     const communityQuery = useCommunity(slug);
     const update = useUpdateCommunity(slug ?? '');
 
     const community = communityQuery.data;
     const canEdit = !!community?.viewer?.is_owner;
+
+    const schema = useMemo(
+        () =>
+            z.object({
+                name: z.string().min(2, t('createCommunity.vNameMin')).max(120, t('createCommunity.vNameMax')),
+                description: z.string().max(5000, t('createCommunity.vTooLong')).optional().or(z.literal('')),
+                visibility: z.enum(['public_request', 'private_invite']),
+                avatar_url: z.string().url(t('createCommunity.vInvalidUrl')).optional().or(z.literal('')),
+                cover_image_url: z.string().url(t('createCommunity.vInvalidUrl')).optional().or(z.literal('')),
+            }),
+        [t]
+    );
 
     const {
         control,
@@ -93,12 +90,12 @@ export default function EditCommunityScreen() {
     useEffect(() => {
         if (community && !canEdit) {
             Alert.alert(
-                'Sin permiso',
-                'No puedes editar esta comunidad.',
+                t('editCommunity.noPermissionTitle'),
+                t('editCommunity.noPermissionMessage'),
                 [{ text: 'OK', onPress: () => router.back() }],
             );
         }
-    }, [community, canEdit, router]);
+    }, [community, canEdit, router, t]);
 
     const onSubmit = async (values: FormValues) => {
         try {
@@ -109,20 +106,20 @@ export default function EditCommunityScreen() {
                 avatar_url: values.avatar_url?.trim() || null,
                 cover_image_url: values.cover_image_url?.trim() || null,
             });
-            Alert.alert('Listo', 'Comunidad actualizada.');
+            Alert.alert(t('editCommunity.successTitle'), t('editCommunity.successMessage'));
             router.back();
         } catch (error: any) {
             const validationErrors = error?.response?.data?.errors;
             const message =
                 error?.response?.data?.message ||
-                'No se pudo actualizar la comunidad.';
+                t('editCommunity.updateError');
             if (validationErrors) {
                 Alert.alert(
-                    'Error de validación',
+                    t('createCommunity.validationError'),
                     Object.values(validationErrors).flat().join('\n'),
                 );
             } else {
-                Alert.alert('Error', message);
+                Alert.alert(t('createCommunity.errorTitle'), message);
             }
         }
     };
@@ -145,11 +142,11 @@ export default function EditCommunityScreen() {
                 <TouchableOpacity
                     style={styles.backButton}
                     onPress={() => router.back()}
-                    accessibilityLabel="Volver"
+                    accessibilityLabel={t('common.back')}
                 >
                     <Ionicons name="arrow-back" size={22} color={COLORS.primary} />
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>Editar comunidad</Text>
+                <Text style={styles.headerTitle}>{t('editCommunity.title')}</Text>
                 <View style={styles.headerSpacer} />
             </View>
 
@@ -167,7 +164,7 @@ export default function EditCommunityScreen() {
                         name="name"
                         render={({ field: { value, onChange, onBlur } }) => (
                             <FormTextField
-                                label="Nombre *"
+                                label={t('createCommunity.nameLabel')}
                                 value={value}
                                 onChangeText={onChange}
                                 onBlur={onBlur}
@@ -181,7 +178,7 @@ export default function EditCommunityScreen() {
                         name="description"
                         render={({ field: { value, onChange, onBlur } }) => (
                             <FormTextField
-                                label="Descripción"
+                                label={t('createCommunity.descriptionLabel')}
                                 value={value ?? ''}
                                 onChangeText={onChange}
                                 onBlur={onBlur}
@@ -197,7 +194,7 @@ export default function EditCommunityScreen() {
                         )}
                     />
 
-                    <Text style={styles.sectionLabel}>Visibilidad</Text>
+                    <Text style={styles.sectionLabel}>{t('createCommunity.visibility')}</Text>
                     <Controller
                         control={control}
                         name="visibility"
@@ -217,7 +214,7 @@ export default function EditCommunityScreen() {
                                         >
                                             <View style={styles.visibilityCardHeader}>
                                                 <Text style={styles.visibilityTitle}>
-                                                    {option.title}
+                                                    {visibilityLabel(option.value)}
                                                 </Text>
                                                 <VisibilityBadge
                                                     visibility={option.value}
@@ -225,7 +222,7 @@ export default function EditCommunityScreen() {
                                                 />
                                             </View>
                                             <Text style={styles.visibilitySubtitle}>
-                                                {option.subtitle}
+                                                {t(option.subtitleKey)}
                                             </Text>
                                         </TouchableOpacity>
                                     );
@@ -234,13 +231,13 @@ export default function EditCommunityScreen() {
                         )}
                     />
 
-                    <Text style={styles.sectionLabel}>Imágenes (opcional)</Text>
+                    <Text style={styles.sectionLabel}>{t('createCommunity.imagesLabel')}</Text>
                     <Controller
                         control={control}
                         name="avatar_url"
                         render={({ field: { value, onChange, onBlur } }) => (
                             <FormTextField
-                                label="Avatar (URL)"
+                                label={t('createCommunity.avatarLabel')}
                                 placeholder="https://..."
                                 value={value ?? ''}
                                 onChangeText={onChange}
@@ -259,7 +256,7 @@ export default function EditCommunityScreen() {
                         name="cover_image_url"
                         render={({ field: { value, onChange, onBlur } }) => (
                             <FormTextField
-                                label="Portada (URL)"
+                                label={t('createCommunity.coverLabel')}
                                 placeholder="https://..."
                                 value={value ?? ''}
                                 onChangeText={onChange}
@@ -286,7 +283,7 @@ export default function EditCommunityScreen() {
                         {update.isPending ? (
                             <ActivityIndicator color={COLORS.primary} />
                         ) : (
-                            <Text style={styles.submitText}>Guardar cambios</Text>
+                            <Text style={styles.submitText}>{t('editCommunity.submit')}</Text>
                         )}
                     </TouchableOpacity>
                 </ScrollView>

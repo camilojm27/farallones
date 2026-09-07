@@ -1,7 +1,9 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../constants/Colors';
+import { roleLabel } from '../utils/labels';
 import type { CommunityRoleKey } from '../types';
 
 interface Props {
@@ -10,37 +12,32 @@ interface Props {
 }
 
 interface RoleStyle {
-    label: string;
     icon: keyof typeof FontAwesome.glyphMap | null;
     tint: string;
     bg: string;
     border: string;
 }
 
-const ROLES: Record<string, RoleStyle> = {
+const ROLE_STYLES: Record<string, RoleStyle> = {
     owner: {
-        label: 'Creador',
         icon: 'star',
         tint: COLORS.text,
         bg: 'rgba(245, 184, 0, 0.18)',
         border: 'rgba(245, 184, 0, 0.45)',
     },
     admin: {
-        label: 'Admin',
         icon: 'shield',
         tint: COLORS.primary,
         bg: 'rgba(107, 76, 154, 0.12)',
         border: 'rgba(107, 76, 154, 0.25)',
     },
     moderator: {
-        label: 'Moderador',
         icon: 'gavel',
         tint: COLORS.accent,
         bg: 'rgba(255, 107, 107, 0.12)',
         border: 'rgba(255, 107, 107, 0.3)',
     },
     member: {
-        label: 'Miembro',
         icon: 'user',
         tint: COLORS.success,
         bg: 'rgba(90, 140, 111, 0.12)',
@@ -49,17 +46,18 @@ const ROLES: Record<string, RoleStyle> = {
 };
 
 export function RoleBadge({ role, size = 'md' }: Props) {
+    useTranslation(); // re-render on language change so roleLabel stays current
     if (!role) {
         return null;
     }
 
-    const config = ROLES[role] ?? {
-        label: role,
+    const config = ROLE_STYLES[role] ?? {
         icon: null,
         tint: COLORS.gray,
         bg: COLORS.lightGray,
         border: COLORS.lightGray,
     };
+    const label = roleLabel(role);
     const small = size === 'sm';
 
     return (
@@ -82,7 +80,7 @@ export function RoleBadge({ role, size = 'md' }: Props) {
                 />
             ) : null}
             <Text style={[styles.label, { color: config.tint }, small && styles.labelSm]}>
-                {config.label}
+                {label}
             </Text>
         </View>
     );

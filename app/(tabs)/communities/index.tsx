@@ -1,15 +1,33 @@
-import React, { useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, SectionList, StatusBar, Alert } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, SectionList, StatusBar, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Community } from '../../../types';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontAwesome } from '@expo/vector-icons';
 import { COLORS } from '../../../constants/Colors';
+import { Sheet } from '../../../components/ui';
+import { InviteService } from '../../../services/InviteService';
 import { useCommunityList } from '../../../hooks/useCommunity';
+import { roleLabel } from '../../../utils/labels';
 
 export default function CommunitiesScreen() {
     const router = useRouter();
+    const { t } = useTranslation();
     const communityQuery = useCommunityList();
+    const [codeSheetOpen, setCodeSheetOpen] = useState(false);
+    const [code, setCode] = useState('');
+
+    const redeemCode = () => {
+        const normalized = InviteService.normalizeCode(code);
+        if (!normalized) {
+            Alert.alert(t('communities.emptyCodeTitle'), t('communities.emptyCodeMessage'));
+            return;
+        }
+        setCodeSheetOpen(false);
+        setCode('');
+        router.push(`/invite/${normalized}` as any);
+    };
 
     const sections = useMemo(() => {
         const all = communityQuery.data ?? [];
@@ -19,16 +37,16 @@ export default function CommunitiesScreen() {
 
         const newSections: { title: string; data: Community[] }[] = [];
         if (owned.length > 0) {
-            newSections.push({ title: 'Administradas por mí', data: owned });
+            newSections.push({ title: t('communities.ownedSection'), data: owned });
         }
         if (member.length > 0) {
-            newSections.push({ title: 'Mis comunidades', data: member });
+            newSections.push({ title: t('communities.memberSection'), data: member });
         }
         if (discover.length > 0) {
-            newSections.push({ title: 'Descubrir comunidades', data: discover });
+            newSections.push({ title: t('communities.discoverSection'), data: discover });
         }
         return newSections;
-    }, [communityQuery.data]);
+    }, [communityQuery.data, t]);
 
     const onRefresh = () => {
         communityQuery.refetch();
@@ -47,8 +65,8 @@ export default function CommunitiesScreen() {
 
     if (communityQuery.isError) {
         const err = communityQuery.error;
-        const message = (err as any)?.response?.data?.message || (err as any)?.message || 'No se pudieron cargar las comunidades';
-        Alert.alert('Error', message);
+        const message = (err as any)?.response?.data?.message || (err as any)?.message || t('communities.loadError');
+        Alert.alert(t('communities.errorTitle'), message);
     }
 
     const renderCommunityItem = ({ item }: { item: Community }) => (
@@ -67,15 +85,15 @@ export default function CommunitiesScreen() {
             <View style={styles.cardFooter}>
                 <View style={styles.metaPill}>
                     <FontAwesome name="users" size={11} color={COLORS.primary} style={{ marginRight: 6 }} />
-                    <Text style={styles.metaText}>{item.member_count ?? 0} miembros</Text>
+                    <Text style={styles.metaText}>{t('communities.membersCount', { count: item.member_count ?? 0 })}</Text>
                 </View>
                 {item.viewer?.is_owner ? (
                     <View style={styles.ownerPill}>
-                        <Text style={styles.ownerPillText}>Owner</Text>
+                        <Text style={styles.ownerPillText}>{roleLabel('owner')}</Text>
                     </View>
                 ) : item.viewer?.is_member ? (
                     <View style={styles.memberPill}>
-                        <Text style={styles.memberPillText}>Miembro</Text>
+                        <Text style={styles.memberPillText}>{roleLabel('member')}</Text>
                     </View>
                 ) : null}
             </View>
@@ -92,14 +110,23 @@ export default function CommunitiesScreen() {
         <SafeAreaView style={styles.container} edges={['top']}>
             <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
             <View style={styles.header}>
-                <Text style={styles.headerTitle}>Comunidades</Text>
-                <TouchableOpacity
-                    style={styles.createButton}
-                    onPress={() => router.push('/(community)/create')}
-                >
-                    <FontAwesome name="plus" size={16} color={COLORS.primary} />
-                    <Text style={styles.createButtonText}>Crear</Text>
-                </TouchableOpacity>
+                <Text style={styles.headerTitle}>{t('tabs.communities')}</Text>
+                <View style={styles.headerActions}>
+                    <TouchableOpacity
+                        style={styles.codeButton}
+                        onPress={() => setCodeSheetOpen(true)}
+                    >
+                        <FontAwesome name="ticket" size={15} color={COLORS.primary} />
+                        <Text style={styles.codeButtonText}>{t('communities.code')}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={styles.createButton}
+                        onPress={() => router.push('/(community)/create')}
+                    >
+                        <FontAwesome name="plus" size={16} color={COLORS.primary} />
+                        <Text style={styles.createButtonText}>{t('communities.create')}</Text>
+                    </TouchableOpacity>
+                </View>
             </View>
 
             <SectionList
@@ -112,15 +139,39 @@ export default function CommunitiesScreen() {
                 }
                 ListEmptyComponent={() => (
                     <View style={styles.emptyContainer}>
-                        <Text style={styles.emptyText}>No se encontraron comunidades.</Text>
+                        <Text style={styles.emptyText}>{t('communities.empty')}</Text>
                         <TouchableOpacity onPress={onRefresh} style={styles.refreshButton}>
-                            <Text style={styles.refreshButtonText}>Actualizar</Text>
+                            <Text style={styles.refreshButtonText}>{t('communities.refresh')}</Text>
                         </TouchableOpacity>
                     </View>
                 )}
                 contentContainerStyle={styles.listContent}
                 stickySectionHeadersEnabled={false}
             />
+
+            <Sheet
+                visible={codeSheetOpen}
+                onClose={() => setCodeSheetOpen(false)}
+                title={t('communities.joinWithCode')}
+            >
+                <View style={styles.codeSheetBody}>
+                    <Text style={styles.codeSheetHint}>{t('communities.codeHint')}</Text>
+                    <TextInput
+                        style={styles.codeInput}
+                        value={code}
+                        onChangeText={(value) => setCode(value.toUpperCase())}
+                        placeholder="ABC123"
+                        placeholderTextColor={COLORS.gray}
+                        autoCapitalize="characters"
+                        autoCorrect={false}
+                        returnKeyType="go"
+                        onSubmitEditing={redeemCode}
+                    />
+                    <TouchableOpacity style={styles.codeSubmit} onPress={redeemCode} activeOpacity={0.85}>
+                        <Text style={styles.codeSubmitText}>{t('common.continue')}</Text>
+                    </TouchableOpacity>
+                </View>
+            </Sheet>
         </SafeAreaView>
     );
 }
@@ -168,6 +219,41 @@ const styles = StyleSheet.create({
         marginLeft: 6,
         fontSize: 14,
     },
+    headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    codeButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderRadius: 24,
+        borderWidth: 1,
+        borderColor: 'rgba(107, 76, 154, 0.25)',
+        backgroundColor: COLORS.white,
+    },
+    codeButtonText: { color: COLORS.primary, fontWeight: 'bold', fontSize: 14 },
+    codeSheetBody: { paddingBottom: 12, gap: 16 },
+    codeSheetHint: { fontSize: 14, color: COLORS.gray, lineHeight: 20 },
+    codeInput: {
+        backgroundColor: COLORS.background,
+        borderWidth: 1,
+        borderColor: COLORS.lightGray,
+        borderRadius: 12,
+        paddingVertical: 14,
+        paddingHorizontal: 16,
+        fontSize: 20,
+        fontWeight: '700',
+        letterSpacing: 4,
+        color: COLORS.text,
+        textAlign: 'center',
+    },
+    codeSubmit: {
+        backgroundColor: COLORS.primary,
+        paddingVertical: 15,
+        borderRadius: 14,
+        alignItems: 'center',
+    },
+    codeSubmitText: { color: COLORS.white, fontSize: 16, fontWeight: 'bold' },
     listContent: {
         padding: 20,
         paddingBottom: 100, // Make room for floating tab bar

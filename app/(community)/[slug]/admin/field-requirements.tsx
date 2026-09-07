@@ -1,16 +1,18 @@
 import React from 'react';
 import { useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import FieldRequirementsAdmin from '../../../../components/FieldRequirementsAdmin';
 
 export default function CommunityFieldRequirementsScreen() {
+    const { t } = useTranslation();
     const { slug } = useLocalSearchParams<{ slug: string }>();
 
     return (
         <FieldRequirementsAdmin
             scope="community"
             slug={slug}
-            title="Campos requeridos"
-            subtitle="Define qué datos pides a las personas cuando se unen a tu comunidad. Si ya los tienen en su perfil, no se les vuelven a pedir."
+            title={t('fieldReq.communityTitle')}
+            subtitle={t('fieldReq.communitySubtitle')}
         />
     );
 }

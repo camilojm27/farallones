@@ -45,16 +45,6 @@ export const CommunityService = {
         return response.data;
     },
 
-    joinCommunity: async (id: number, customFields: any = {}) => {
-        const response = await axios.post(`/communities/${id}/join`, { custom_fields: customFields });
-        return response.data;
-    },
-
-    leaveCommunity: async (id: number) => {
-        const response = await axios.post(`/communities/${id}/leave`, {});
-        return response.data;
-    },
-
     // ---------- Slug-based ----------
     listCommunities: async (): Promise<Community[]> => {
         const response = await axios.get<PaginatedResource<Community>>('/communities');

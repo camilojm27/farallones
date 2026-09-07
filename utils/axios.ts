@@ -1,5 +1,6 @@
 import axiosLib from "axios";
 import { getToken } from "../services/TokenService";
+import i18n from "../i18n";
 
 let onTokenExpired: (() => void) | null = null;
 let isHandling401 = false;
@@ -21,6 +22,9 @@ axios.interceptors.request.use(
     const token = await getToken();
     if (token) {
       request.headers.Authorization = `Bearer ${token}`;
+    }
+    if (i18n.language) {
+      request.headers["Accept-Language"] = i18n.language;
     }
     return request;
   },

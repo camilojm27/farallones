@@ -12,7 +12,9 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../constants/Colors';
+import i18n from '../i18n';
 import { Sheet } from './ui';
 import {
     useFieldRequirements,
@@ -37,22 +39,22 @@ interface Props {
 
 const VERIFICATION_LEVELS: {
     value: FieldVerificationLevel;
-    label: string;
-    hint: string;
+    labelKey: string;
+    hintKey: string;
     disabled?: boolean;
 }[] = [
-    { value: 'self_declared', label: 'Autodeclarado', hint: 'La persona lo escribe; no se verifica.' },
-    { value: 'org_verified', label: 'Verificado por la organización', hint: 'Un admin lo revisa antes de aprobar.' },
+    { value: 'self_declared', labelKey: 'fieldReq.selfDeclared', hintKey: 'fieldReq.selfDeclaredHint' },
+    { value: 'org_verified', labelKey: 'fieldReq.orgVerified', hintKey: 'fieldReq.orgVerifiedHint' },
     {
         value: 'system_verified',
-        label: 'Verificado por el sistema',
-        hint: 'Próximamente.',
+        labelKey: 'fieldReq.systemVerified',
+        hintKey: 'fieldReq.systemVerifiedHint',
         disabled: true,
     },
 ];
 
 export function humanizeFieldLabel(key: string | null | undefined): string {
-    if (!key) return 'Campo';
+    if (!key) return i18n.t('fieldReq.fieldFallback');
     return key
         .replace(/^profile\.fields\./, '')
         .replace(/\.label$/, '')
@@ -62,6 +64,7 @@ export function humanizeFieldLabel(key: string | null | undefined): string {
 
 export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }: Props) {
     const router = useRouter();
+    const { t } = useTranslation();
     const requirementsQuery = useFieldRequirements(scope, slug);
     const catalogQuery = useProfileFieldCatalog();
     const addRequirement = useAddFieldRequirement(scope, slug);
@@ -87,7 +90,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
             const def = catalog.find((d) => d.field_key === requirement.field_key);
             return humanizeFieldLabel(def?.i18n_label_key ?? requirement.field_key);
         }
-        return `Campo personalizado #${requirement.custom_field_id}`;
+        return t('fieldReq.customField', { id: requirement.custom_field_id });
     };
 
     const handleAdd = async (def: ProfileFieldDefinition) => {
@@ -101,7 +104,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
             });
             setAddOpen(false);
         } catch (error: any) {
-            Alert.alert('No se pudo agregar', error?.response?.data?.message ?? 'Intenta de nuevo.');
+            Alert.alert(t('fieldReq.addError'), error?.response?.data?.message ?? t('fieldReq.tryAgain'));
         }
     };
 
@@ -125,10 +128,10 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
     };
 
     const handleDelete = (requirement: FieldRequirement) => {
-        Alert.alert('Quitar campo', `¿Quitar "${labelFor(requirement)}" de los requisitos?`, [
-            { text: 'Cancelar', style: 'cancel' },
+        Alert.alert(t('fieldReq.removeTitle'), t('fieldReq.removeMessage', { label: labelFor(requirement) }), [
+            { text: t('common.cancel'), style: 'cancel' },
             {
-                text: 'Quitar',
+                text: t('fieldReq.remove'),
                 style: 'destructive',
                 onPress: () => deleteRequirement.mutate(requirement.id),
             },
@@ -140,7 +143,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
             <View style={styles.header}>
-                <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel="Volver">
+                <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel={t('common.back')}>
                     <Ionicons name="arrow-back" size={22} color={COLORS.primary} />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle} numberOfLines={1}>
@@ -157,7 +160,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                 ) : requirements.length === 0 ? (
                     <View style={styles.empty}>
                         <Ionicons name="list-outline" size={28} color={COLORS.gray} />
-                        <Text style={styles.emptyText}>Aún no pides ningún campo.</Text>
+                        <Text style={styles.emptyText}>{t('fieldReq.empty')}</Text>
                     </View>
                 ) : (
                     requirements.map((requirement, index) => (
@@ -166,7 +169,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                                 <View style={styles.reqTitleWrap}>
                                     <Text style={styles.reqTitle}>{labelFor(requirement)}</Text>
                                     <Text style={styles.reqType}>
-                                        {requirement.type === 'global' ? 'Catálogo' : 'Personalizado'}
+                                        {requirement.type === 'global' ? t('fieldReq.catalog') : t('fieldReq.custom')}
                                     </Text>
                                 </View>
                                 <View style={styles.reqActions}>
@@ -195,7 +198,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                             </View>
 
                             <View style={styles.requiredRow}>
-                                <Text style={styles.requiredLabel}>Obligatorio</Text>
+                                <Text style={styles.requiredLabel}>{t('fieldReq.required')}</Text>
                                 <Switch
                                     value={requirement.is_required}
                                     onValueChange={(v) => handleToggleRequired(requirement, v)}
@@ -204,7 +207,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                                 />
                             </View>
 
-                            <Text style={styles.verifLabel}>Nivel de verificación</Text>
+                            <Text style={styles.verifLabel}>{t('fieldReq.verificationLevel')}</Text>
                             {VERIFICATION_LEVELS.map((level) => {
                                 const selected = requirement.verification_level === level.value;
                                 return (
@@ -225,8 +228,8 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                                             color={selected ? COLORS.primary : COLORS.gray}
                                         />
                                         <View style={styles.verifTextWrap}>
-                                            <Text style={styles.verifText}>{level.label}</Text>
-                                            <Text style={styles.verifHint}>{level.hint}</Text>
+                                            <Text style={styles.verifText}>{t(level.labelKey)}</Text>
+                                            <Text style={styles.verifHint}>{t(level.hintKey)}</Text>
                                         </View>
                                     </TouchableOpacity>
                                 );
@@ -237,20 +240,18 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
 
                 <TouchableOpacity style={styles.addButton} onPress={() => setAddOpen(true)} activeOpacity={0.85}>
                     <Ionicons name="add" size={20} color={COLORS.white} />
-                    <Text style={styles.addButtonText}>Agregar campo</Text>
+                    <Text style={styles.addButtonText}>{t('fieldReq.addField')}</Text>
                 </TouchableOpacity>
 
                 {/* Preview */}
                 <View style={styles.previewCard}>
                     <View style={styles.previewHeader}>
                         <Ionicons name="eye-outline" size={18} color={COLORS.primary} />
-                        <Text style={styles.previewTitle}>Vista previa</Text>
+                        <Text style={styles.previewTitle}>{t('fieldReq.preview')}</Text>
                     </View>
-                    <Text style={styles.previewSubtitle}>
-                        Esto es lo que llenaría alguien que aún no tiene estos datos en su perfil:
-                    </Text>
+                    <Text style={styles.previewSubtitle}>{t('fieldReq.previewSubtitle')}</Text>
                     {requiredForPreview.length === 0 ? (
-                        <Text style={styles.previewEmpty}>Ningún campo obligatorio.</Text>
+                        <Text style={styles.previewEmpty}>{t('fieldReq.noRequired')}</Text>
                     ) : (
                         requiredForPreview.map((r) => (
                             <View key={r.id} style={styles.previewRow}>
@@ -259,7 +260,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                                 {r.verification_level === 'org_verified' ? (
                                     <View style={styles.verifBadge}>
                                         <Ionicons name="shield-checkmark" size={11} color={COLORS.primary} />
-                                        <Text style={styles.verifBadgeText}>Verificado</Text>
+                                        <Text style={styles.verifBadgeText}>{t('fieldReq.verified')}</Text>
                                     </View>
                                 ) : null}
                             </View>
@@ -269,11 +270,11 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
             </ScrollView>
 
             {/* Add sheet */}
-            <Sheet visible={addOpen} onClose={() => setAddOpen(false)} title="Agregar campo">
+            <Sheet visible={addOpen} onClose={() => setAddOpen(false)} title={t('fieldReq.addField')}>
                 <View style={styles.sheetBody}>
-                    <Text style={styles.sheetSection}>Del catálogo</Text>
+                    <Text style={styles.sheetSection}>{t('fieldReq.fromCatalog')}</Text>
                     {availableFields.length === 0 ? (
-                        <Text style={styles.sheetEmpty}>Ya agregaste todos los campos del catálogo.</Text>
+                        <Text style={styles.sheetEmpty}>{t('fieldReq.allAdded')}</Text>
                     ) : (
                         availableFields.map((def) => (
                             <TouchableOpacity
@@ -289,7 +290,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                                 {def.is_pii ? (
                                     <View style={styles.piiBadge}>
                                         <Ionicons name="lock-closed-outline" size={11} color={COLORS.primary} />
-                                        <Text style={styles.piiText}>Privado</Text>
+                                        <Text style={styles.piiText}>{t('fieldReq.private')}</Text>
                                     </View>
                                 ) : null}
                                 <Ionicons name="add-circle" size={22} color={COLORS.primary} />
@@ -297,12 +298,10 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                         ))
                     )}
 
-                    <Text style={styles.sheetSection}>Campo personalizado</Text>
+                    <Text style={styles.sheetSection}>{t('fieldReq.customFieldSection')}</Text>
                     <View style={styles.soonRow}>
                         <Ionicons name="construct-outline" size={16} color={COLORS.gray} />
-                        <Text style={styles.soonText}>
-                            La creación de campos personalizados llegará pronto.
-                        </Text>
+                        <Text style={styles.soonText}>{t('fieldReq.customSoon')}</Text>
                     </View>
                 </View>
             </Sheet>
