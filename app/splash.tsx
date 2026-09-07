@@ -1,26 +1,31 @@
 import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
 import React from "react";
-import { COLORS } from "../constants/Colors";
 import { Ionicons } from "@expo/vector-icons";
+import { useThemedStyles } from "../hooks/useThemedStyles";
+import { useTheme } from "../hooks/useTheme";
+import type { ThemeTokens } from "../theme";
 
 const SplashScreen = () => {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.container}>
       <View style={styles.iconContainer}>
-        <Ionicons name="compass" size={60} color={COLORS.white} />
+        <Ionicons name="compass" size={60} color={c.onBrand} />
       </View>
       <Text style={styles.title}>Farallones</Text>
-      <ActivityIndicator size="large" color={COLORS.secondary} style={styles.spinner} />
+      <ActivityIndicator size="large" color={c.highlight} style={styles.spinner} />
     </View>
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: COLORS.primary, // Using Morado Montaña for the splash
+    backgroundColor: c.brand,
   },
   iconContainer: {
     marginBottom: 20,
@@ -28,7 +33,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 36,
     fontWeight: "bold",
-    color: COLORS.white,
+    color: c.onBrand,
     letterSpacing: 2,
     marginBottom: 40,
   },

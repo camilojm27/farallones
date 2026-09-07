@@ -2,12 +2,16 @@ import { ScrollView, View, Text, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Button, Input, Card, Avatar, Badge, Tag, Sheet } from "../components/ui";
-import { colors } from "../constants/Colors";
 import { typography } from "../constants/typography";
 import { spacing } from "../constants/spacing";
 import { useState } from "react";
+import { useThemedStyles } from "../hooks/useThemedStyles";
+import { useTheme } from "../hooks/useTheme";
+import type { ThemeTokens } from "../theme";
 
 export default function Playground() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [sheetVisible, setSheetVisible] = useState(false);
 
   return (
@@ -15,7 +19,7 @@ export default function Playground() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Text style={styles.sectionTitle}>Colors</Text>
         <View style={styles.colorGrid}>
-          {Object.entries(colors).map(([name, value]) => (
+          {Object.entries(c).map(([name, value]) => (
             <View key={name} style={styles.colorSwatch}>
               <View style={[styles.swatch, { backgroundColor: value }]} />
               <Text style={styles.swatchLabel}>
@@ -27,7 +31,7 @@ export default function Playground() {
 
         <Text style={styles.sectionTitle}>Typography</Text>
         {Object.keys(typography.sizes).map((key) => (
-          <Text key={key} style={{ fontSize: typography.sizes[key as keyof typeof typography.sizes], color: colors.rockGray, marginBottom: 4 }}>
+          <Text key={key} style={{ fontSize: typography.sizes[key as keyof typeof typography.sizes], color: c.textPrimary, marginBottom: 4 }}>
             {key}: {typography.sizes[key as keyof typeof typography.sizes]}px — El alto valle nos llama
           </Text>
         ))}
@@ -36,7 +40,7 @@ export default function Playground() {
         <View style={styles.spacingGrid}>
           {Object.entries(spacing).map(([key, value]) => (
             <View key={key} style={styles.spacingItem}>
-              <View style={{ width: value, height: value, backgroundColor: colors.mountainPurple, borderRadius: 2 }} />
+              <View style={{ width: value, height: value, backgroundColor: c.brand, borderRadius: 2 }} />
               <Text style={styles.swatchLabel}>{key}: {value}px</Text>
             </View>
           ))}
@@ -56,8 +60,8 @@ export default function Playground() {
 
         <Text style={styles.sectionTitle}>Card</Text>
         <Card onPress={() => {}} style={styles.buttonSpacing}>
-          <Text style={{ color: colors.rockGray, fontSize: typography.sizes.base, fontWeight: typography.weights.semibold }}>Touchable Card</Text>
-          <Text style={{ color: colors.gray, fontSize: typography.sizes.sm, marginTop: 4 }}>Press me to see feedback</Text>
+          <Text style={{ color: c.textPrimary, fontSize: typography.sizes.base, fontWeight: typography.weights.semibold }}>Touchable Card</Text>
+          <Text style={{ color: c.textSecondary, fontSize: typography.sizes.sm, marginTop: 4 }}>Press me to see feedback</Text>
         </Card>
 
         <Text style={styles.sectionTitle}>Avatar</Text>
@@ -97,7 +101,7 @@ export default function Playground() {
       </View>
 
       <Sheet visible={sheetVisible} onClose={() => setSheetVisible(false)} title="Example Sheet">
-        <Text style={{ color: colors.rockGray, fontSize: typography.sizes.base }}>
+        <Text style={{ color: c.textPrimary, fontSize: typography.sizes.base }}>
           This is a bottom sheet content. You can put anything here — forms, lists, actions, etc.
         </Text>
         <View style={{ height: spacing["3xl"] }} />
@@ -106,10 +110,11 @@ export default function Playground() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.mistWhite,
+    backgroundColor: c.background,
   },
   scroll: {
     padding: spacing.xl,
@@ -117,7 +122,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: typography.sizes["2xl"],
     fontWeight: typography.weights.bold,
-    color: colors.mountainPurple,
+    color: c.brand,
     marginTop: spacing.xl,
     marginBottom: spacing.md,
   },
@@ -134,11 +139,11 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: c.border,
   },
   swatchLabel: {
     fontSize: typography.sizes.xs,
-    color: colors.gray,
+    color: c.textSecondary,
     marginTop: spacing.xs,
     textAlign: "center",
   },

@@ -19,9 +19,11 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Ionicons } from "@expo/vector-icons";
-import { COLORS } from "../constants/Colors";
 import { spacing } from "../constants/spacing";
 import { typography } from "../constants/typography";
+import { useThemedStyles } from "../hooks/useThemedStyles";
+import { useTheme } from "../hooks/useTheme";
+import type { ThemeTokens } from "../theme";
 
 type RegisterFormData = {
   first_name: string;
@@ -32,6 +34,8 @@ type RegisterFormData = {
 };
 
 export default function Register() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const { setUser } = useContext(AuthContext);
   const [generalError, setGeneralError] = useState<string>("");
@@ -104,7 +108,7 @@ export default function Register() {
         >
           <View style={styles.header}>
             <View style={styles.iconContainer}>
-              <Ionicons name="trail-sign-outline" size={40} color={COLORS.white} />
+              <Ionicons name="trail-sign-outline" size={40} color={c.surface} />
             </View>
             <Text style={styles.title}>{t("auth.register.title")}</Text>
             <Text style={styles.subtitle}>{t("auth.register.subtitle")}</Text>
@@ -209,9 +213,10 @@ export default function Register() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
   wrapper: {
-    backgroundColor: COLORS.background,
+    backgroundColor: c.background,
     flex: 1,
   },
   flex: {
@@ -230,12 +235,12 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: 80,
     height: 80,
-    backgroundColor: COLORS.primary,
+    backgroundColor: c.brand,
     borderRadius: 40,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: spacing.xl,
-    shadowColor: COLORS.primary,
+    shadowColor: c.brand,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.4,
     shadowRadius: 16,
@@ -244,24 +249,24 @@ const styles = StyleSheet.create({
   title: {
     fontSize: typography.sizes["3xl"],
     fontWeight: typography.weights.bold,
-    color: COLORS.text,
+    color: c.textPrimary,
     marginTop: spacing.sm,
   },
   subtitle: {
     fontSize: typography.sizes.base,
-    color: COLORS.gray,
+    color: c.textSecondary,
     marginTop: spacing.sm,
   },
   errorContainer: {
-    backgroundColor: "rgba(255, 107, 107, 0.1)",
+    backgroundColor: c.danger,
     padding: 14,
     borderRadius: 12,
     marginBottom: spacing.xl,
     borderWidth: 1,
-    borderColor: "rgba(255, 107, 107, 0.3)",
+    borderColor: c.danger,
   },
   generalError: {
-    color: COLORS.accent,
+    color: c.danger,
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.semibold,
     textAlign: "center",
@@ -272,11 +277,11 @@ const styles = StyleSheet.create({
     marginTop: spacing["2xl"],
   },
   loginText: {
-    color: COLORS.gray,
+    color: c.textSecondary,
     fontSize: 15,
   },
   loginLink: {
-    color: COLORS.primary,
+    color: c.brand,
     fontSize: 15,
     fontWeight: typography.weights.bold,
     marginLeft: spacing.xs,

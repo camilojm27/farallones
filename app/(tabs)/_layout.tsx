@@ -4,9 +4,12 @@ import { useContext } from "react";
 import { View, Text, StyleSheet, ColorValue } from "react-native";
 import { useTranslation } from "react-i18next";
 import { AuthContext } from "../../context/AuthContext";
-import { COLORS } from "../../constants/Colors";
+import { useThemedStyles } from "../../hooks/useThemedStyles";
+import { useTheme } from "../../hooks/useTheme";
+import type { ThemeTokens } from "../../theme";
 
 function DrawnTabBackground() {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View pointerEvents="none" style={styles.drawnTabBackground}>
       <View style={styles.drawnFill} />
@@ -40,6 +43,7 @@ function TabIcon({
   color: ColorValue;
   size?: number;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.tabIconContainer}>
       <FontAwesome size={size} name={name} color={color} />
@@ -48,6 +52,7 @@ function TabIcon({
 }
 
 function OfflineBanner() {
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   return (
     <View style={styles.banner}>
@@ -57,6 +62,8 @@ function OfflineBanner() {
 }
 
 export default function TabLayout() {
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const { isOffline } = useContext(AuthContext);
 
@@ -65,8 +72,8 @@ export default function TabLayout() {
       {isOffline && <OfflineBanner />}
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: COLORS.secondary,
-          tabBarInactiveTintColor: COLORS.white,
+          tabBarActiveTintColor: c.tabBarActive,
+          tabBarInactiveTintColor: c.tabBarInactive,
           tabBarStyle: styles.tabBar,
           tabBarItemStyle: styles.tabBarItem,
           tabBarIconStyle: styles.tabBarIcon,
@@ -116,10 +123,11 @@ export default function TabLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: c.background,
   },
   tabBar: {
     position: "absolute",
@@ -134,7 +142,7 @@ const styles = StyleSheet.create({
     paddingTop: 0,
     paddingBottom: 0,
     overflow: "visible",
-    shadowColor: COLORS.text,
+    shadowColor: c.textPrimary,
     shadowOffset: {
       width: 0,
       height: 10,
@@ -160,7 +168,7 @@ const styles = StyleSheet.create({
   },
   drawnFill: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: COLORS.primary,
+    backgroundColor: c.tabBarBackground,
     borderRadius: 34,
   },
   mountainRidge: {
@@ -175,12 +183,12 @@ const styles = StyleSheet.create({
     top: -15,
     width: 38,
     height: 38,
-    backgroundColor: COLORS.primary,
+    backgroundColor: c.tabBarBackground,
     borderTopWidth: 1.5,
     borderLeftWidth: 1.5,
-    borderColor: "rgba(250, 250, 250, 0.45)",
+    borderColor: c.borderOnBrand,
     borderTopLeftRadius: 8,
-    shadowColor: COLORS.text,
+    shadowColor: c.shadow,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,
     shadowRadius: 4,
@@ -221,7 +229,7 @@ const styles = StyleSheet.create({
     width: 13,
     height: 2,
     borderRadius: 999,
-    backgroundColor: "rgba(245, 184, 0, 0.55)",
+    backgroundColor: c.tabBarRidgeHighlight,
     transform: [{ rotate: "-8deg" }],
   },
   mountainPeakHighlightSmall: {
@@ -231,14 +239,14 @@ const styles = StyleSheet.create({
     width: 9,
     height: 2,
     borderRadius: 999,
-    backgroundColor: "rgba(250, 250, 250, 0.5)",
+    backgroundColor: c.tabBarRidgeLine,
     transform: [{ rotate: "-10deg" }],
   },
   ridgeSketchLine: {
     position: "absolute",
     height: 2,
     borderRadius: 999,
-    backgroundColor: "rgba(250, 250, 250, 0.34)",
+    backgroundColor: c.tabBarRidgeLine,
   },
   ridgeSketchLineOne: {
     left: 2,
@@ -266,14 +274,14 @@ const styles = StyleSheet.create({
     borderRadius: 23,
   },
   banner: {
-    backgroundColor: COLORS.secondary,
+    backgroundColor: c.highlight,
     paddingVertical: 8,
     paddingHorizontal: 16,
     alignItems: "center",
     zIndex: 10,
   },
   bannerText: {
-    color: COLORS.text,
+    color: c.onHighlight,
     fontSize: 13,
     fontWeight: "600",
   },
