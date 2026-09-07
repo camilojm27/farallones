@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { colors } from "../constants/Colors";
 import { typography } from "../constants/typography";
 import { spacing } from "../constants/spacing";
 import { Sheet } from "./ui";
 import { CountrySelector } from "./CountrySelector";
+import i18n from "../i18n";
 import type { RegistrationRequirement, ProfileFieldDataType } from "../types";
 
 /**
@@ -36,6 +38,7 @@ function isEnumWithOptions(req: RegistrationRequirement): boolean {
 }
 
 export function DynamicProfileField({ requirement, value, onChange, error }: DynamicProfileFieldProps) {
+  const { t } = useTranslation();
   const dataType = (requirement.data_type ?? "string") as ProfileFieldDataType | string;
 
   return (
@@ -48,7 +51,7 @@ export function DynamicProfileField({ requirement, value, onChange, error }: Dyn
         {requirement.is_pii && (
           <View style={styles.piiBadge}>
             <Ionicons name="lock-closed-outline" size={11} color={colors.mountainPurple} />
-            <Text style={styles.piiText}>Privado</Text>
+            <Text style={styles.piiText}>{t("dynField.private")}</Text>
           </View>
         )}
       </View>
@@ -194,10 +197,9 @@ function PlainTextInput({ value, onChange, error, keyboardType, placeholder, mul
   );
 }
 
-const MONTHS_ES = [
-  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
-];
+function getMonthNames(): string[] {
+  return i18n.t("dynField.months", { returnObjects: true }) as unknown as string[];
+}
 
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
@@ -219,6 +221,8 @@ interface DatePickerFieldProps {
  * that opens a Modal with day / month / year columns and writes back YYYY-MM-DD.
  */
 function DatePickerField({ value, onChange, error, validationRules }: DatePickerFieldProps) {
+  const { t } = useTranslation();
+  const monthNames = getMonthNames();
   const now = new Date();
   const currentYear = now.getFullYear();
   // before_or_equal: today → birth-style date, only the past makes sense.
@@ -266,7 +270,7 @@ function DatePickerField({ value, onChange, error, validationRules }: DatePicker
       >
         <Ionicons name="calendar-outline" size={16} color={colors.gray} style={styles.icon} />
         <Text style={[styles.pickerValue, !value && styles.placeholder]}>
-          {value || "AAAA-MM-DD"}
+          {value || t("dynField.datePlaceholder")}
         </Text>
         <Ionicons name="chevron-down" size={16} color={colors.gray} />
       </TouchableOpacity>
@@ -275,23 +279,23 @@ function DatePickerField({ value, onChange, error, validationRules }: DatePicker
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setOpen(false)} />
         <View style={styles.dateSheet}>
           <View style={styles.dateHeader}>
-            <Text style={styles.dateTitle}>Selecciona la fecha</Text>
+            <Text style={styles.dateTitle}>{t("dynField.selectDate")}</Text>
           </View>
           <View style={styles.wheelRow}>
             <WheelColumn
-              label="Día"
+              label={t("dynField.day")}
               items={days.map((d) => ({ key: d, label: String(d) }))}
               selected={safeDay}
               onSelect={setDay}
             />
             <WheelColumn
-              label="Mes"
-              items={MONTHS_ES.map((name, i) => ({ key: i + 1, label: name }))}
+              label={t("dynField.month")}
+              items={monthNames.map((name, i) => ({ key: i + 1, label: name }))}
               selected={month}
               onSelect={setMonth}
             />
             <WheelColumn
-              label="Año"
+              label={t("dynField.year")}
               items={years.map((y) => ({ key: y, label: String(y) }))}
               selected={year}
               onSelect={setYear}
@@ -299,7 +303,7 @@ function DatePickerField({ value, onChange, error, validationRules }: DatePicker
           </View>
           <View style={styles.dateActions}>
             <TouchableOpacity style={styles.dateConfirm} onPress={confirm}>
-              <Text style={styles.dateConfirmText}>Listo</Text>
+              <Text style={styles.dateConfirmText}>{t("dynField.done")}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -414,6 +418,7 @@ interface EnumPickerProps {
 }
 
 function EnumPicker({ options, value, onChange, error, label }: EnumPickerProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   return (
@@ -424,7 +429,7 @@ function EnumPicker({ options, value, onChange, error, label }: EnumPickerProps)
         style={[styles.input, styles.iconInputRow, error && styles.inputError]}
       >
         <Text style={[styles.pickerValue, !value && styles.placeholder]}>
-          {value ? humanize(value) : "Selecciona una opción"}
+          {value ? humanize(value) : t("dynField.selectOption")}
         </Text>
         <Ionicons name="chevron-down" size={16} color={colors.gray} />
       </TouchableOpacity>
@@ -504,12 +509,11 @@ function StructuredInput({ validationRules, value, onChange, error }: Structured
 }
 
 function IdentityDocumentPlaceholder() {
+  const { t } = useTranslation();
   return (
     <View style={styles.placeholderBox}>
       <Ionicons name="card-outline" size={18} color={colors.gray} />
-      <Text style={styles.placeholderText}>
-        Gestiona tus documentos de identidad desde Perfil.
-      </Text>
+      <Text style={styles.placeholderText}>{t("dynField.identityDocHint")}</Text>
     </View>
   );
 }

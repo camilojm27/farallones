@@ -8,6 +8,7 @@ export interface User {
   username?: string;
   phone_number?: string | null;
   country_code?: string | null;
+  locale?: "es" | "en" | null;
   email_verified_at?: string | null;
   created_at: string;
   updated_at: string;

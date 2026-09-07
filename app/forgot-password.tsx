@@ -7,8 +7,9 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
 } from "react-native";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import FormTextField from "../components/FormTextField";
 import { Button } from "../components/ui";
 import { sendPasswordResetLink } from "../services/AuthService";
@@ -20,15 +21,19 @@ import { COLORS } from "../constants/Colors";
 import { spacing } from "../constants/spacing";
 import { typography } from "../constants/typography";
 
-const ForgotPasswordSchema = z.object({
-  email: z.string().email("Please enter a valid email address."),
-});
-
-type ForgotPasswordFormData = z.infer<typeof ForgotPasswordSchema>;
+type ForgotPasswordFormData = {
+  email: string;
+};
 
 export default function ForgotPassword() {
+  const { t } = useTranslation();
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  const schema = useMemo(
+    () => z.object({ email: z.string().email(t("auth.validation.emailInvalid")) }),
+    [t]
+  );
 
   const {
     control,
@@ -36,7 +41,7 @@ export default function ForgotPassword() {
     formState: { errors },
     setError,
   } = useForm<ForgotPasswordFormData>({
-    resolver: zodResolver(ForgotPasswordSchema),
+    resolver: zodResolver(schema),
   });
 
   async function handleForgotPassword(data: ForgotPasswordFormData) {
@@ -51,12 +56,12 @@ export default function ForgotPassword() {
         if (apiErrors) {
           setError("email", { message: apiErrors[0] });
         } else {
-          setError("email", { message: "Please enter a valid email address." });
+          setError("email", { message: t("auth.validation.emailInvalid") });
         }
       } else if (!error.response) {
-        setError("email", { message: "Cannot reach the server. Please check your connection." });
+        setError("email", { message: t("errors.network") });
       } else {
-        setError("email", { message: "An unexpected error occurred. Please try again." });
+        setError("email", { message: t("errors.unexpected") });
       }
     } finally {
       setIsLoading(false);
@@ -73,10 +78,8 @@ export default function ForgotPassword() {
           <View style={styles.iconContainer}>
             <Ionicons name="mail-outline" size={40} color={COLORS.white} />
           </View>
-          <Text style={styles.title}>¿Olvidaste tu contraseña?</Text>
-          <Text style={styles.subtitle}>
-            Ingresa tu correo y te enviaremos un enlace de recuperación.
-          </Text>
+          <Text style={styles.title}>{t("auth.forgot.title")}</Text>
+          <Text style={styles.subtitle}>{t("auth.forgot.subtitle")}</Text>
         </View>
 
         {successMessage ? (
@@ -91,7 +94,7 @@ export default function ForgotPassword() {
           name="email"
           render={({ field: { onChange, onBlur, value } }) => (
             <FormTextField
-              label="Correo electrónico"
+              label={t("auth.fields.email")}
               value={value}
               onBlur={onBlur}
               onChangeText={onChange}
@@ -102,7 +105,7 @@ export default function ForgotPassword() {
         />
 
         <Button
-          title="Enviar enlace"
+          title={t("auth.forgot.submit")}
           onPress={handleSubmit(handleForgotPassword)}
           variant="primary"
           loading={isLoading}
@@ -114,7 +117,7 @@ export default function ForgotPassword() {
           onPress={() => router.back()}
         >
           <Ionicons name="arrow-back" size={16} color={COLORS.primary} />
-          <Text style={styles.backText}>Volver a iniciar sesión</Text>
+          <Text style={styles.backText}>{t("auth.forgot.back")}</Text>
         </TouchableOpacity>
       </KeyboardAvoidingView>
     </SafeAreaView>

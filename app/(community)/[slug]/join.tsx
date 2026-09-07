@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { colors } from "../../../constants/Colors";
 import { spacing } from "../../../constants/spacing";
 import { typography } from "../../../constants/typography";
@@ -44,6 +45,7 @@ function fieldLabel(field: RegistrationRequirement): string {
 }
 
 export default function CommunityJoinScreen() {
+  const { t } = useTranslation();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const formQuery = useCommunityJoinForm(slug);
   const requestJoin = useRequestJoinCommunity(slug ?? "");
@@ -66,7 +68,7 @@ export default function CommunityJoinScreen() {
     for (const field of pendingFields) {
       const id = fieldId(field);
       if (field.is_required && !isPresent(values[id])) {
-        nextErrors[id] = `${fieldLabel(field)} es obligatorio`;
+        nextErrors[id] = t("join.fieldRequired", { field: fieldLabel(field) });
       }
     }
     setErrors(nextErrors);
@@ -116,10 +118,10 @@ export default function CommunityJoinScreen() {
           const nextErrors: Record<string, string> = {};
           for (const item of missing) {
             const id = item.field_key ?? `custom:${item.custom_field_id}`;
-            nextErrors[id] = "Este dato es obligatorio";
+            nextErrors[id] = t("join.dataRequired");
           }
           setErrors(nextErrors);
-          setGeneralError("Te faltan algunos datos para enviar la solicitud.");
+          setGeneralError(t("join.missingData"));
           return;
         }
 
@@ -127,17 +129,17 @@ export default function CommunityJoinScreen() {
         setGeneralError(
           serverErrors
             ? Object.values(serverErrors).flat().join("\n")
-            : err.response.data?.message ?? "Revisa los datos e intenta de nuevo.",
+            : err.response.data?.message ?? t("join.checkData"),
         );
         return;
       }
 
       if (err?.response?.status === 409) {
-        setGeneralError(err.response.data?.message ?? "Ya tienes una solicitud pendiente.");
+        setGeneralError(err.response.data?.message ?? t("join.pendingRequest"));
         return;
       }
 
-      setGeneralError(err?.response?.data?.message ?? "No pudimos enviar la solicitud. Intenta de nuevo.");
+      setGeneralError(err?.response?.data?.message ?? t("join.sendError"));
     }
   };
 
@@ -153,8 +155,8 @@ export default function CommunityJoinScreen() {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
         <Ionicons name="alert-circle-outline" size={42} color={colors.gray} />
-        <Text style={styles.emptyTitle}>No pudimos cargar el formulario</Text>
-        <Button title="Volver" variant="secondary" onPress={() => router.back()} style={styles.centerButton} />
+        <Text style={styles.emptyTitle}>{t("join.loadError")}</Text>
+        <Button title={t("common.back")} variant="secondary" onPress={() => router.back()} style={styles.centerButton} />
       </SafeAreaView>
     );
   }
@@ -162,10 +164,10 @@ export default function CommunityJoinScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerButton} onPress={() => router.back()} accessibilityLabel="Volver">
+        <TouchableOpacity style={styles.headerButton} onPress={() => router.back()} accessibilityLabel={t("common.back")}>
           <Ionicons name="chevron-back" size={22} color={colors.rockGray} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Solicitud de ingreso</Text>
+        <Text style={styles.headerTitle}>{t("join.title")}</Text>
         <View style={styles.headerButton} />
       </View>
 
@@ -179,18 +181,20 @@ export default function CommunityJoinScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.introCard}>
-            <Text style={styles.kicker}>Comunidad</Text>
+            <Text style={styles.kicker}>{t("join.kicker")}</Text>
             <Text style={styles.communityName}>{form.community.name}</Text>
-            <Text style={styles.introText}>
-              Envía tu solicitud con los datos que la comunidad necesita revisar.
-            </Text>
+            <Text style={styles.introText}>{t("join.intro")}</Text>
           </View>
 
           {requirements.length > 0 && (
             <View style={styles.summaryBox}>
               <Ionicons name="checkmark-circle-outline" size={20} color={colors.trailGreen} />
               <Text style={styles.summaryText}>
-                Ya tienes {satisfiedCount} de {requirements.length} datos. Te faltan {pendingFields.length}.
+                {t("join.progress", {
+                  satisfied: satisfiedCount,
+                  total: requirements.length,
+                  pending: pendingFields.length,
+                })}
               </Text>
             </View>
           )}
@@ -215,12 +219,12 @@ export default function CommunityJoinScreen() {
           })}
 
           <View style={styles.messageBlock}>
-            <Text style={styles.messageLabel}>Mensaje para los administradores</Text>
+            <Text style={styles.messageLabel}>{t("join.messageLabel")}</Text>
             <TextInput
               style={styles.messageInput}
               value={message}
               onChangeText={setMessage}
-              placeholder="Cuéntales brevemente por qué quieres unirte"
+              placeholder={t("join.messagePlaceholder")}
               placeholderTextColor={colors.gray}
               multiline
               textAlignVertical="top"
@@ -228,7 +232,7 @@ export default function CommunityJoinScreen() {
           </View>
 
           <Button
-            title="Enviar solicitud"
+            title={t("join.submit")}
             variant="primary"
             onPress={submit}
             loading={requestJoin.isPending}

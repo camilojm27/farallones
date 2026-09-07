@@ -7,8 +7,9 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
 } from "react-native";
-import React, { useState, useContext } from "react";
+import React, { useMemo, useState, useContext } from "react";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import FormTextField from "../components/FormTextField";
 import { Button } from "../components/ui";
 import { loadUser, login } from "../services/AuthService";
@@ -21,24 +22,32 @@ import { COLORS } from "../constants/Colors";
 import { spacing } from "../constants/spacing";
 import { typography } from "../constants/typography";
 
-const LoginSchema = z.object({
-  email: z.email("Please enter a valid email address."),
-  password: z.string().min(8, "Password must be at least 8 characters long."),
-});
-
-type LoginFormData = z.infer<typeof LoginSchema>;
+type LoginFormData = {
+  email: string;
+  password: string;
+};
 
 export default function Login() {
+  const { t } = useTranslation();
   const { setUser } = useContext(AuthContext);
   const [generalError, setGeneralError] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
+
+  const schema = useMemo(
+    () =>
+      z.object({
+        email: z.email(t("auth.validation.emailInvalid")),
+        password: z.string().min(8, t("auth.validation.passwordMin", { count: 8 })),
+      }),
+    [t]
+  );
 
   const {
     control,
     handleSubmit,
     formState: { errors },
   } = useForm<LoginFormData>({
-    resolver: zodResolver(LoginSchema),
+    resolver: zodResolver(schema),
   });
 
   async function handleLogin(data: LoginFormData) {
@@ -58,12 +67,12 @@ export default function Login() {
         if (errors) {
           setGeneralError(Object.values(errors).flat().join("\n"));
         } else {
-          setGeneralError(error.response.data?.message ?? "Please check your credentials.");
+          setGeneralError(error.response.data?.message ?? t("errors.credentials"));
         }
       } else if (!error.response) {
-        setGeneralError("Cannot reach the server. Please check your connection.");
+        setGeneralError(t("errors.network"));
       } else {
-        setGeneralError("An unexpected error occurred. Please try again.");
+        setGeneralError(t("errors.unexpected"));
       }
     } finally {
       setIsLoading(false);
@@ -80,8 +89,8 @@ export default function Login() {
           <View style={styles.iconContainer}>
             <Ionicons name="compass-outline" size={40} color={COLORS.white} />
           </View>
-          <Text style={styles.title}>¡Bienvenido de vuelta!</Text>
-          <Text style={styles.subtitle}>Inicia sesión para tu próxima aventura</Text>
+          <Text style={styles.title}>{t("auth.login.title")}</Text>
+          <Text style={styles.subtitle}>{t("auth.login.subtitle")}</Text>
         </View>
 
         {generalError ? (
@@ -95,7 +104,7 @@ export default function Login() {
           name="email"
           render={({ field: { onChange, onBlur, value } }) => (
             <FormTextField
-              label="Correo electrónico"
+              label={t("auth.fields.email")}
               value={value}
               onBlur={onBlur}
               onChangeText={onChange}
@@ -109,7 +118,7 @@ export default function Login() {
           name="password"
           render={({ field: { onChange, onBlur, value } }) => (
             <FormTextField
-              label="Contraseña"
+              label={t("auth.fields.password")}
               value={value}
               onBlur={onBlur}
               onChangeText={onChange}
@@ -122,20 +131,20 @@ export default function Login() {
           style={styles.forgotPassword}
           onPress={() => router.push("/forgot-password")}
         >
-          <Text style={styles.forgotPasswordText}>¿Olvidaste tu contraseña?</Text>
+          <Text style={styles.forgotPasswordText}>{t("auth.login.forgot")}</Text>
         </TouchableOpacity>
 
         <Button
-          title="Iniciar Sesión"
+          title={t("auth.login.submit")}
           onPress={handleSubmit(handleLogin)}
           variant="primary"
           loading={isLoading}
         />
 
         <View style={styles.registerLinkContainer}>
-          <Text style={styles.registerText}>¿No tienes una cuenta?</Text>
+          <Text style={styles.registerText}>{t("auth.login.noAccount")}</Text>
           <TouchableOpacity onPress={() => router.push("/register")}>
-            <Text style={styles.registerLink}>Regístrate aquí</Text>
+            <Text style={styles.registerLink}>{t("auth.login.registerLink")}</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

@@ -2,6 +2,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Tabs } from "expo-router";
 import { useContext } from "react";
 import { View, Text, StyleSheet, ColorValue } from "react-native";
+import { useTranslation } from "react-i18next";
 import { AuthContext } from "../../context/AuthContext";
 import { COLORS } from "../../constants/Colors";
 
@@ -47,16 +48,16 @@ function TabIcon({
 }
 
 function OfflineBanner() {
+  const { t } = useTranslation();
   return (
     <View style={styles.banner}>
-      <Text style={styles.bannerText}>
-        Service unavailable — showing cached data
-      </Text>
+      <Text style={styles.bannerText}>{t("tabs.offline")}</Text>
     </View>
   );
 }
 
 export default function TabLayout() {
+  const { t } = useTranslation();
   const { isOffline } = useContext(AuthContext);
 
   return (
@@ -77,7 +78,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="index"
           options={{
-            title: "Home",
+            title: t("tabs.home"),
             tabBarIcon: ({ color }) => (
               <TabIcon name="compass" color={color} />
             ),
@@ -86,7 +87,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="communities"
           options={{
-            title: "Communities",
+            title: t("tabs.communities"),
             tabBarIcon: ({ color }) => (
               <TabIcon name="users" color={color} />
             ),
@@ -95,7 +96,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="profile"
           options={{
-            title: "Profile",
+            title: t("tabs.profile"),
             tabBarIcon: ({ color }) => (
               <TabIcon name="user" color={color} />
             ),
@@ -104,7 +105,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="settings"
           options={{
-            title: "Settings",
+            title: t("tabs.settings"),
             tabBarIcon: ({ color }) => (
               <TabIcon name="cog" color={color} />
             ),

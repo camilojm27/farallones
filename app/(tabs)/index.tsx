@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import React, { useContext } from "react";
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { AuthContext } from "../../context/AuthContext";
 import { colors } from "../../constants/Colors";
 import { spacing } from "../../constants/spacing";
@@ -16,10 +17,12 @@ import { typography } from "../../constants/typography";
 import { Badge, Avatar, Button } from "../../components/ui";
 import { Ionicons } from "@expo/vector-icons";
 import { useFeed } from "../../hooks/useFeed";
+import i18n from "../../i18n";
 import type { Community, EventDetail } from "../../types";
 
 function formatEventDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("es-CO", {
+  const tag = i18n.language === "en" ? "en-US" : "es-CO";
+  return new Date(iso).toLocaleDateString(tag, {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -29,6 +32,7 @@ function formatEventDate(iso: string): string {
 }
 
 export default function Home() {
+  const { t } = useTranslation();
   const { user } = useContext(AuthContext);
   const router = useRouter();
   const feedQuery = useFeed();
@@ -55,8 +59,8 @@ export default function Home() {
         <View style={styles.headerLeft}>
           <Avatar name={`${user?.first_name} ${user?.last_name}`} size={28} />
           <View style={styles.headerText}>
-            <Text style={styles.greeting}>{user?.first_name || "Aventurero"}</Text>
-            <Text style={styles.subtitle}>¿Listo para tu próxima aventura?</Text>
+            <Text style={styles.greeting}>{user?.first_name || t("home.greetingFallback")}</Text>
+            <Text style={styles.subtitle}>{t("home.subtitle")}</Text>
           </View>
         </View>
         <TouchableOpacity style={styles.notificationBtn}>
@@ -69,12 +73,12 @@ export default function Home() {
         <FeedSkeleton />
       ) : (
         <>
-          <Section title="Tus comunidades">
+          <Section title={t("home.yourCommunities")}>
             {communities.length === 0 ? (
               <EmptyCard
                 icon="people-outline"
-                text="Aún no perteneces a ninguna comunidad."
-                ctaLabel="Explorar comunidades"
+                text={t("home.noCommunities")}
+                ctaLabel={t("home.exploreCommunities")}
                 onPress={() => router.push("/(tabs)/communities")}
               />
             ) : (
@@ -104,12 +108,12 @@ export default function Home() {
             )}
           </Section>
 
-          <Section title="Próximos eventos">
+          <Section title={t("home.upcomingEvents")}>
             {upcoming.length === 0 ? (
               <EmptyCard
                 icon="calendar-outline"
-                text="No tienes eventos próximos."
-                ctaLabel="Descubre eventos"
+                text={t("home.noUpcoming")}
+                ctaLabel={t("home.discoverEvents")}
                 onPress={() => router.push("/(tabs)/communities")}
               />
             ) : (
@@ -124,7 +128,7 @@ export default function Home() {
           </Section>
 
           {discover.length > 0 && (
-            <Section title="Descubre">
+            <Section title={t("home.discover")}>
               {discover.map((event) => (
                 <EventCard
                   key={event.id}
@@ -150,6 +154,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function EventCard({ event, onPress }: { event: EventDetail; onPress: () => void }) {
+  const { t } = useTranslation();
   const registered = event.registration;
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
@@ -161,11 +166,11 @@ function EventCard({ event, onPress }: { event: EventDetail; onPress: () => void
         </View>
       )}
       <View style={styles.cardOverlay}>
-        <Badge label={event.community?.name ?? "Evento"} variant="purple" />
+        <Badge label={event.community?.name ?? t("home.eventFallback")} variant="purple" />
       </View>
       {registered && (
         <View style={styles.cardRegisteredBadge}>
-          <Badge label="Inscrito" variant="success" />
+          <Badge label={t("home.registered")} variant="success" />
         </View>
       )}
       <View style={styles.cardBody}>
@@ -180,8 +185,8 @@ function EventCard({ event, onPress }: { event: EventDetail; onPress: () => void
           <Ionicons name="people-outline" size={13} color={colors.gray} />
           <Text style={styles.cardMeta}>
             {event.capacity
-              ? `${event.attendee_count} / ${event.capacity} asistentes`
-              : `${event.attendee_count} asistentes`}
+              ? t("home.attendeesCapacity", { count: event.attendee_count, capacity: event.capacity })
+              : t("home.attendeesCount", { count: event.attendee_count })}
           </Text>
         </View>
       </View>

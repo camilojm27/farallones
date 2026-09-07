@@ -11,6 +11,7 @@ import {
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { colors } from "../../../constants/Colors";
 import { typography } from "../../../constants/typography";
 import { spacing } from "../../../constants/spacing";
@@ -27,6 +28,7 @@ function fieldId(field: RegistrationRequirement): string {
 }
 
 export default function RegisterScreen() {
+  const { t } = useTranslation();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const formQuery = useEventRegistrationForm(slug);
   const registerMutation = useRegisterForEvent(slug!);
@@ -55,7 +57,7 @@ export default function RegisterScreen() {
     for (const field of pendingFields) {
       const value = formValues[fieldId(field)];
       if (field.is_required && !isPresent(value)) {
-        newErrors[fieldId(field)] = `${field.label} es requerido`;
+        newErrors[fieldId(field)] = t("eventRegister.fieldRequired", { field: field.label });
       }
     }
     setErrors(newErrors);
@@ -94,16 +96,16 @@ export default function RegisterScreen() {
           if (missingFields.length > 0) {
             const newErrors: Record<string, string> = {};
             missingFields.forEach((key) => {
-              newErrors[key] = "Este campo es requerido";
+              newErrors[key] = t("eventRegister.thisFieldRequired");
             });
             setErrors(newErrors);
-            setGeneralError("Faltan algunos datos. Por favor completa los campos indicados.");
+            setGeneralError(t("eventRegister.missingData"));
           } else {
             const serverErrors = err.response.data?.errors;
-            setGeneralError(serverErrors ? Object.values(serverErrors).flat().join("\n") : "Error al registrarse.");
+            setGeneralError(serverErrors ? Object.values(serverErrors).flat().join("\n") : t("eventRegister.registerError"));
           }
         } else {
-          setGeneralError("Ocurrió un error. Intenta de nuevo.");
+          setGeneralError(t("eventRegister.genericError"));
         }
       },
     });
@@ -121,9 +123,9 @@ export default function RegisterScreen() {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
         <Ionicons name="alert-circle-outline" size={48} color={colors.gray} />
-        <Text style={styles.errorText}>No se pudo cargar el formulario</Text>
+        <Text style={styles.errorText}>{t("eventRegister.loadError")}</Text>
         <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.backLink}>Volver</Text>
+          <Text style={styles.backLink}>{t("common.back")}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -137,7 +139,7 @@ export default function RegisterScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.headerBack}>
           <Ionicons name="chevron-back" size={22} color={colors.rockGray} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Inscripción</Text>
+        <Text style={styles.headerTitle}>{t("eventRegister.title")}</Text>
         <View style={styles.headerBack} />
       </View>
 
@@ -154,7 +156,7 @@ export default function RegisterScreen() {
             <View style={styles.summaryBox}>
               <Ionicons name="checkmark-circle-outline" size={20} color={colors.trailGreen} />
               <Text style={styles.summaryText}>
-                Ya tienes {satisfiedCount} de {totalCount} datos. Solo te faltan {pendingFields.length}.
+                {t("eventRegister.progress", { satisfied: satisfiedCount, total: totalCount, pending: pendingFields.length })}
               </Text>
             </View>
           )}
@@ -162,9 +164,7 @@ export default function RegisterScreen() {
           {allSatisfied && (
             <View style={styles.allSetBox}>
               <Ionicons name="checkmark-circle" size={24} color={colors.trailGreen} />
-              <Text style={styles.allSetText}>
-                Tienes todos los datos necesarios. Confirma tu inscripción.
-              </Text>
+              <Text style={styles.allSetText}>{t("eventRegister.allSet")}</Text>
             </View>
           )}
 
@@ -194,13 +194,13 @@ export default function RegisterScreen() {
               <Text style={styles.generalErrorText}>
                 {registerMutation.error instanceof Error
                   ? registerMutation.error.message
-                  : "Error al inscribirse"}
+                  : t("eventRegister.submitError")}
               </Text>
             </View>
           )}
 
           <Button
-            title="Confirmar inscripción"
+            title={t("eventRegister.submit")}
             onPress={handleSubmit}
             variant="primary"
             loading={registerMutation.isPending}
