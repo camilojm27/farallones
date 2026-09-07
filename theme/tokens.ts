@@ -62,8 +62,8 @@ export const aventuraLight = {
 
     // Tab bar
     tabBarBackground: '#6B4C9A',
-    tabBarActive: '#F5B800',
-    tabBarInactive: '#FFFFFF',
+    tabBarActive: '#FFD166',
+    tabBarInactive: '#C9B8E4',
     tabBarRidgeLine: 'rgba(250, 250, 250, 0.34)',
     tabBarRidgeHighlight: 'rgba(245, 184, 0, 0.55)',
 
@@ -124,7 +124,7 @@ export const aventuraDark: ThemeTokens = {
 
     tabBarBackground: '#2A2143',
     tabBarActive: '#FFC526',
-    tabBarInactive: '#CFC8E0',
+    tabBarInactive: '#9A8FBC',
     tabBarRidgeLine: 'rgba(250, 250, 250, 0.22)',
     tabBarRidgeHighlight: 'rgba(255, 197, 38, 0.45)',
 
@@ -180,11 +180,11 @@ export const sobrioLight: ThemeTokens = {
 
     shadow: '#2B2740',
 
-    tabBarBackground: '#5B4788',
-    tabBarActive: '#FFFFFF',
-    tabBarInactive: '#B9ACD9',
-    tabBarRidgeLine: 'rgba(255, 255, 255, 0.22)',
-    tabBarRidgeHighlight: 'rgba(255, 255, 255, 0.35)',
+    tabBarBackground: '#FFFFFF',
+    tabBarActive: '#5B4788',
+    tabBarInactive: '#6E6A84',
+    tabBarRidgeLine: 'rgba(91, 71, 136, 0.22)',
+    tabBarRidgeHighlight: 'rgba(91, 71, 136, 0.35)',
 
     inputBackground: '#FFFFFF',
     inputPlaceholder: '#A39FB5',
@@ -237,9 +237,9 @@ export const sobrioDark: ThemeTokens = {
 
     shadow: '#000000',
 
-    tabBarBackground: '#241E38',
-    tabBarActive: '#FFFFFF',
-    tabBarInactive: '#8E86A8',
+    tabBarBackground: '#1C1926',
+    tabBarActive: '#A594D0',
+    tabBarInactive: '#8B8699',
     tabBarRidgeLine: 'rgba(255, 255, 255, 0.16)',
     tabBarRidgeHighlight: 'rgba(255, 255, 255, 0.26)',
 
