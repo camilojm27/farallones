@@ -1,7 +1,9 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../constants/Colors';
+import { visibilityLabel } from '../utils/labels';
 import type { CommunityVisibility } from '../types';
 
 interface Props {
@@ -11,16 +13,14 @@ interface Props {
 
 const CONFIG: Record<
     CommunityVisibility,
-    { label: string; icon: keyof typeof Ionicons.glyphMap; tint: string; bg: string }
+    { icon: keyof typeof Ionicons.glyphMap; tint: string; bg: string }
 > = {
     public_request: {
-        label: 'Pública',
         icon: 'earth-outline',
         tint: COLORS.success,
         bg: 'rgba(90, 140, 111, 0.12)',
     },
     private_invite: {
-        label: 'Por invitación',
         icon: 'lock-closed-outline',
         tint: COLORS.primary,
         bg: 'rgba(107, 76, 154, 0.12)',
@@ -28,7 +28,9 @@ const CONFIG: Record<
 };
 
 export function VisibilityBadge({ visibility, size = 'md' }: Props) {
+    useTranslation(); // re-render on language change
     const config = CONFIG[visibility] ?? CONFIG.public_request;
+    const label = visibilityLabel(visibility);
     const small = size === 'sm';
 
     return (
@@ -46,7 +48,7 @@ export function VisibilityBadge({ visibility, size = 'md' }: Props) {
                 style={{ marginRight: 6 }}
             />
             <Text style={[styles.label, { color: config.tint }, small && styles.labelSm]}>
-                {config.label}
+                {label}
             </Text>
         </View>
     );

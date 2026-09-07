@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CommunityAdminService } from '../services/CommunityAdminService';
 import { communityKeys } from './useCommunity';
-import type { CreateInvitePayload } from '../types';
+import type { CommunityRoleKey, CreateInvitePayload, VerifyApprovePayload } from '../types';
 
 export const adminKeys = {
     joinRequests: (slug: string) => ['community-admin', slug, 'join-requests'] as const,
     invites: (slug: string) => ['community-admin', slug, 'invites'] as const,
+    pendingVerifications: (slug: string) => ['community-admin', slug, 'pending-verifications'] as const,
 };
 
 export function useJoinRequests(slug: string | undefined) {
@@ -52,5 +53,91 @@ export function useRevokeInvite(slug: string) {
     return useMutation({
         mutationFn: (id: number) => CommunityAdminService.revokeInvite(slug, id),
         onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.invites(slug) }),
+    });
+}
+
+// ---- Member verification queue ----
+
+export function usePendingVerifications(slug: string | undefined) {
+    return useQuery({
+        queryKey: slug
+            ? adminKeys.pendingVerifications(slug)
+            : ['community-admin', 'none', 'pending-verifications'],
+        queryFn: () => CommunityAdminService.listPendingVerifications(slug as string),
+        enabled: !!slug,
+    });
+}
+
+export function useReviewVerification(slug: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({
+            userId,
+            action,
+            payload,
+        }: {
+            userId: number;
+            action: 'approve' | 'reject';
+            payload?: VerifyApprovePayload;
+        }) =>
+            action === 'approve'
+                ? CommunityAdminService.approveVerification(slug, userId, payload)
+                : CommunityAdminService.rejectVerification(slug, userId, payload?.review_note ?? undefined),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: adminKeys.pendingVerifications(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.members(slug) });
+        },
+    });
+}
+
+// ---- Member management ----
+
+export function useUpdateMemberRole(slug: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({ userId, roleKey }: { userId: number; roleKey: CommunityRoleKey }) =>
+            CommunityAdminService.updateMemberRole(slug, userId, roleKey),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: communityKeys.members(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
+        },
+    });
+}
+
+export function useRemoveMember(slug: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (userId: number) => CommunityAdminService.removeMember(slug, userId),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: communityKeys.members(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
+        },
+    });
+}
+
+export function useBanMember(slug: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({ userId, action, reviewNote }: { userId: number; action: 'ban' | 'unban'; reviewNote?: string }) =>
+            action === 'ban'
+                ? CommunityAdminService.banMember(slug, userId, reviewNote)
+                : CommunityAdminService.unbanMember(slug, userId),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: communityKeys.members(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
+        },
+    });
+}
+
+export function useTransferOwnership(slug: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (targetUserId: number) =>
+            CommunityAdminService.transferOwnership(slug, targetUserId),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: communityKeys.members(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
+        },
     });
 }

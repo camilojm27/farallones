@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -16,57 +16,58 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/Colors';
 import FormTextField from '../../components/FormTextField';
 import { VisibilityBadge } from '../../components/VisibilityBadge';
 import { useCreateCommunity } from '../../hooks/useCommunity';
+import { visibilityLabel } from '../../utils/labels';
 import type { CommunityVisibility } from '../../types';
 
-const schema = z.object({
-    name: z
-        .string()
-        .min(2, 'Mínimo 2 caracteres')
-        .max(120, 'Máximo 120 caracteres'),
-    description: z
-        .string()
-        .max(5000, 'Demasiado largo')
-        .optional()
-        .or(z.literal('')),
-    visibility: z.enum(['public_request', 'private_invite']),
-    avatar_url: z
-        .string()
-        .url('Debe ser una URL válida')
-        .optional()
-        .or(z.literal('')),
-    cover_image_url: z
-        .string()
-        .url('Debe ser una URL válida')
-        .optional()
-        .or(z.literal('')),
-});
+type FormValues = {
+    name: string;
+    description?: string;
+    visibility: CommunityVisibility;
+    avatar_url?: string;
+    cover_image_url?: string;
+};
 
-type FormValues = z.infer<typeof schema>;
-
-const VISIBILITY_OPTIONS: {
-    value: CommunityVisibility;
-    title: string;
-    subtitle: string;
-}[] = [
-    {
-        value: 'public_request',
-        title: 'Pública',
-        subtitle: 'Cualquiera puede ver y solicitar unirse',
-    },
-    {
-        value: 'private_invite',
-        title: 'Por invitación',
-        subtitle: 'Sólo personas con invitación pueden ver y unirse',
-    },
+const VISIBILITY_OPTIONS: { value: CommunityVisibility; subtitleKey: string }[] = [
+    { value: 'public_request', subtitleKey: 'createCommunity.publicSubtitle' },
+    { value: 'private_invite', subtitleKey: 'createCommunity.privateSubtitle' },
 ];
 
 export default function CreateCommunityScreen() {
     const router = useRouter();
+    const { t } = useTranslation();
     const { mutateAsync, isPending } = useCreateCommunity();
+
+    const schema = useMemo(
+        () =>
+            z.object({
+                name: z
+                    .string()
+                    .min(2, t('createCommunity.vNameMin'))
+                    .max(120, t('createCommunity.vNameMax')),
+                description: z
+                    .string()
+                    .max(5000, t('createCommunity.vTooLong'))
+                    .optional()
+                    .or(z.literal('')),
+                visibility: z.enum(['public_request', 'private_invite']),
+                avatar_url: z
+                    .string()
+                    .url(t('createCommunity.vInvalidUrl'))
+                    .optional()
+                    .or(z.literal('')),
+                cover_image_url: z
+                    .string()
+                    .url(t('createCommunity.vInvalidUrl'))
+                    .optional()
+                    .or(z.literal('')),
+            }),
+        [t]
+    );
 
     const {
         control,
@@ -97,14 +98,14 @@ export default function CreateCommunityScreen() {
             const validationErrors = error?.response?.data?.errors;
             const message =
                 error?.response?.data?.message ||
-                'No se pudo crear la comunidad. Intenta de nuevo.';
+                t('createCommunity.createError');
             if (validationErrors) {
                 Alert.alert(
-                    'Error de validación',
+                    t('createCommunity.validationError'),
                     Object.values(validationErrors).flat().join('\n'),
                 );
             } else {
-                Alert.alert('Error', message);
+                Alert.alert(t('createCommunity.errorTitle'), message);
             }
         }
     };
@@ -115,11 +116,11 @@ export default function CreateCommunityScreen() {
                 <TouchableOpacity
                     onPress={() => router.back()}
                     style={styles.backButton}
-                    accessibilityLabel="Volver"
+                    accessibilityLabel={t('common.back')}
                 >
                     <Ionicons name="arrow-back" size={22} color={COLORS.primary} />
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>Nueva comunidad</Text>
+                <Text style={styles.headerTitle}>{t('createCommunity.title')}</Text>
                 <View style={styles.headerSpacer} />
             </View>
 
@@ -132,17 +133,15 @@ export default function CreateCommunityScreen() {
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
-                    <Text style={styles.intro}>
-                        Crea un espacio para reunir a tu comunidad de aventura.
-                    </Text>
+                    <Text style={styles.intro}>{t('createCommunity.intro')}</Text>
 
                     <Controller
                         control={control}
                         name="name"
                         render={({ field: { value, onChange, onBlur } }) => (
                             <FormTextField
-                                label="Nombre *"
-                                placeholder="Ej. Cumbres del Sur"
+                                label={t('createCommunity.nameLabel')}
+                                placeholder={t('createCommunity.namePlaceholder')}
                                 value={value}
                                 onChangeText={onChange}
                                 onBlur={onBlur}
@@ -156,8 +155,8 @@ export default function CreateCommunityScreen() {
                         name="description"
                         render={({ field: { value, onChange, onBlur } }) => (
                             <FormTextField
-                                label="Descripción"
-                                placeholder="¿Qué los une?"
+                                label={t('createCommunity.descriptionLabel')}
+                                placeholder={t('createCommunity.descriptionPlaceholder')}
                                 value={value ?? ''}
                                 onChangeText={onChange}
                                 onBlur={onBlur}
@@ -171,7 +170,7 @@ export default function CreateCommunityScreen() {
                         )}
                     />
 
-                    <Text style={styles.sectionLabel}>Visibilidad</Text>
+                    <Text style={styles.sectionLabel}>{t('createCommunity.visibility')}</Text>
                     <Controller
                         control={control}
                         name="visibility"
@@ -191,7 +190,7 @@ export default function CreateCommunityScreen() {
                                         >
                                             <View style={styles.visibilityCardHeader}>
                                                 <Text style={styles.visibilityTitle}>
-                                                    {option.title}
+                                                    {visibilityLabel(option.value)}
                                                 </Text>
                                                 <VisibilityBadge
                                                     visibility={option.value}
@@ -199,7 +198,7 @@ export default function CreateCommunityScreen() {
                                                 />
                                             </View>
                                             <Text style={styles.visibilitySubtitle}>
-                                                {option.subtitle}
+                                                {t(option.subtitleKey)}
                                             </Text>
                                         </TouchableOpacity>
                                     );
@@ -208,17 +207,14 @@ export default function CreateCommunityScreen() {
                         )}
                     />
 
-                    <Text style={styles.sectionLabel}>Imágenes (opcional)</Text>
-                    <Text style={styles.sectionHint}>
-                        La carga directa llegará pronto. Por ahora puedes pegar URLs
-                        públicas.
-                    </Text>
+                    <Text style={styles.sectionLabel}>{t('createCommunity.imagesLabel')}</Text>
+                    <Text style={styles.sectionHint}>{t('createCommunity.imagesHint')}</Text>
                     <Controller
                         control={control}
                         name="avatar_url"
                         render={({ field: { value, onChange, onBlur } }) => (
                             <FormTextField
-                                label="Avatar (URL)"
+                                label={t('createCommunity.avatarLabel')}
                                 placeholder="https://..."
                                 value={value ?? ''}
                                 onChangeText={onChange}
@@ -235,7 +231,7 @@ export default function CreateCommunityScreen() {
                         name="cover_image_url"
                         render={({ field: { value, onChange, onBlur } }) => (
                             <FormTextField
-                                label="Portada (URL)"
+                                label={t('createCommunity.coverLabel')}
                                 placeholder="https://..."
                                 value={value ?? ''}
                                 onChangeText={onChange}
@@ -266,7 +262,7 @@ export default function CreateCommunityScreen() {
                                     color={COLORS.primary}
                                     style={{ marginRight: 8 }}
                                 />
-                                <Text style={styles.submitText}>Crear comunidad</Text>
+                                <Text style={styles.submitText}>{t('createCommunity.submit')}</Text>
                             </>
                         )}
                     </TouchableOpacity>

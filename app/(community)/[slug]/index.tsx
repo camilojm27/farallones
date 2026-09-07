@@ -13,6 +13,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../../constants/Colors';
 import { VisibilityBadge } from '../../../components/VisibilityBadge';
 import { RoleBadge } from '../../../components/RoleBadge';
@@ -21,28 +22,34 @@ import {
     useCommunityEvents,
     useLeaveCommunity,
 } from '../../../hooks/useCommunity';
+import i18n from '../../../i18n';
 import type { CommunityEvent } from '../../../types';
+
+function eventLocaleTag() {
+    return i18n.language === 'en' ? 'en-US' : 'es-CO';
+}
 
 function getEventDay(value: string | null | undefined) {
     if (!value) return '';
     const date = new Date(value);
-    return date.toLocaleDateString('es-CO', { day: 'numeric' });
+    return date.toLocaleDateString(eventLocaleTag(), { day: 'numeric' });
 }
 
 function getEventMonth(value: string | null | undefined) {
     if (!value) return '';
     const date = new Date(value);
-    return date.toLocaleDateString('es-CO', { month: 'short' }).toUpperCase().replace('.', '');
+    return date.toLocaleDateString(eventLocaleTag(), { month: 'short' }).toUpperCase().replace('.', '');
 }
 
 function getEventTime(value: string | null | undefined) {
     if (!value) return '';
     const date = new Date(value);
-    return date.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleTimeString(eventLocaleTag(), { hour: '2-digit', minute: '2-digit' });
 }
 
 export default function CommunityDetailScreen() {
     const router = useRouter();
+    const { t } = useTranslation();
     const { slug, requestSent } = useLocalSearchParams<{ slug: string; requestSent?: string }>();
     const [refreshing, setRefreshing] = useState(false);
     const requestAlertShownRef = useRef(false);
@@ -56,11 +63,11 @@ export default function CommunityDetailScreen() {
         if (requestSent === '1' && !requestAlertShownRef.current) {
             requestAlertShownRef.current = true;
             Alert.alert(
-                'Solicitud enviada',
-                'Te avisaremos cuando un administrador revise tu solicitud.',
+                t('community.requestSentTitle'),
+                t('community.requestSentMessage'),
             );
         }
-    }, [requestSent]);
+    }, [requestSent, t]);
 
     const onRefresh = useCallback(async () => {
         setRefreshing(true);
@@ -70,7 +77,14 @@ export default function CommunityDetailScreen() {
 
     const community = communityQuery.data;
     const viewer = community?.viewer;
-    const canEdit = !!viewer?.is_owner; // owner-gated until backend exposes can_edit
+    const canEdit = !!viewer?.can_edit;
+    const canManage =
+        !!viewer?.can_review_requests ||
+        !!viewer?.can_manage_invites ||
+        !!viewer?.can_verify_members ||
+        !!viewer?.can_manage_members ||
+        !!viewer?.can_edit;
+    const canCreateEvents = !!viewer?.can_create_events;
 
     const handleJoin = async () => {
         if (!community) return;
@@ -79,28 +93,28 @@ export default function CommunityDetailScreen() {
             return;
         }
         Alert.alert(
-            'Comunidad privada',
-            'Para entrar a esta comunidad necesitas una invitación vigente.',
+            t('community.privateTitle'),
+            t('community.privateMessage'),
         );
     };
 
     const handleLeave = () => {
         Alert.alert(
-            'Abandonar comunidad',
-            '¿Estás seguro de que quieres salir?',
+            t('community.leaveTitle'),
+            t('community.leaveMessage'),
             [
-                { text: 'Cancelar', style: 'cancel' },
+                { text: t('common.cancel'), style: 'cancel' },
                 {
-                    text: 'Salir',
+                    text: t('community.leaveConfirm'),
                     style: 'destructive',
                     onPress: async () => {
                         try {
                             await leave.mutateAsync();
                         } catch (error: any) {
                             Alert.alert(
-                                'Error',
+                                t('community.errorTitle'),
                                 error?.response?.data?.message ??
-                                    'No se pudo abandonar la comunidad.',
+                                    t('community.leaveError'),
                             );
                         }
                     },
@@ -120,14 +134,12 @@ export default function CommunityDetailScreen() {
     if (!community) {
         return (
             <View style={styles.centered}>
-                <Text style={styles.errorText}>
-                    No se pudo cargar la comunidad.
-                </Text>
+                <Text style={styles.errorText}>{t('community.loadError')}</Text>
                 <TouchableOpacity
                     onPress={() => router.back()}
                     style={styles.errorAction}
                 >
-                    <Text style={styles.errorActionText}>Volver</Text>
+                    <Text style={styles.errorActionText}>{t('common.back')}</Text>
                 </TouchableOpacity>
             </View>
         );
@@ -164,7 +176,7 @@ export default function CommunityDetailScreen() {
                         <TouchableOpacity
                             style={styles.iconButton}
                             onPress={() => router.back()}
-                            accessibilityLabel="Volver"
+                            accessibilityLabel={t('common.back')}
                         >
                             <Ionicons name="arrow-back" size={22} color={COLORS.white} />
                         </TouchableOpacity>
@@ -172,7 +184,7 @@ export default function CommunityDetailScreen() {
                             <TouchableOpacity
                                 style={styles.iconButton}
                                 onPress={() => router.push(`/(community)/${slug}/edit`)}
-                                accessibilityLabel="Editar"
+                                accessibilityLabel={t('common.edit')}
                             >
                                 <Ionicons
                                     name="create-outline"
@@ -228,10 +240,7 @@ export default function CommunityDetailScreen() {
                             style={{ marginRight: 6 }}
                         />
                         <Text style={styles.membersText}>
-                            {community.member_count ?? 0}{' '}
-                            {(community.member_count ?? 0) === 1
-                                ? 'miembro'
-                                : 'miembros'}
+                            {t('community.members', { count: community.member_count ?? 0 })}
                         </Text>
                         <Ionicons
                             name="chevron-forward"
@@ -247,30 +256,14 @@ export default function CommunityDetailScreen() {
                         </Text>
                     ) : (
                         <Text style={styles.descriptionEmpty}>
-                            Esta comunidad aún no tiene descripción.
+                            {t('community.noDescription')}
                         </Text>
                     )}
 
                     <View style={styles.actionContainer}>
-                        {viewer?.is_owner ? (
-                            <TouchableOpacity
-                                style={[styles.actionButton, styles.adminButton]}
-                                onPress={() => router.push(`/(community)/${slug}/admin` as any)}
-                                activeOpacity={0.8}
-                            >
-                                <Ionicons
-                                    name="settings-outline"
-                                    size={20}
-                                    color={COLORS.white}
-                                    style={{ marginRight: 8 }}
-                                />
-                                <Text style={styles.adminButtonText}>
-                                    Administrar comunidad
-                                </Text>
-                            </TouchableOpacity>
-                        ) : viewer?.is_member ? (
+                        {viewer?.is_member ? (
                             <>
-                                {(viewer?.role_key === 'admin' || viewer?.role_key === 'moderator') && (
+                                {canManage && (
                                     <TouchableOpacity
                                         style={[styles.actionButton, styles.adminButton]}
                                         onPress={() => router.push(`/(community)/${slug}/admin` as any)}
@@ -283,23 +276,25 @@ export default function CommunityDetailScreen() {
                                             style={{ marginRight: 8 }}
                                         />
                                         <Text style={styles.adminButtonText}>
-                                            Administrar comunidad
+                                            {t('community.manage')}
                                         </Text>
                                     </TouchableOpacity>
                                 )}
-                                <TouchableOpacity
-                                    style={[styles.actionButton, styles.leaveButton]}
-                                    onPress={handleLeave}
-                                    disabled={actionLoading}
-                                >
-                                    {leave.isPending ? (
-                                        <ActivityIndicator color={COLORS.accent} />
-                                    ) : (
-                                        <Text style={styles.leaveButtonText}>
-                                            Abandonar comunidad
-                                        </Text>
-                                    )}
-                                </TouchableOpacity>
+                                {!viewer?.is_owner && (
+                                    <TouchableOpacity
+                                        style={[styles.actionButton, styles.leaveButton]}
+                                        onPress={handleLeave}
+                                        disabled={actionLoading}
+                                    >
+                                        {leave.isPending ? (
+                                            <ActivityIndicator color={COLORS.accent} />
+                                        ) : (
+                                            <Text style={styles.leaveButtonText}>
+                                                {t('community.leave')}
+                                            </Text>
+                                        )}
+                                    </TouchableOpacity>
+                                )}
                             </>
                         ) : (
                             <TouchableOpacity
@@ -324,8 +319,8 @@ export default function CommunityDetailScreen() {
                                         />
                                         <Text style={styles.joinButtonText}>
                                             {community.visibility === 'public_request'
-                                                ? 'Unirse a la comunidad'
-                                                : 'Solicitar unirse'}
+                                                ? t('community.join')
+                                                : t('community.requestJoin')}
                                         </Text>
                                     </>
                                 )}
@@ -335,8 +330,8 @@ export default function CommunityDetailScreen() {
 
                     <View style={styles.section}>
                         <View style={styles.sectionHeader}>
-                            <Text style={styles.sectionTitle}>Próximos eventos</Text>
-                            {viewer?.is_owner ? (
+                            <Text style={styles.sectionTitle}>{t('community.upcomingEvents')}</Text>
+                            {canCreateEvents ? (
                                 <TouchableOpacity
                                     style={styles.createEventButton}
                                     onPress={() =>
@@ -345,7 +340,7 @@ export default function CommunityDetailScreen() {
                                     activeOpacity={0.8}
                                 >
                                     <Ionicons name="add" size={18} color={COLORS.white} />
-                                    <Text style={styles.createEventText}>Crear</Text>
+                                    <Text style={styles.createEventText}>{t('community.create')}</Text>
                                 </TouchableOpacity>
                             ) : null}
                         </View>
@@ -359,7 +354,7 @@ export default function CommunityDetailScreen() {
                                     color={COLORS.gray}
                                 />
                                 <Text style={styles.emptyEventsText}>
-                                    Aún no hay eventos programados.
+                                    {t('community.noEvents')}
                                 </Text>
                             </View>
                         ) : (
@@ -382,11 +377,11 @@ export default function CommunityDetailScreen() {
                                         {event.status === 'draft' ? (
                                             <View style={styles.draftBadge}>
                                                 <Ionicons name="create-outline" size={11} color={COLORS.gray} />
-                                                <Text style={styles.draftBadgeText}>Borrador</Text>
+                                                <Text style={styles.draftBadgeText}>{t('community.draft')}</Text>
                                             </View>
                                         ) : event.status === 'cancelled' ? (
                                             <View style={styles.cancelledBadge}>
-                                                <Text style={styles.cancelledBadgeText}>Cancelado</Text>
+                                                <Text style={styles.cancelledBadgeText}>{t('community.cancelled')}</Text>
                                             </View>
                                         ) : null}
                                         <Text
@@ -419,7 +414,7 @@ export default function CommunityDetailScreen() {
                                             ) : null}
                                         </View>
                                     </View>
-                                    {viewer?.is_owner ? (
+                                    {canCreateEvents ? (
                                         <TouchableOpacity
                                             style={styles.eventEditButton}
                                             onPress={() =>

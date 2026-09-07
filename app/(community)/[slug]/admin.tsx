@@ -13,7 +13,9 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../../constants/Colors';
+import i18n from '../../../i18n';
 import { Sheet } from '../../../components/ui';
 import { useCommunity } from '../../../hooks/useCommunity';
 import {
@@ -23,30 +25,35 @@ import {
     useCreateInvite,
     useRevokeInvite,
 } from '../../../hooks/useCommunityAdmin';
-import type { CommunityInvite, CommunityRoleKey, CreateInvitePayload, JoinRequest } from '../../../types';
+import { roleLabel } from '../../../utils/labels';
+import type { Community, CommunityInvite, CommunityRoleKey, CreateInvitePayload, JoinRequest } from '../../../types';
 
 type Tab = 'requests' | 'invites' | 'more';
 
-const ROLE_LABELS: Record<string, string> = {
-    owner: 'Owner',
-    admin: 'Admin',
-    moderator: 'Moderador',
-    member: 'Miembro',
-};
+function adminDate(value: string): string {
+    return new Date(value).toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'es-CO');
+}
 
-function canManage(roleKey: CommunityRoleKey | null | undefined, isOwner: boolean | undefined): boolean {
-    return !!isOwner || roleKey === 'admin' || roleKey === 'moderator';
+function canManage(viewer: Community['viewer']): boolean {
+    return (
+        !!viewer?.can_review_requests ||
+        !!viewer?.can_manage_invites ||
+        !!viewer?.can_verify_members ||
+        !!viewer?.can_manage_members ||
+        !!viewer?.can_edit
+    );
 }
 
 export default function CommunityAdminScreen() {
     const router = useRouter();
+    const { t } = useTranslation();
     const { slug } = useLocalSearchParams<{ slug: string }>();
     const communityQuery = useCommunity(slug);
     const community = communityQuery.data;
 
     const [tab, setTab] = useState<Tab>('requests');
 
-    const allowed = canManage(community?.viewer?.role_key, community?.viewer?.is_owner);
+    const allowed = canManage(community?.viewer);
 
     if (communityQuery.isLoading || !community) {
         return (
@@ -59,10 +66,10 @@ export default function CommunityAdminScreen() {
     if (!allowed) {
         return (
             <SafeAreaView style={styles.container} edges={['top']}>
-                <Header title="Administrar" onBack={() => router.back()} />
+                <Header title={t('admin.manage')} onBack={() => router.back()} />
                 <View style={styles.centered}>
                     <Ionicons name="lock-closed-outline" size={40} color={COLORS.gray} />
-                    <Text style={styles.gateText}>No tienes permisos de administración en esta comunidad.</Text>
+                    <Text style={styles.gateText}>{t('admin.gateNoPermission')}</Text>
                 </View>
             </SafeAreaView>
         );
@@ -70,17 +77,17 @@ export default function CommunityAdminScreen() {
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
-            <Header title={`Administrar · ${community.name}`} onBack={() => router.back()} />
+            <Header title={t('admin.manageTitle', { name: community.name })} onBack={() => router.back()} />
 
             <View style={styles.tabBar}>
-                <TabButton label="Solicitudes" active={tab === 'requests'} onPress={() => setTab('requests')} />
-                <TabButton label="Invitaciones" active={tab === 'invites'} onPress={() => setTab('invites')} />
-                <TabButton label="Más" active={tab === 'more'} onPress={() => setTab('more')} />
+                <TabButton label={t('admin.tabRequests')} active={tab === 'requests'} onPress={() => setTab('requests')} />
+                <TabButton label={t('admin.tabInvites')} active={tab === 'invites'} onPress={() => setTab('invites')} />
+                <TabButton label={t('admin.tabMore')} active={tab === 'more'} onPress={() => setTab('more')} />
             </View>
 
             {tab === 'requests' && <RequestsTab slug={slug} />}
             {tab === 'invites' && <InvitesTab slug={slug} communityName={community.name} />}
-            {tab === 'more' && <MoreTab slug={slug} />}
+            {tab === 'more' && <MoreTab slug={slug} viewer={community.viewer} />}
         </SafeAreaView>
     );
 }
@@ -90,15 +97,16 @@ export default function CommunityAdminScreen() {
 // ---------------------------------------------------------------------------
 
 function RequestsTab({ slug }: { slug: string }) {
+    const { t } = useTranslation();
     const requestsQuery = useJoinRequests(slug);
     const review = useReviewJoinRequest(slug);
     const requests = (requestsQuery.data ?? []).filter((r) => r.status === 'pending');
 
     const handleReject = (req: JoinRequest) => {
-        Alert.alert('Rechazar solicitud', '¿Rechazar esta solicitud para unirse?', [
-            { text: 'Cancelar', style: 'cancel' },
+        Alert.alert(t('admin.rejectRequestTitle'), t('admin.rejectRequestMessage'), [
+            { text: t('common.cancel'), style: 'cancel' },
             {
-                text: 'Rechazar',
+                text: t('admin.reject'),
                 style: 'destructive',
                 onPress: () => review.mutate({ id: req.id, action: 'reject' }),
             },
@@ -111,7 +119,7 @@ function RequestsTab({ slug }: { slug: string }) {
 
     if (requests.length === 0) {
         return (
-            <Empty icon="checkmark-done-outline" text="No hay solicitudes pendientes." />
+            <Empty icon="checkmark-done-outline" text={t('admin.noRequests')} />
         );
     }
 
@@ -121,13 +129,13 @@ function RequestsTab({ slug }: { slug: string }) {
                 <View key={req.id} style={styles.card}>
                     <View style={styles.cardHeaderRow}>
                         <Ionicons name="person-add-outline" size={18} color={COLORS.primary} />
-                        <Text style={styles.cardTitle}>Usuario #{req.user_id}</Text>
-                        <Text style={styles.cardDate}>{new Date(req.created_at).toLocaleDateString('es-CO')}</Text>
+                        <Text style={styles.cardTitle}>{t('verifications.userFallback', { id: req.user_id })}</Text>
+                        <Text style={styles.cardDate}>{adminDate(req.created_at)}</Text>
                     </View>
                     {req.message ? <Text style={styles.cardMessage}>“{req.message}”</Text> : null}
                     {Object.keys(req.extra_data ?? {}).length > 0 ? (
                         <Text style={styles.cardMeta}>
-                            Aportó {Object.keys(req.extra_data).length} dato(s) de perfil.
+                            {t('admin.profileData', { count: Object.keys(req.extra_data).length })}
                         </Text>
                     ) : null}
                     <View style={styles.actionRow}>
@@ -136,14 +144,14 @@ function RequestsTab({ slug }: { slug: string }) {
                             onPress={() => handleReject(req)}
                             disabled={review.isPending}
                         >
-                            <Text style={styles.rejectButtonText}>Rechazar</Text>
+                            <Text style={styles.rejectButtonText}>{t('admin.reject')}</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
                             style={[styles.actionButton, styles.approveButton]}
                             onPress={() => review.mutate({ id: req.id, action: 'approve' })}
                             disabled={review.isPending}
                         >
-                            <Text style={styles.approveButtonText}>Aprobar</Text>
+                            <Text style={styles.approveButtonText}>{t('admin.approve')}</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -157,6 +165,7 @@ function RequestsTab({ slug }: { slug: string }) {
 // ---------------------------------------------------------------------------
 
 function InvitesTab({ slug, communityName }: { slug: string; communityName: string }) {
+    const { t } = useTranslation();
     const invitesQuery = useInvites(slug);
     const revoke = useRevokeInvite(slug);
     const [createOpen, setCreateOpen] = useState(false);
@@ -164,14 +173,14 @@ function InvitesTab({ slug, communityName }: { slug: string; communityName: stri
 
     const shareInvite = async (invite: CommunityInvite) => {
         await Share.share({
-            message: `Únete a ${communityName} en Farallones con el código: ${invite.code}`,
+            message: t('admin.shareMessage', { name: communityName, code: invite.code }),
         });
     };
 
     const handleRevoke = (invite: CommunityInvite) => {
-        Alert.alert('Revocar invitación', 'El código dejará de funcionar. ¿Continuar?', [
-            { text: 'Cancelar', style: 'cancel' },
-            { text: 'Revocar', style: 'destructive', onPress: () => revoke.mutate(invite.id) },
+        Alert.alert(t('admin.revokeTitle'), t('admin.revokeMessage'), [
+            { text: t('common.cancel'), style: 'cancel' },
+            { text: t('admin.revoke'), style: 'destructive', onPress: () => revoke.mutate(invite.id) },
         ]);
     };
 
@@ -180,7 +189,7 @@ function InvitesTab({ slug, communityName }: { slug: string; communityName: stri
             {invitesQuery.isLoading ? (
                 <ActivityIndicator color={COLORS.primary} style={{ marginTop: 32 }} />
             ) : invites.length === 0 ? (
-                <Empty icon="mail-outline" text="No hay invitaciones activas." />
+                <Empty icon="mail-outline" text={t('admin.noInvites')} />
             ) : (
                 <ScrollView contentContainerStyle={styles.tabContent}>
                     {invites.map((invite) => (
@@ -189,16 +198,17 @@ function InvitesTab({ slug, communityName }: { slug: string; communityName: stri
                                 <Text style={styles.inviteCode}>{invite.code}</Text>
                                 <View style={styles.rolePill}>
                                     <Text style={styles.rolePillText}>
-                                        {ROLE_LABELS[invite.role_on_join] ?? invite.role_on_join}
+                                        {roleLabel(invite.role_on_join)}
                                     </Text>
                                 </View>
                             </View>
                             <Text style={styles.cardMeta}>
-                                {invite.uses_count}
-                                {invite.max_uses ? ` / ${invite.max_uses}` : ''} usos
+                                {invite.max_uses
+                                    ? t('admin.usesWithMax', { count: invite.uses_count, max: invite.max_uses })
+                                    : t('admin.uses', { count: invite.uses_count })}
                                 {invite.expires_at
-                                    ? ` · expira ${new Date(invite.expires_at).toLocaleDateString('es-CO')}`
-                                    : ' · sin expiración'}
+                                    ? t('admin.expiresOn', { date: adminDate(invite.expires_at) })
+                                    : t('admin.noExpiry')}
                             </Text>
                             <View style={styles.actionRow}>
                                 <TouchableOpacity
@@ -206,13 +216,13 @@ function InvitesTab({ slug, communityName }: { slug: string; communityName: stri
                                     onPress={() => shareInvite(invite)}
                                 >
                                     <Ionicons name="share-outline" size={16} color={COLORS.primary} />
-                                    <Text style={styles.shareButtonText}>Compartir</Text>
+                                    <Text style={styles.shareButtonText}>{t('admin.share')}</Text>
                                 </TouchableOpacity>
                                 <TouchableOpacity
                                     style={[styles.actionButton, styles.rejectButton]}
                                     onPress={() => handleRevoke(invite)}
                                 >
-                                    <Text style={styles.rejectButtonText}>Revocar</Text>
+                                    <Text style={styles.rejectButtonText}>{t('admin.revoke')}</Text>
                                 </TouchableOpacity>
                             </View>
                         </View>
@@ -222,7 +232,7 @@ function InvitesTab({ slug, communityName }: { slug: string; communityName: stri
 
             <TouchableOpacity style={styles.fab} onPress={() => setCreateOpen(true)} activeOpacity={0.85}>
                 <Ionicons name="add" size={22} color={COLORS.white} />
-                <Text style={styles.fabText}>Crear invitación</Text>
+                <Text style={styles.fabText}>{t('admin.createInvite')}</Text>
             </TouchableOpacity>
 
             <CreateInviteSheet visible={createOpen} onClose={() => setCreateOpen(false)} slug={slug} />
@@ -231,6 +241,7 @@ function InvitesTab({ slug, communityName }: { slug: string; communityName: stri
 }
 
 function CreateInviteSheet({ visible, onClose, slug }: { visible: boolean; onClose: () => void; slug: string }) {
+    const { t } = useTranslation();
     const create = useCreateInvite(slug);
     const [role, setRole] = useState<CommunityRoleKey>('member');
     const [maxUses, setMaxUses] = useState('');
@@ -247,7 +258,7 @@ function CreateInviteSheet({ visible, onClose, slug }: { visible: boolean; onClo
         if (maxUses.trim()) {
             const n = parseInt(maxUses, 10);
             if (!n || n < 1) {
-                Alert.alert('Usos inválidos', 'Indica un número de usos válido o déjalo en blanco.');
+                Alert.alert(t('admin.invalidUsesTitle'), t('admin.invalidUsesMessage'));
                 return;
             }
             payload.max_uses = n;
@@ -260,14 +271,14 @@ function CreateInviteSheet({ visible, onClose, slug }: { visible: boolean; onClo
             reset();
             onClose();
         } catch (err: any) {
-            Alert.alert('No se pudo crear', err?.response?.data?.message ?? 'Intenta de nuevo.');
+            Alert.alert(t('admin.createError'), err?.response?.data?.message ?? t('admin.tryAgain'));
         }
     };
 
     return (
-        <Sheet visible={visible} onClose={onClose} title="Nueva invitación">
+        <Sheet visible={visible} onClose={onClose} title={t('admin.newInvite')}>
             <View style={styles.sheetBody}>
-                <Text style={styles.sheetLabel}>Rol al unirse</Text>
+                <Text style={styles.sheetLabel}>{t('admin.roleOnJoin')}</Text>
                 <View style={styles.chipRow}>
                     {(['member', 'moderator', 'admin'] as CommunityRoleKey[]).map((r) => (
                         <TouchableOpacity
@@ -276,29 +287,29 @@ function CreateInviteSheet({ visible, onClose, slug }: { visible: boolean; onClo
                             onPress={() => setRole(r)}
                         >
                             <Text style={[styles.chipText, role === r && styles.chipTextActive]}>
-                                {ROLE_LABELS[r]}
+                                {roleLabel(r)}
                             </Text>
                         </TouchableOpacity>
                     ))}
                 </View>
 
-                <Text style={styles.sheetLabel}>Usos máximos (opcional)</Text>
+                <Text style={styles.sheetLabel}>{t('admin.maxUsesLabel')}</Text>
                 <TextInput
                     style={styles.input}
                     value={maxUses}
                     onChangeText={setMaxUses}
                     keyboardType="number-pad"
-                    placeholder="Ilimitado"
+                    placeholder={t('admin.unlimited')}
                     placeholderTextColor={COLORS.gray}
                 />
 
-                <Text style={styles.sheetLabel}>Expira en</Text>
+                <Text style={styles.sheetLabel}>{t('admin.expiresIn')}</Text>
                 <View style={styles.chipRow}>
                     {[
-                        { label: 'No expira', value: null },
-                        { label: '1 día', value: 1 },
-                        { label: '7 días', value: 7 },
-                        { label: '30 días', value: 30 },
+                        { label: t('admin.noExpire'), value: null },
+                        { label: t('admin.day1'), value: 1 },
+                        { label: t('admin.days7'), value: 7 },
+                        { label: t('admin.days30'), value: 30 },
                     ].map((opt) => (
                         <TouchableOpacity
                             key={opt.label}
@@ -321,7 +332,7 @@ function CreateInviteSheet({ visible, onClose, slug }: { visible: boolean; onClo
                     {create.isPending ? (
                         <ActivityIndicator color={COLORS.white} />
                     ) : (
-                        <Text style={styles.createButtonText}>Crear invitación</Text>
+                        <Text style={styles.createButtonText}>{t('admin.createInvite')}</Text>
                     )}
                 </TouchableOpacity>
             </View>
@@ -333,25 +344,31 @@ function CreateInviteSheet({ visible, onClose, slug }: { visible: boolean; onClo
 // Más
 // ---------------------------------------------------------------------------
 
-function MoreTab({ slug }: { slug: string }) {
+function MoreTab({ slug, viewer }: { slug: string; viewer: Community['viewer'] }) {
     const router = useRouter();
+    const { t } = useTranslation();
     return (
         <ScrollView contentContainerStyle={styles.tabContent}>
             <LinkRow
                 icon="people-outline"
-                label="Miembros"
+                label={t('admin.members')}
                 onPress={() => router.push(`/(community)/${slug}/members` as any)}
             />
+            {viewer?.can_verify_members ? (
+                <LinkRow
+                    icon="shield-checkmark-outline"
+                    label={t('admin.pendingVerifications')}
+                    onPress={() => router.push(`/(community)/${slug}/admin/verifications` as any)}
+                />
+            ) : null}
             <LinkRow
                 icon="options-outline"
-                label="Campos requeridos"
+                label={t('admin.requiredFields')}
                 onPress={() => router.push(`/(community)/${slug}/admin/field-requirements` as any)}
             />
             <View style={styles.soonCard}>
-                <Text style={styles.soonTitle}>Próximamente</Text>
-                <Text style={styles.soonText}>
-                    Verificaciones de miembros, matriz de permisos por rol y auditoría llegarán en próximas versiones.
-                </Text>
+                <Text style={styles.soonTitle}>{t('admin.soonTitle')}</Text>
+                <Text style={styles.soonText}>{t('admin.soonText')}</Text>
             </View>
         </ScrollView>
     );
@@ -382,7 +399,7 @@ function LinkRow({
 function Header({ title, onBack }: { title: string; onBack: () => void }) {
     return (
         <View style={styles.header}>
-            <TouchableOpacity style={styles.backButton} onPress={onBack} accessibilityLabel="Volver">
+            <TouchableOpacity style={styles.backButton} onPress={onBack} accessibilityLabel={i18n.t('common.back')}>
                 <Ionicons name="arrow-back" size={22} color={COLORS.primary} />
             </TouchableOpacity>
             <Text style={styles.headerTitle} numberOfLines={1}>

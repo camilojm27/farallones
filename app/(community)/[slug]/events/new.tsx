@@ -15,9 +15,11 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../../../constants/Colors';
 import FormTextField from '../../../../components/FormTextField';
 import { useEvent, useCreateEvent, useUpdateEvent, usePublishEvent } from '../../../../hooks/useEvent';
+import i18n from '../../../../i18n';
 import type {
     EventDetail,
     EventFormPayload,
@@ -27,47 +29,18 @@ import type {
 } from '../../../../types';
 
 // ---------------------------------------------------------------------------
-// Option metadata
+// Option metadata (icons are static; labels resolve via i18n at render time)
 // ---------------------------------------------------------------------------
 
-const MODE_OPTIONS: { value: EventMode; title: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-    { value: 'in_person', title: 'Presencial', icon: 'walk-outline' },
-    { value: 'virtual', title: 'Virtual', icon: 'videocam-outline' },
-    { value: 'hybrid', title: 'Híbrido', icon: 'git-merge-outline' },
+const MODE_META: { value: EventMode; titleKey: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+    { value: 'in_person', titleKey: 'eventForm.modeInPerson', icon: 'walk-outline' },
+    { value: 'virtual', titleKey: 'eventForm.modeVirtual', icon: 'videocam-outline' },
+    { value: 'hybrid', titleKey: 'eventForm.modeHybrid', icon: 'git-merge-outline' },
 ];
 
-const VISIBILITY_OPTIONS: { value: EventVisibility; title: string; subtitle: string }[] = [
-    {
-        value: 'members_only',
-        title: 'Solo miembros',
-        subtitle: 'Únicamente miembros activos de la comunidad pueden verlo.',
-    },
-    {
-        value: 'public_with_community_membership',
-        title: 'Público (requiere membresía)',
-        subtitle: 'Cualquiera lo ve, pero solo miembros pueden inscribirse.',
-    },
-    {
-        value: 'public_open',
-        title: 'Abierto al público',
-        subtitle: 'Cualquiera lo ve y puede inscribirse, sea miembro o no.',
-    },
-];
-
-const POLICY_OPTIONS: { value: EventRegistrationPolicy; title: string; subtitle: string }[] = [
-    {
-        value: 'auto',
-        title: 'Automática',
-        subtitle: 'La inscripción se confirma al instante.',
-    },
-    {
-        value: 'requires_approval',
-        title: 'Requiere aprobación',
-        subtitle: 'Un organizador revisa cada solicitud antes de confirmar.',
-    },
-];
-
-const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+function getMonths(): string[] {
+    return i18n.t('eventForm.months', { returnObjects: true }) as unknown as string[];
+}
 
 // ---------------------------------------------------------------------------
 // Date helpers (wall-clock, timezone-agnostic to avoid drift on edit)
@@ -99,7 +72,7 @@ function partsToIso(p: DateParts): string {
 function formatParts(value: string): string {
     const p = parseIso(value);
     if (!p) return '';
-    return `${pad2(p.day)} ${MONTHS[p.month - 1]} ${p.year} · ${pad2(p.hour)}:${pad2(p.minute)}`;
+    return `${pad2(p.day)} ${getMonths()[p.month - 1]} ${p.year} · ${pad2(p.hour)}:${pad2(p.minute)}`;
 }
 
 // ===========================================================================
@@ -144,9 +117,20 @@ function EventForm({
     event: EventDetail | undefined;
 }) {
     const router = useRouter();
+    const { t } = useTranslation();
     const createEvent = useCreateEvent(communitySlug);
     const updateEvent = useUpdateEvent(editSlug ?? '', communitySlug);
     const publishEvent = usePublishEvent(communitySlug);
+
+    const visibilityOptions = [
+        { value: 'members_only', title: t('eventForm.visMembersTitle'), subtitle: t('eventForm.visMembersSub') },
+        { value: 'public_with_community_membership', title: t('eventForm.visPublicMembTitle'), subtitle: t('eventForm.visPublicMembSub') },
+        { value: 'public_open', title: t('eventForm.visOpenTitle'), subtitle: t('eventForm.visOpenSub') },
+    ];
+    const policyOptions = [
+        { value: 'auto', title: t('eventForm.policyAutoTitle'), subtitle: t('eventForm.policyAutoSub') },
+        { value: 'requires_approval', title: t('eventForm.policyApprovalTitle'), subtitle: t('eventForm.policyApprovalSub') },
+    ];
 
     const [title, setTitle] = useState(event?.title ?? '');
     const [description, setDescription] = useState(event?.description ?? '');
@@ -175,18 +159,18 @@ function EventForm({
 
     const validate = (): boolean => {
         const next: Record<string, string> = {};
-        if (title.trim().length < 2) next.title = 'El título es obligatorio (mín. 2 caracteres).';
-        if (!startsAt) next.starts_at = 'Indica cuándo empieza.';
-        if (!endsAt) next.ends_at = 'Indica cuándo termina.';
+        if (title.trim().length < 2) next.title = t('eventForm.vTitle');
+        if (!startsAt) next.starts_at = t('eventForm.vStart');
+        if (!endsAt) next.ends_at = t('eventForm.vEnd');
         if (startsAt && endsAt && endsAt <= startsAt) {
-            next.ends_at = 'El fin debe ser después del inicio.';
+            next.ends_at = t('eventForm.vEndAfter');
         }
         if (mode === 'virtual' && !virtualUrl.trim()) {
-            next.virtual_url = 'Un evento virtual necesita un enlace.';
+            next.virtual_url = t('eventForm.vVirtual');
         }
         if (capacityEnabled) {
             const n = parseInt(capacity, 10);
-            if (!n || n < 1) next.capacity = 'Indica una capacidad válida.';
+            if (!n || n < 1) next.capacity = t('eventForm.vCapacity');
         }
         setErrors(next);
         return Object.keys(next).length === 0;
@@ -215,9 +199,9 @@ function EventForm({
     const reportError = (error: any, fallback: string) => {
         const validationErrors = error?.response?.data?.errors;
         if (validationErrors) {
-            Alert.alert('Revisa los datos', Object.values(validationErrors).flat().join('\n'));
+            Alert.alert(t('eventForm.checkData'), Object.values(validationErrors).flat().join('\n'));
         } else {
-            Alert.alert('Error', error?.response?.data?.message || fallback);
+            Alert.alert(t('eventForm.errorTitle'), error?.response?.data?.message || fallback);
         }
     };
 
@@ -226,14 +210,14 @@ function EventForm({
         try {
             if (isEdit) {
                 await updateEvent.mutateAsync(buildPayload());
-                Alert.alert('Listo', 'Evento actualizado.');
+                Alert.alert(t('eventForm.savedTitle'), t('eventForm.savedMessage'));
             } else {
                 await createEvent.mutateAsync(buildPayload());
-                Alert.alert('Borrador guardado', 'Tu evento quedó como borrador.');
+                Alert.alert(t('eventForm.draftSavedTitle'), t('eventForm.draftSavedMessage'));
             }
             router.back();
         } catch (error) {
-            reportError(error, 'No se pudo guardar el evento.');
+            reportError(error, t('eventForm.saveError'));
         }
     };
 
@@ -250,10 +234,10 @@ function EventForm({
             if (slug) {
                 await publishEvent.mutateAsync(slug);
             }
-            Alert.alert('Publicado', 'Tu evento ya es visible.');
+            Alert.alert(t('eventForm.publishedTitle'), t('eventForm.publishedMessage'));
             router.back();
         } catch (error) {
-            reportError(error, 'No se pudo publicar el evento.');
+            reportError(error, t('eventForm.publishError'));
         }
     };
 
@@ -262,10 +246,10 @@ function EventForm({
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
             <View style={styles.header}>
-                <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel="Volver">
+                <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel={t('common.back')}>
                     <Ionicons name="arrow-back" size={22} color={COLORS.primary} />
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>{isEdit ? 'Editar evento' : 'Nuevo evento'}</Text>
+                <Text style={styles.headerTitle}>{isEdit ? t('eventForm.editTitle') : t('eventForm.newTitle')}</Text>
                 <View style={styles.headerSpacer} />
             </View>
 
@@ -276,25 +260,25 @@ function EventForm({
                     showsVerticalScrollIndicator={false}
                 >
                     {/* 1. Básicos */}
-                    <SectionCard title="Lo básico" icon="information-circle-outline">
+                    <SectionCard title={t('eventForm.basics')} icon="information-circle-outline">
                         <FormTextField
-                            label="Título *"
+                            label={t('eventForm.titleLabel')}
                             value={title}
                             onChangeText={setTitle}
-                            placeholder="Caminata al Cerro Pico de Loro"
+                            placeholder={t('eventForm.titlePlaceholder')}
                             errors={errors.title ? [errors.title] : []}
                         />
                         <FormTextField
-                            label="Descripción"
+                            label={t('eventForm.descriptionLabel')}
                             value={description}
                             onChangeText={setDescription}
-                            placeholder="Cuéntale a la gente de qué se trata…"
+                            placeholder={t('eventForm.descriptionPlaceholder')}
                             multiline
                             numberOfLines={4}
                             style={styles.textArea}
                         />
                         <FormTextField
-                            label="Imagen de portada (URL)"
+                            label={t('eventForm.coverLabel')}
                             value={coverImageUrl}
                             onChangeText={setCoverImageUrl}
                             placeholder="https://…"
@@ -303,10 +287,10 @@ function EventForm({
                     </SectionCard>
 
                     {/* 2. Cuándo y dónde */}
-                    <SectionCard title="Cuándo y dónde" icon="calendar-outline">
-                        <FieldLabel>Modalidad</FieldLabel>
+                    <SectionCard title={t('eventForm.whenWhere')} icon="calendar-outline">
+                        <FieldLabel>{t('eventForm.modality')}</FieldLabel>
                         <View style={styles.modeRow}>
-                            {MODE_OPTIONS.map((opt) => {
+                            {MODE_META.map((opt) => {
                                 const selected = mode === opt.value;
                                 return (
                                     <TouchableOpacity
@@ -321,7 +305,7 @@ function EventForm({
                                             color={selected ? COLORS.primary : COLORS.gray}
                                         />
                                         <Text style={[styles.modeChipText, selected && styles.modeChipTextSelected]}>
-                                            {opt.title}
+                                            {t(opt.titleKey)}
                                         </Text>
                                     </TouchableOpacity>
                                 );
@@ -329,13 +313,13 @@ function EventForm({
                         </View>
 
                         <DateTimeField
-                            label="Inicio *"
+                            label={t('eventForm.startLabel')}
                             value={startsAt}
                             onChange={setStartsAt}
                             error={errors.starts_at}
                         />
                         <DateTimeField
-                            label="Fin *"
+                            label={t('eventForm.endLabel')}
                             value={endsAt}
                             onChange={setEndsAt}
                             error={errors.ends_at}
@@ -344,22 +328,22 @@ function EventForm({
                         {showLocation && (
                             <>
                                 <FormTextField
-                                    label="Lugar"
+                                    label={t('eventForm.placeLabel')}
                                     value={locationName}
                                     onChangeText={setLocationName}
-                                    placeholder="Parque de los Nevados"
+                                    placeholder={t('eventForm.placePlaceholder')}
                                 />
                                 <FormTextField
-                                    label="Dirección"
+                                    label={t('eventForm.addressLabel')}
                                     value={locationAddress}
                                     onChangeText={setLocationAddress}
-                                    placeholder="Punto de encuentro"
+                                    placeholder={t('eventForm.addressPlaceholder')}
                                 />
                             </>
                         )}
                         {showVirtual && (
                             <FormTextField
-                                label={mode === 'virtual' ? 'Enlace virtual *' : 'Enlace virtual'}
+                                label={mode === 'virtual' ? t('eventForm.virtualLinkRequiredLabel') : t('eventForm.virtualLinkLabel')}
                                 value={virtualUrl}
                                 onChangeText={setVirtualUrl}
                                 placeholder="https://meet…"
@@ -370,23 +354,23 @@ function EventForm({
                     </SectionCard>
 
                     {/* 3. Quién puede ver y registrarse */}
-                    <SectionCard title="Quién puede ver y registrarse" icon="eye-outline">
-                        <FieldLabel>Visibilidad</FieldLabel>
+                    <SectionCard title={t('eventForm.whoCanSee')} icon="eye-outline">
+                        <FieldLabel>{t('eventForm.visibility')}</FieldLabel>
                         <OptionCards
-                            options={VISIBILITY_OPTIONS}
+                            options={visibilityOptions}
                             value={visibility}
                             onChange={(v) => setVisibility(v as EventVisibility)}
                         />
-                        <FieldLabel>Inscripción</FieldLabel>
+                        <FieldLabel>{t('eventForm.registration')}</FieldLabel>
                         <OptionCards
-                            options={POLICY_OPTIONS}
+                            options={policyOptions}
                             value={registrationPolicy}
                             onChange={(v) => setRegistrationPolicy(v as EventRegistrationPolicy)}
                         />
                         {showAutoInvite && (
                             <ToggleRow
-                                label="Auto-invitar a la comunidad"
-                                hint="Quien se inscriba se une automáticamente a la comunidad."
+                                label={t('eventForm.autoInvite')}
+                                hint={t('eventForm.autoInviteHint')}
                                 value={autoInvite}
                                 onChange={setAutoInvite}
                             />
@@ -394,15 +378,15 @@ function EventForm({
                     </SectionCard>
 
                     {/* 4. Capacidad y acompañantes */}
-                    <SectionCard title="Capacidad y acompañantes" icon="people-outline">
+                    <SectionCard title={t('eventForm.capacityCompanions')} icon="people-outline">
                         <ToggleRow
-                            label="Limitar capacidad"
+                            label={t('eventForm.limitCapacity')}
                             value={capacityEnabled}
                             onChange={setCapacityEnabled}
                         />
                         {capacityEnabled && (
                             <FormTextField
-                                label="Cupos máximos"
+                                label={t('eventForm.maxSpots')}
                                 value={capacity}
                                 onChangeText={setCapacity}
                                 keyboardType="number-pad"
@@ -411,20 +395,20 @@ function EventForm({
                             />
                         )}
                         <ToggleRow
-                            label="Permitir acompañantes (+1)"
+                            label={t('eventForm.allowPlusOnes')}
                             value={allowPlusOnes}
                             onChange={setAllowPlusOnes}
                         />
                         <ToggleRow
-                            label="Habilitar lista de espera"
-                            hint="Cuando se llene, la gente entra a una cola."
+                            label={t('eventForm.enableWaitlist')}
+                            hint={t('eventForm.waitlistHint')}
                             value={allowWaitlist}
                             onChange={setAllowWaitlist}
                         />
                     </SectionCard>
 
                     {/* 5. Campos extra requeridos */}
-                    <SectionCard title="Campos requeridos" icon="list-outline">
+                    <SectionCard title={t('eventForm.requiredFields')} icon="list-outline">
                         {isEdit ? (
                             <TouchableOpacity
                                 style={styles.linkRow}
@@ -436,21 +420,19 @@ function EventForm({
                                 activeOpacity={0.7}
                             >
                                 <Ionicons name="options-outline" size={18} color={COLORS.primary} />
-                                <Text style={styles.linkRowText}>Configurar campos que pides al inscribirse</Text>
+                                <Text style={styles.linkRowText}>{t('eventForm.configureFields')}</Text>
                                 <Ionicons name="chevron-forward" size={18} color={COLORS.gray} />
                             </TouchableOpacity>
                         ) : (
-                            <Text style={styles.hintText}>
-                                Guarda el evento primero para configurar los campos que pedirás a quienes se inscriban.
-                            </Text>
+                            <Text style={styles.hintText}>{t('eventForm.saveFirstHint')}</Text>
                         )}
                     </SectionCard>
 
                     {/* 6. Transporte */}
-                    <SectionCard title="Transporte" icon="car-outline">
+                    <SectionCard title={t('eventForm.transport')} icon="car-outline">
                         <ToggleRow
-                            label="Coordinar transporte"
-                            hint="Los asistentes con vehículo podrán ofrecer cupos."
+                            label={t('eventForm.coordinateTransport')}
+                            hint={t('eventForm.transportHint')}
                             value={requiresTransport}
                             onChange={setRequiresTransport}
                         />
@@ -468,7 +450,7 @@ function EventForm({
                                 <ActivityIndicator color={COLORS.primary} />
                             ) : (
                                 <Text style={styles.secondaryButtonText}>
-                                    {isEdit ? 'Guardar cambios' : 'Guardar borrador'}
+                                    {isEdit ? t('eventForm.saveChanges') : t('eventForm.saveDraft')}
                                 </Text>
                             )}
                         </TouchableOpacity>
@@ -481,7 +463,7 @@ function EventForm({
                                 activeOpacity={0.85}
                             >
                                 <Ionicons name="megaphone-outline" size={18} color={COLORS.white} />
-                                <Text style={styles.primaryButtonText}>Publicar</Text>
+                                <Text style={styles.primaryButtonText}>{t('eventForm.publish')}</Text>
                             </TouchableOpacity>
                         )}
                     </View>
@@ -591,6 +573,8 @@ function DateTimeField({
     onChange: (iso: string) => void;
     error?: string;
 }) {
+    const { t } = useTranslation();
+    const months = getMonths();
     const [open, setOpen] = useState(false);
     const now = new Date();
     const currentYear = now.getFullYear();
@@ -634,7 +618,7 @@ function DateTimeField({
             >
                 <Ionicons name="time-outline" size={16} color={COLORS.gray} />
                 <Text style={[styles.dtValue, !value && styles.dtPlaceholder]}>
-                    {value ? formatParts(value) : 'Seleccionar fecha y hora'}
+                    {value ? formatParts(value) : t('eventForm.selectDateTime')}
                 </Text>
                 <Ionicons name="chevron-down" size={16} color={COLORS.gray} />
             </TouchableOpacity>
@@ -645,14 +629,14 @@ function DateTimeField({
                 <View style={styles.modalSheet}>
                     <Text style={styles.modalTitle}>{label}</Text>
                     <View style={styles.wheelRow}>
-                        <Wheel data={days} selected={draft.day} format={pad2} onSelect={(day) => setDraft((d) => ({ ...d, day }))} label="Día" />
-                        <Wheel data={MONTHS.map((_, i) => i + 1)} selected={draft.month} format={(m) => MONTHS[m - 1]} onSelect={(month) => setDraft((d) => ({ ...d, month }))} label="Mes" />
-                        <Wheel data={years} selected={draft.year} format={String} onSelect={(year) => setDraft((d) => ({ ...d, year }))} label="Año" />
-                        <Wheel data={hours} selected={draft.hour} format={pad2} onSelect={(hour) => setDraft((d) => ({ ...d, hour }))} label="Hora" />
-                        <Wheel data={minutes} selected={draft.minute} format={pad2} onSelect={(minute) => setDraft((d) => ({ ...d, minute }))} label="Min" />
+                        <Wheel data={days} selected={draft.day} format={pad2} onSelect={(day) => setDraft((d) => ({ ...d, day }))} label={t('eventForm.wheelDay')} />
+                        <Wheel data={months.map((_, i) => i + 1)} selected={draft.month} format={(m) => months[m - 1]} onSelect={(month) => setDraft((d) => ({ ...d, month }))} label={t('eventForm.wheelMonth')} />
+                        <Wheel data={years} selected={draft.year} format={String} onSelect={(year) => setDraft((d) => ({ ...d, year }))} label={t('eventForm.wheelYear')} />
+                        <Wheel data={hours} selected={draft.hour} format={pad2} onSelect={(hour) => setDraft((d) => ({ ...d, hour }))} label={t('eventForm.wheelHour')} />
+                        <Wheel data={minutes} selected={draft.minute} format={pad2} onSelect={(minute) => setDraft((d) => ({ ...d, minute }))} label={t('eventForm.wheelMin')} />
                     </View>
                     <TouchableOpacity style={styles.modalConfirm} onPress={confirm}>
-                        <Text style={styles.modalConfirmText}>Listo</Text>
+                        <Text style={styles.modalConfirmText}>{t('eventForm.done')}</Text>
                     </TouchableOpacity>
                 </View>
             </Modal>

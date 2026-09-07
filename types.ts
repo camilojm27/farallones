@@ -23,6 +23,18 @@ export interface CommunityViewer {
     is_member: boolean;
     is_owner: boolean;
     role_key: CommunityRoleKey | null;
+    // Per-viewer action flags (added by CommunityResource). Optional so older
+    // cached payloads still typecheck; treat missing as false in the UI.
+    can_edit?: boolean;
+    can_review_requests?: boolean;
+    can_verify_members?: boolean;
+    can_manage_members?: boolean;
+    can_ban_members?: boolean;
+    can_remove_members?: boolean;
+    can_manage_invites?: boolean;
+    can_create_events?: boolean;
+    can_manage_permissions?: boolean;
+    can_transfer_ownership?: boolean;
 }
 
 export interface Community {
@@ -197,6 +209,25 @@ export interface CreateInvitePayload {
     invited_email?: string | null;
 }
 
+export interface InvitePreview {
+    community: {
+        slug: string;
+        name: string;
+        description: string | null;
+        avatar_url: string | null;
+        cover_image_url: string | null;
+    };
+    role_on_join: CommunityRoleKey;
+    expires_at: string | null;
+    field_requirements: RegistrationRequirement[];
+}
+
+export interface InviteConsumeResult {
+    community: { id: number; slug: string; name: string };
+    role_key: CommunityRoleKey;
+    verification_status: string;
+}
+
 export interface JoinRequest {
     id: number;
     community_id: number;
@@ -207,6 +238,33 @@ export interface JoinRequest {
     source: string | null;
     review_note: string | null;
     created_at: string;
+}
+
+// --------------------------------------------------------------------------
+// Community member verification queue (FARA-8)
+// --------------------------------------------------------------------------
+
+export interface PendingVerificationDoc {
+    id: number;
+    country_code: string;
+    document_type: string;
+    document_number: string;
+    is_primary: boolean;
+    verified_at: string | null;
+    verification_source: string | null;
+}
+
+export interface PendingVerification {
+    membership: CommunityMember;
+    org_verified_data: {
+        global: { field_key: string; value: unknown }[];
+        identity_documents: PendingVerificationDoc[];
+    };
+}
+
+export interface VerifyApprovePayload {
+    verified_document_ids?: number[];
+    review_note?: string | null;
 }
 
 export interface CommunityJoinFormResponse {
