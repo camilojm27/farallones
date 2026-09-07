@@ -7,17 +7,34 @@ import { setTokenExpiredCallback } from "../utils/axios";
 import SplashScreen from "./splash";
 import { StatusBar } from "expo-status-bar";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { ThemeProvider } from "expo-router/react-navigation";
+import { ThemeProvider as NavigationThemeProvider } from "expo-router/react-navigation";
 import { queryClient } from "../lib/queryClient";
-import { navigationTheme } from "../constants/theme";
+import { ThemeProvider } from "../context/ThemeContext";
+import { useTheme } from "../hooks/useTheme";
+import { buildNavigationTheme } from "../theme";
 import i18n, { getStoredLocale, initI18n } from "../i18n";
 
 export default function Layout() {
+  // Wraps everything, splash included, so the very first paint already uses
+  // the stored palette and mode.
+  return (
+    <ThemeProvider>
+      <RootNavigator />
+    </ThemeProvider>
+  );
+}
+
+function RootNavigator() {
   const [user, setUser] = useState<User | null>(null);
   const [isOffline, setIsOffline] = useState(false);
   const [status, setStatus] = useState("loading");
   const hasNavigated = useRef(false);
   const router = useRouter();
+  const { tokens, isDark } = useTheme();
+  const navigationTheme = React.useMemo(
+    () => buildNavigationTheme(tokens, isDark),
+    [tokens, isDark],
+  );
 
   useEffect(() => {
     async function bootstrap() {
@@ -88,9 +105,9 @@ export default function Layout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider value={navigationTheme}>
+      <NavigationThemeProvider value={navigationTheme}>
         <AuthContext.Provider value={{ user, setUser, isOffline, setIsOffline }}>
-          <StatusBar style="dark" />
+          <StatusBar style={isDark ? "light" : "dark"} />
           <Stack initialRouteName="login">
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="(community)" options={{ headerShown: false }} />
@@ -105,7 +122,7 @@ export default function Layout() {
             />
           </Stack>
         </AuthContext.Provider>
-      </ThemeProvider>
+      </NavigationThemeProvider>
     </QueryClientProvider>
   );
 }

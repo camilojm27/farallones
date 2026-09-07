@@ -85,6 +85,19 @@
       "systemHint": "Follow the device language",
       "es": "Español",
       "en": "English"
+    },
+    "appearance": {
+      "title": "Appearance",
+      "theme": "Theme",
+      "mode": "Mode",
+      "aventura": "Aventura",
+      "aventuraHint": "Warm, vivid colors",
+      "sobrio": "Sobrio",
+      "sobrioHint": "Muted, professional tones",
+      "system": "System",
+      "systemHint": "Follow the device setting",
+      "light": "Light",
+      "dark": "Dark"
     }
   },
   "tabs": {
@@ -267,7 +280,20 @@
     "addAndPlus": "Type and press +",
     "selectOption": "Select an option",
     "identityDocHint": "Manage your identity documents from Profile.",
-    "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ]
   },
   "fieldReq": {
     "communityTitle": "Required fields",
@@ -378,7 +404,20 @@
     "publishedMessage": "Your event is now visible.",
     "saveError": "Couldn't save the event.",
     "publishError": "Couldn't publish the event.",
-    "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    "months": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ]
   },
   "admin": {
     "manage": "Manage",
