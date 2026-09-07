@@ -85,6 +85,19 @@
       "systemHint": "Seguir el idioma del dispositivo",
       "es": "Español",
       "en": "English"
+    },
+    "appearance": {
+      "title": "Apariencia",
+      "theme": "Tema",
+      "mode": "Modo",
+      "aventura": "Aventura",
+      "aventuraHint": "Colores cálidos y vivos",
+      "sobrio": "Sobrio",
+      "sobrioHint": "Tonos discretos y profesionales",
+      "system": "Sistema",
+      "systemHint": "Seguir el ajuste del dispositivo",
+      "light": "Claro",
+      "dark": "Oscuro"
     }
   },
   "tabs": {
@@ -267,7 +280,20 @@
     "addAndPlus": "Agrega y presiona +",
     "selectOption": "Selecciona una opción",
     "identityDocHint": "Gestiona tus documentos de identidad desde Perfil.",
-    "months": ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
+    "months": [
+      "Enero",
+      "Febrero",
+      "Marzo",
+      "Abril",
+      "Mayo",
+      "Junio",
+      "Julio",
+      "Agosto",
+      "Septiembre",
+      "Octubre",
+      "Noviembre",
+      "Diciembre"
+    ]
   },
   "fieldReq": {
     "communityTitle": "Campos requeridos",
@@ -378,7 +404,20 @@
     "publishedMessage": "Tu evento ya es visible.",
     "saveError": "No se pudo guardar el evento.",
     "publishError": "No se pudo publicar el evento.",
-    "months": ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
+    "months": [
+      "Ene",
+      "Feb",
+      "Mar",
+      "Abr",
+      "May",
+      "Jun",
+      "Jul",
+      "Ago",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dic"
+    ]
   },
   "admin": {
     "manage": "Administrar",
