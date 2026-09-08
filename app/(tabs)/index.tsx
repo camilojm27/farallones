@@ -21,6 +21,7 @@ import type { Community, EventDetail } from "../../types";
 import { useThemedStyles } from "../../hooks/useThemedStyles";
 import { useTheme } from "../../hooks/useTheme";
 import type { ThemeTokens } from "../../theme";
+import { useTabBarClearance } from "../../hooks/useTabBarClearance";
 
 function formatEventDate(iso: string): string {
   const tag = i18n.language === "en" ? "en-US" : "es-CO";
@@ -36,6 +37,7 @@ function formatEventDate(iso: string): string {
 export default function Home() {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const tabBarClearance = useTabBarClearance();
   const { t } = useTranslation();
   const { user } = useContext(AuthContext);
   const router = useRouter();
@@ -50,7 +52,7 @@ export default function Home() {
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={[styles.scrollContent, { paddingBottom: tabBarClearance }]}
       refreshControl={
         <RefreshControl
           refreshing={feedQuery.isRefetching}
@@ -256,7 +258,6 @@ const makeStyles = (c: ThemeTokens) =>
   },
   scrollContent: {
     padding: spacing.lg,
-    paddingBottom: 120,
   },
   header: {
     flexDirection: "row",

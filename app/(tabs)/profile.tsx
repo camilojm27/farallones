@@ -46,6 +46,7 @@ import i18n from "../../i18n";
 import { useThemedStyles } from "../../hooks/useThemedStyles";
 import { useTheme } from "../../hooks/useTheme";
 import type { ThemeTokens } from "../../theme";
+import { useTabBarClearance } from "../../hooks/useTabBarClearance";
 
 const VEHICLE_TYPE_VALUES: VehicleType[] = ["car", "motorcycle", "van", "suv", "pickup"];
 
@@ -93,6 +94,7 @@ function defToRequirement(def: ProfileFieldDefinition, value: unknown): Registra
 export default function Profile() {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const tabBarClearance = useTabBarClearance();
   const { t } = useTranslation();
   const { user, setUser } = useContext(AuthContext);
   const profileQuery = useProfileData();
@@ -139,7 +141,7 @@ export default function Profile() {
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={[styles.scrollContent, { paddingBottom: tabBarClearance }]}
       refreshControl={
         <RefreshControl refreshing={false} onRefresh={handleRefresh} tintColor={c.brand} />
       }
@@ -928,7 +930,6 @@ const makeStyles = (c: ThemeTokens) =>
     alignItems: "center",
   },
   scrollContent: {
-    paddingBottom: 140,
   },
   loading: {
     paddingVertical: spacing.xl,

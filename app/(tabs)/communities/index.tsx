@@ -12,10 +12,12 @@ import { roleLabel } from '../../../utils/labels';
 import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { useTheme } from '../../../hooks/useTheme';
 import type { ThemeTokens } from '../../../theme';
+import { useTabBarClearance } from '../../../hooks/useTabBarClearance';
 
 export default function CommunitiesScreen() {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const tabBarClearance = useTabBarClearance();
     const router = useRouter();
     const { t } = useTranslation();
     const communityQuery = useCommunityList();
@@ -149,7 +151,7 @@ export default function CommunitiesScreen() {
                         </TouchableOpacity>
                     </View>
                 )}
-                contentContainerStyle={styles.listContent}
+                contentContainerStyle={[styles.listContent, { paddingBottom: tabBarClearance }]}
                 stickySectionHeadersEnabled={false}
             />
 
@@ -261,7 +263,6 @@ const makeStyles = (c: ThemeTokens) =>
     codeSubmitText: { color: c.onBrand, fontSize: 16, fontWeight: 'bold' },
     listContent: {
         padding: 20,
-        paddingBottom: 100, // Make room for floating tab bar
     },
     sectionHeader: {
         marginBottom: 16,
