@@ -31,3 +31,36 @@ export const chrome: Record<PaletteName, Chrome> = {
   // to the page, names every destination, and carries no ornament at all.
   sobrio: { nav: 'anchored', navLabels: true, navRidge: false },
 };
+
+/**
+ * Geometry the floating bar and the screens underneath it have to agree on.
+ * The bar is absolutely positioned, so nothing reserves room for it: every
+ * scrollable tab screen has to leave the same gap at the end of its content.
+ */
+export const FLOATING_NAV = {
+    height: 54,
+    /** How far the drawn peaks reach above the pill. */
+    ridgeOverhang: 22,
+    /** Air over the system navigation. */
+    gap: 24,
+    /** Tighter air where the system already reserves a lot of room. */
+    tightGap: 12,
+    /** Above this inset the system bar counts as tall (Android three-button). */
+    tallSystemBar: 30,
+};
+
+/**
+ * Where the floating bar sits above the bottom of the screen.
+ *
+ * Android draws edge to edge, so the pill would otherwise sit underneath the
+ * navigation buttons. Where the system already reserves a lot of room the bar
+ * leans closer to it, so it never climbs toward the middle of the screen;
+ * where it reserves little (gesture navigation, the iOS home indicator) the
+ * bar keeps its full air.
+ */
+export function floatingNavBottom(safeAreaBottom: number): number {
+    const gap =
+        safeAreaBottom > FLOATING_NAV.tallSystemBar ? FLOATING_NAV.tightGap : FLOATING_NAV.gap;
+
+    return safeAreaBottom + gap;
+}

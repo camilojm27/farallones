@@ -2,11 +2,12 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs, useSegments } from "expo-router";
 import { useContext } from "react";
 import { View, Text, StyleSheet, ColorValue } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { AuthContext } from "../../context/AuthContext";
 import { useThemedStyles } from "../../hooks/useThemedStyles";
 import { useTheme } from "../../hooks/useTheme";
-import type { ThemeTokens } from "../../theme";
+import { FLOATING_NAV, floatingNavBottom, type ThemeTokens } from "../../theme";
 
 /** Route segment for each tab, in the order they appear on the bar. */
 const TAB_SEGMENTS = ["index", "communities", "profile", "settings"] as const;
@@ -17,10 +18,10 @@ const TAB_SEGMENTS = ["index", "communities", "profile", "settings"] as const;
  * silhouette should look drawn by hand, not plotted on a grid.
  */
 const PEAKS = [
-  { size: 26, top: -9, rotate: "41deg" },
-  { size: 46, top: -18, rotate: "47deg" },
-  { size: 36, top: -13, rotate: "43deg" },
-  { size: 36, top: -15, rotate: "49deg" },
+  { size: 20, top: -7, rotate: "41deg" },
+  { size: 35, top: -14, rotate: "47deg" },
+  { size: 28, top: -10, rotate: "43deg" },
+  { size: 26, top: -10, rotate: "49deg" },
 ];
 
 /**
@@ -119,6 +120,7 @@ export default function TabLayout() {
   const { t } = useTranslation();
   const { isOffline } = useContext(AuthContext);
   const segments = useSegments();
+  const insets = useSafeAreaInsets();
 
   const anchored = chrome.nav === "anchored";
   // The ridge spans the whole bar, so it needs to know which tab is open.
@@ -135,7 +137,9 @@ export default function TabLayout() {
         screenOptions={{
           tabBarActiveTintColor: c.tabBarActive,
           tabBarInactiveTintColor: c.tabBarInactive,
-          tabBarStyle: anchored ? styles.barAnchored : styles.barFloating,
+          tabBarStyle: anchored
+            ? styles.barAnchored
+            : [styles.barFloating, { bottom: floatingNavBottom(insets.bottom) }],
           tabBarItemStyle: anchored ? styles.itemAnchored : styles.itemFloating,
           tabBarIconStyle: styles.iconSlot,
           tabBarShowLabel: chrome.navLabels,
@@ -197,12 +201,11 @@ const makeStyles = (c: ThemeTokens) =>
     // --- Aventura: an island above the content -----------------------------
     barFloating: {
       position: "absolute",
-      bottom: 24,
       left: 24,
       right: 24,
-      height: 64,
+      height: FLOATING_NAV.height,
       backgroundColor: "transparent",
-      borderRadius: 32,
+      borderRadius: FLOATING_NAV.height / 2,
       borderTopWidth: 0,
       borderWidth: 0,
       paddingTop: 0,
@@ -215,11 +218,13 @@ const makeStyles = (c: ThemeTokens) =>
       elevation: 12,
     },
     itemFloating: {
-      height: 64,
+      height: FLOATING_NAV.height,
       alignItems: "center",
       justifyContent: "center",
       paddingTop: 0,
-      paddingBottom: 0,
+      // Lifts the icons 3px: the ridge adds mass above the pill, so centering
+      // inside the pill alone leaves them looking low.
+      paddingBottom: 6,
     },
 
     // --- Sobrio: chrome on the bottom edge ---------------------------------
@@ -252,11 +257,11 @@ const makeStyles = (c: ThemeTokens) =>
       marginTop: 0,
     },
     iconSlotFloating: {
-      width: 46,
-      height: 46,
+      width: 42,
+      height: 42,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 23,
+      borderRadius: 21,
     },
     iconSlotAnchored: {
       width: 64,
@@ -286,14 +291,14 @@ const makeStyles = (c: ThemeTokens) =>
     ridgeFill: {
       ...StyleSheet.absoluteFill,
       backgroundColor: c.tabBarBackground,
-      borderRadius: 34,
+      borderRadius: FLOATING_NAV.height / 2 + 2,
     },
     ridge: {
       position: "absolute",
       top: 0,
       left: 6,
       right: 6,
-      height: 34,
+      height: 26,
     },
     peak: {
       position: "absolute",
@@ -335,20 +340,20 @@ const makeStyles = (c: ThemeTokens) =>
     },
     sketchLineOne: {
       left: 2,
-      top: 4,
-      width: 52,
+      top: 3,
+      width: 40,
       transform: [{ rotate: "-10deg" }],
     },
     sketchLineTwo: {
       left: "41%",
-      top: -2,
-      width: 62,
+      top: -1,
+      width: 47,
       transform: [{ rotate: "8deg" }],
     },
     sketchLineThree: {
       right: 6,
       top: 2,
-      width: 54,
+      width: 41,
       transform: [{ rotate: "-7deg" }],
     },
 

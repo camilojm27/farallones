@@ -15,6 +15,7 @@ import { useTheme } from "../../hooks/useTheme";
 import { useThemedStyles } from "../../hooks/useThemedStyles";
 import { formatDate } from "../../utils/formatDate";
 import type { PaletteName, ThemeMode, ThemeTokens } from "../../theme";
+import { useTabBarClearance } from "../../hooks/useTabBarClearance";
 
 type SheetName = "language" | "palette" | "mode";
 
@@ -26,6 +27,7 @@ const Settings = () => {
   const { preference, setPreference } = useLocale();
   const { tokens, palette, mode, setPalette, setMode } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const tabBarClearance = useTabBarClearance();
   const [openSheet, setOpenSheet] = useState<SheetName | null>(null);
 
   const profileFields = useMemo(
@@ -140,7 +142,7 @@ const Settings = () => {
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.contentContainer}
+      contentContainerStyle={[styles.contentContainer, { paddingBottom: tabBarClearance }]}
     >
       <View style={styles.header}>
         <Text style={styles.heading}>{t("settings.title")}</Text>
@@ -212,7 +214,6 @@ const makeStyles = (c: ThemeTokens) =>
     },
     contentContainer: {
       padding: 24,
-      paddingBottom: 100, // Safe area for floating bottom bar
     },
     header: {
       marginBottom: 24,
