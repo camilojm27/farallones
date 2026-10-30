@@ -252,7 +252,11 @@ export default function CreateCommunityScreen() {
 
                     <TouchableOpacity
                         style={[styles.submitButton, isPending && styles.submitDisabled]}
-                        onPress={handleSubmit(onSubmit)}
+                        // The submit handler owns its own error path; the
+                        // wrapper keeps the touch handler's event out of it.
+                        onPress={() => {
+                            void handleSubmit(onSubmit)();
+                        }}
                         disabled={isPending}
                         activeOpacity={0.85}
                     >

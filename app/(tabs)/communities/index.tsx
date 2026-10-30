@@ -61,7 +61,7 @@ export default function CommunitiesScreen() {
     if (communityQuery.isLoading) {
         return (
             <SafeAreaView style={styles.container} edges={['top']}>
-                <StatusBar barStyle="dark-content" backgroundColor={c.background} />
+                <StatusBar barStyle="dark-content" />
                 <View style={styles.centered}>
                     <ActivityIndicator size="large" color={c.brand} />
                 </View>
@@ -114,25 +114,23 @@ export default function CommunitiesScreen() {
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
-            <StatusBar barStyle="dark-content" backgroundColor={c.background} />
+            <StatusBar barStyle="dark-content" />
             <View style={styles.header}>
                 <Text style={styles.headerTitle}>{t('tabs.communities')}</Text>
-                <View style={styles.headerActions}>
-                    <TouchableOpacity
-                        style={styles.codeButton}
-                        onPress={() => setCodeSheetOpen(true)}
-                    >
-                        <FontAwesome name="ticket" size={15} color={c.brand} />
-                        <Text style={styles.codeButtonText}>{t('communities.code')}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={styles.createButton}
-                        onPress={() => router.push('/(community)/create')}
-                    >
-                        <FontAwesome name="plus" size={16} color={c.brand} />
-                        <Text style={styles.createButtonText}>{t('communities.create')}</Text>
-                    </TouchableOpacity>
-                </View>
+                <TouchableOpacity
+                    style={styles.createButton}
+                    onPress={() => router.push('/(community)/create')}
+                >
+                    <FontAwesome name="plus" size={16} color={c.brand} />
+                    <Text style={styles.createButtonText}>{t('communities.create')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                    style={styles.codeButton}
+                    onPress={() => setCodeSheetOpen(true)}
+                >
+                    <FontAwesome name="ticket" size={15} color={c.brand} />
+                    <Text style={styles.codeButtonText}>{t('communities.code')}</Text>
+                </TouchableOpacity>
             </View>
 
             <SectionList
@@ -195,10 +193,9 @@ const makeStyles = (c: ThemeTokens) =>
         backgroundColor: c.background,
     },
     header: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
         padding: 24,
+        paddingBottom: 12,
+        gap: 12,
         backgroundColor: c.background,
     },
     headerTitle: {
@@ -214,6 +211,7 @@ const makeStyles = (c: ThemeTokens) =>
         borderRadius: 24,
         flexDirection: 'row',
         alignItems: 'center',
+        justifyContent: 'center',
         elevation: 4,
         shadowColor: c.highlight,
         shadowOffset: { width: 0, height: 4 },
@@ -226,10 +224,10 @@ const makeStyles = (c: ThemeTokens) =>
         marginLeft: 6,
         fontSize: 14,
     },
-    headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     codeButton: {
         flexDirection: 'row',
         alignItems: 'center',
+        justifyContent: 'center',
         gap: 6,
         paddingHorizontal: 14,
         paddingVertical: 10,
