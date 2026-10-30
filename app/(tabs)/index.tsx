@@ -56,7 +56,9 @@ export default function Home() {
       refreshControl={
         <RefreshControl
           refreshing={feedQuery.isRefetching}
-          onRefresh={() => feedQuery.refetch()}
+          onRefresh={() => {
+            void feedQuery.refetch();
+          }}
           tintColor={c.brand}
         />
       }

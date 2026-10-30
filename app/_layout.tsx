@@ -14,6 +14,12 @@ import { useTheme } from "../hooks/useTheme";
 import { buildNavigationTheme } from "../theme";
 import i18n, { getStoredLocale, initI18n } from "../i18n";
 
+export const unstable_settings = {
+  // Expo Router 58 removed the `initialRouteName` prop from <Stack>; the
+  // initial screen is now declared on the layout itself.
+  anchor: "login",
+};
+
 export default function Layout() {
   // Wraps everything, splash included, so the very first paint already uses
   // the stored palette and mode.
@@ -108,7 +114,7 @@ function RootNavigator() {
       <NavigationThemeProvider value={navigationTheme}>
         <AuthContext.Provider value={{ user, setUser, isOffline, setIsOffline }}>
           <StatusBar style={isDark ? "light" : "dark"} />
-          <Stack initialRouteName="login">
+          <Stack>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="(community)" options={{ headerShown: false }} />
             <Stack.Screen name="(event)" options={{ headerShown: false }} />

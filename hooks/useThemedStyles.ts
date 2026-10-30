@@ -1,9 +1,13 @@
 import { useMemo } from 'react';
-import type { StyleSheet } from 'react-native';
+import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 
 import type { ThemeTokens } from '../theme';
 
 import { useTheme } from './useTheme';
+
+// React Native 0.88 removed `StyleSheet.NamedStyles` from the public types,
+// so the named-style shape is declared here instead.
+type NamedStyles = Record<string, ViewStyle | TextStyle | ImageStyle>;
 
 type StyleFactory<T> = (tokens: ThemeTokens) => T;
 
@@ -15,7 +19,7 @@ type StyleFactory<T> = (tokens: ThemeTokens) => T;
  */
 const cache = new WeakMap<ThemeTokens, WeakMap<StyleFactory<unknown>, unknown>>();
 
-export function useThemedStyles<T extends StyleSheet.NamedStyles<T>>(factory: StyleFactory<T>): T {
+export function useThemedStyles<T extends NamedStyles>(factory: StyleFactory<T>): T {
     const { tokens } = useTheme();
 
     return useMemo(() => {

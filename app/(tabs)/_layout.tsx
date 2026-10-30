@@ -95,10 +95,13 @@ function TabIcon({
       )}
       {/* Filled when open, outlined when not, so the state never rests on
           color alone. */}
+      {/* React Navigation's tab-bar color may be `null` (inherit) or a
+          processed numeric color; Ionicons only takes a color string or a
+          native color, so anything else falls through to its default. */}
       <Ionicons
         size={anchored ? 22 : 25}
         name={focused ? name : (`${name}-outline` as const)}
-        color={color}
+        color={typeof color === "number" ? undefined : (color ?? undefined)}
       />
     </View>
   );
