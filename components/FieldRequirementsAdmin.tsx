@@ -196,7 +196,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                                         />
                                     </TouchableOpacity>
                                     <TouchableOpacity onPress={() => handleDelete(requirement)} hitSlop={6}>
-                                        <Ionicons name="trash-outline" size={18} color={c.danger} />
+                                        <Ionicons name="trash-outline" size={18} color={c.dangerText} />
                                     </TouchableOpacity>
                                 </View>
                             </View>

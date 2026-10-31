@@ -110,7 +110,7 @@ const makeStyles = (c: ThemeTokens) =>
     paddingRight: 14,
   },
   error: {
-    color: c.danger,
+    color: c.dangerText,
     marginTop: spacing.xs,
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.medium,

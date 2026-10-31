@@ -1,12 +1,12 @@
 import {
   View,
   Text,
-  SafeAreaView,
   StyleSheet,
   Platform,
   TouchableOpacity,
   KeyboardAvoidingView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import React, { useMemo, useState } from "react";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -88,7 +88,7 @@ export default function ForgotPassword() {
 
         {successMessage ? (
           <View style={styles.successContainer}>
-            <Ionicons name="checkmark-circle" size={24} color={c.success} style={styles.successIcon} />
+            <Ionicons name="checkmark-circle" size={24} color={c.successText} style={styles.successIcon} />
             <Text style={styles.successText}>{successMessage}</Text>
           </View>
         ) : null}
@@ -174,7 +174,7 @@ const makeStyles = (c: ThemeTokens) =>
   successContainer: {
     flexDirection: "row",
     alignItems: "flex-start",
-    backgroundColor: c.success,
+    backgroundColor: c.successSubtle,
     padding: spacing.lg,
     borderRadius: 12,
     marginBottom: spacing.xl,
@@ -186,7 +186,7 @@ const makeStyles = (c: ThemeTokens) =>
     marginTop: 2,
   },
   successText: {
-    color: c.success,
+    color: c.successText,
     fontSize: 15,
     fontWeight: typography.weights.semibold,
     flex: 1,

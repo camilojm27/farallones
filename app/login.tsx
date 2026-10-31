@@ -1,12 +1,12 @@
 import {
   View,
   Text,
-  SafeAreaView,
   StyleSheet,
   Platform,
   TouchableOpacity,
   KeyboardAvoidingView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import React, { useMemo, useState, useContext } from "react";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -197,7 +197,7 @@ const makeStyles = (c: ThemeTokens) =>
     marginTop: spacing.sm,
   },
   errorContainer: {
-    backgroundColor: c.danger,
+    backgroundColor: c.dangerSubtle,
     padding: 14,
     borderRadius: 12,
     marginBottom: spacing.xl,
@@ -205,7 +205,7 @@ const makeStyles = (c: ThemeTokens) =>
     borderColor: c.danger,
   },
   generalError: {
-    color: c.danger,
+    color: c.dangerText,
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.semibold,
     textAlign: "center",

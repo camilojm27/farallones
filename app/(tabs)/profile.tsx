@@ -365,7 +365,7 @@ function IdentityDocumentsSection({
                   </TouchableOpacity>
                 ) : null}
                 <TouchableOpacity onPress={() => handleDelete(doc)} style={styles.iconButton}>
-                  <Ionicons name="trash-outline" size={18} color={c.danger} />
+                  <Ionicons name="trash-outline" size={18} color={c.dangerText} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -428,7 +428,7 @@ function VehiclesSection({
                   </Text>
                 </View>
                 <TouchableOpacity onPress={() => handleDelete(vehicle)} style={styles.iconButton}>
-                  <Ionicons name="trash-outline" size={18} color={c.danger} />
+                  <Ionicons name="trash-outline" size={18} color={c.dangerText} />
                 </TouchableOpacity>
               </View>
             );
@@ -773,7 +773,7 @@ function AccountRow({
         color={destructive ? c.danger : c.textPrimary}
         style={{ marginRight: spacing.md }}
       />
-      <Text style={[styles.rowLabel, destructive && { color: c.danger }]}>{label}</Text>
+      <Text style={[styles.rowLabel, destructive && { color: c.dangerText }]}>{label}</Text>
       <Ionicons name="chevron-forward" size={16} color={c.textSecondary} />
     </TouchableOpacity>
   );
@@ -1169,13 +1169,13 @@ const makeStyles = (c: ThemeTokens) =>
     marginBottom: spacing.sm,
   },
   errorContainer: {
-    backgroundColor: c.danger,
+    backgroundColor: c.dangerSubtle,
     padding: spacing.md,
     borderRadius: 8,
     marginBottom: spacing.md,
   },
   errorText: {
-    color: c.danger,
+    color: c.dangerText,
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.medium,
   },
