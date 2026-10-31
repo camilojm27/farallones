@@ -64,20 +64,65 @@ export function visibilityLabel(code?: string | null): string {
 }
 
 /**
- * Global profile-field labels. The backend sends an `i18n_label_key` (e.g.
- * `profile.first_name`); resolve it against the `fields` namespace, humanizing
- * the trailing segment when no translation exists.
+ * Global profile-field labels. The backend sends the translation key itself
+ * (`profile.fields.gender.label`), so it resolves directly against the
+ * catalog. A field the catalog does not know yet — a community's own custom
+ * field, or one added server-side before the app ships its label — falls back
+ * to a humanized key rather than rendering blank or leaking the raw key.
  */
 export function fieldLabel(i18nLabelKey?: string | null, fallback?: string): string {
   if (!i18nLabelKey) {
     return fallback ?? "";
   }
-  const value = i18n.t(`fields.${i18nLabelKey}`, { defaultValue: "" });
+
+  const value = i18n.t(i18nLabelKey, { defaultValue: "" });
+
   if (value) {
     return value;
   }
-  const segment = i18nLabelKey.split(".").pop() ?? i18nLabelKey;
-  return fallback ?? humanize(segment);
+
+  if (fallback) {
+    return fallback;
+  }
+
+  const segment =
+    i18nLabelKey
+      .replace(/^profile\.fields\./, "")
+      .replace(/\.label$/, "")
+      .split(".")
+      .pop() ?? i18nLabelKey;
+
+  return humanize(segment);
+}
+
+/** Sub-key of a structured field value, such as emergency contact's `phone`. */
+export function shapeKeyLabel(key?: string | null): string {
+  return resolveEnum("shapeKeys", key);
+}
+
+/**
+ * A stored value of a dynamic enum field (`male`, `prefer_not_say`, `O+`).
+ * Keyed by its field, since the same code can read differently from one field
+ * to another. Codes that are already legible, such as blood types, have no
+ * entry and fall through unchanged.
+ */
+export function profileFieldOptionLabel(
+  fieldKey?: string | null,
+  option?: string | null,
+): string {
+  if (!option) {
+    return "";
+  }
+
+  if (fieldKey) {
+    const value = i18n.t(`enums.profileFields.${fieldKey}.${option}`, { defaultValue: "" });
+
+    if (value) {
+      return value;
+    }
+  }
+
+  return humanize(option);
 }
 
 /**

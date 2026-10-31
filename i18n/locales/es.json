@@ -200,7 +200,30 @@
     "currentPassword": "Contraseña actual",
     "newPassword": "Nueva contraseña",
     "confirmPassword": "Confirmar contraseña",
-    "saveChanges": "Guardar cambios"
+    "saveChanges": "Guardar cambios",
+    "fields": {
+      "birth_date": {
+        "label": "Fecha de nacimiento"
+      },
+      "gender": {
+        "label": "Género"
+      },
+      "sexual_orientation": {
+        "label": "Orientación sexual"
+      },
+      "blood_type": {
+        "label": "Tipo de sangre"
+      },
+      "health_coverage": {
+        "label": "Cobertura de salud"
+      },
+      "emergency_contact": {
+        "label": "Contacto de emergencia"
+      },
+      "dietary_restrictions": {
+        "label": "Restricciones alimentarias"
+      }
+    }
   },
   "transport": {
     "title": "Transporte",
@@ -715,6 +738,29 @@
     "visibility": {
       "public_request": "Pública",
       "private_invite": "Por invitación"
+    },
+    "profileFields": {
+      "gender": {
+        "male": "Hombre",
+        "female": "Mujer",
+        "non_binary": "No binario",
+        "other": "Otro",
+        "prefer_not_say": "Prefiero no decirlo"
+      },
+      "sexual_orientation": {
+        "heterosexual": "Heterosexual",
+        "homosexual": "Homosexual",
+        "bisexual": "Bisexual",
+        "asexual": "Asexual",
+        "pansexual": "Pansexual",
+        "other": "Otra",
+        "prefer_not_say": "Prefiero no decirlo"
+      }
+    },
+    "shapeKeys": {
+      "name": "Nombre",
+      "phone": "Teléfono",
+      "relationship": "Parentesco"
     }
   }
 }

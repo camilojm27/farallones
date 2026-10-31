@@ -41,7 +41,7 @@ import type {
   UserVehicle,
   VehicleType,
 } from "../../types";
-import { vehicleTypeLabel, countryName } from "../../utils/labels";
+import { vehicleTypeLabel, countryName, fieldLabel, shapeKeyLabel } from "../../utils/labels";
 import i18n from "../../i18n";
 import { useThemedStyles } from "../../hooks/useThemedStyles";
 import { useTheme } from "../../hooks/useTheme";
@@ -50,13 +50,6 @@ import { useTabBarClearance } from "../../hooks/useTabBarClearance";
 
 const VEHICLE_TYPE_VALUES: VehicleType[] = ["car", "motorcycle", "van", "suv", "pickup"];
 
-function humanizeLabel(key: string): string {
-  return key
-    .replace(/^profile\.fields\./, "")
-    .replace(/\.label$/, "")
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-}
 
 function formatValue(value: unknown): string {
   const notSet = i18n.t("profile.undefined");
@@ -64,7 +57,7 @@ function formatValue(value: unknown): string {
   if (typeof value === "object") {
     return Object.entries(value as Record<string, unknown>)
       .filter(([, v]) => v !== null && v !== undefined && v !== "")
-      .map(([k, v]) => `${humanizeLabel(k)}: ${String(v)}`)
+      .map(([k, v]) => `${shapeKeyLabel(k)}: ${String(v)}`)
       .join("\n") || notSet;
   }
   return String(value);
@@ -77,7 +70,7 @@ function defToRequirement(def: ProfileFieldDefinition, value: unknown): Registra
     type: "global",
     field_key: def.field_key,
     custom_field_id: null,
-    label: humanizeLabel(def.i18n_label_key ?? def.field_key),
+    label: fieldLabel(def.i18n_label_key, def.field_key),
     is_required: false,
     verification_level: "self_declared",
     display_order: 0,
@@ -287,7 +280,7 @@ function PersonalDataSection({
             >
               <View style={styles.rowText}>
                 <View style={styles.rowLabelLine}>
-                  <Text style={styles.rowLabel}>{humanizeLabel(def.i18n_label_key ?? def.field_key)}</Text>
+                  <Text style={styles.rowLabel}>{fieldLabel(def.i18n_label_key, def.field_key)}</Text>
                   {def.is_pii ? (
                     <Ionicons name="lock-closed" size={11} color={c.brand} />
                   ) : null}
@@ -480,7 +473,7 @@ function ProfileFieldEditor({
   };
 
   return (
-    <Sheet visible={!!definition} onClose={onClose} title={humanizeLabel(definition.i18n_label_key ?? definition.field_key)}>
+    <Sheet visible={!!definition} onClose={onClose} title={fieldLabel(definition.i18n_label_key, definition.field_key)}>
       <View style={styles.sheetBody}>
         <DynamicProfileField
           requirement={defToRequirement(definition, currentValue)}

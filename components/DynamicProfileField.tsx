@@ -11,6 +11,7 @@ import type { RegistrationRequirement, ProfileFieldDataType } from "../types";
 import { useThemedStyles } from "../hooks/useThemedStyles";
 import { useTheme } from "../hooks/useTheme";
 import type { ThemeTokens } from "../theme";
+import { fieldLabel, profileFieldOptionLabel, shapeKeyLabel } from "../utils/labels";
 
 /**
  * FARA-36 — single render contract for any field coming out of
@@ -28,12 +29,6 @@ interface DynamicProfileFieldProps {
   error?: string;
 }
 
-function humanize(value: string): string {
-  if (!value) return value;
-  return value
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-}
 
 function isEnumWithOptions(req: RegistrationRequirement): boolean {
   return req.data_type === "enum" && Array.isArray(req.options) && req.options.length > 0;
@@ -49,7 +44,7 @@ export function DynamicProfileField({ requirement, value, onChange, error }: Dyn
     <View style={styles.container}>
       <View style={styles.labelRow}>
         <Text style={styles.label}>
-          {humanize(requirement.label.replace(/^profile\.fields\./, "").replace(/\.label$/, ""))}
+          {fieldLabel(requirement.label, requirement.custom_field_slug ?? undefined)}
           {requirement.is_required && <Text style={styles.required}> *</Text>}
         </Text>
         {requirement.is_pii && (
@@ -93,7 +88,8 @@ function renderInput(args: {
         value={typeof value === "string" ? value : null}
         onChange={onChange}
         error={error}
-        label={requirement.label}
+        label={fieldLabel(requirement.label, requirement.custom_field_slug ?? undefined)}
+        fieldKey={requirement.field_key}
       />
     );
   }
@@ -426,9 +422,11 @@ interface EnumPickerProps {
   onChange: (value: string) => void;
   error: boolean;
   label: string;
+  /** Scopes the option labels: the same code can read differently per field. */
+  fieldKey: string | null;
 }
 
-function EnumPicker({ options, value, onChange, error, label }: EnumPickerProps) {
+function EnumPicker({ options, value, onChange, error, label, fieldKey }: EnumPickerProps) {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
@@ -442,7 +440,7 @@ function EnumPicker({ options, value, onChange, error, label }: EnumPickerProps)
         style={[styles.input, styles.iconInputRow, error && styles.inputError]}
       >
         <Text style={[styles.pickerValue, !value && styles.placeholder]}>
-          {value ? humanize(value) : t("dynField.selectOption")}
+          {value ? profileFieldOptionLabel(fieldKey, value) : t("dynField.selectOption")}
         </Text>
         <Ionicons name="chevron-down" size={16} color={c.textSecondary} />
       </TouchableOpacity>
@@ -461,7 +459,7 @@ function EnumPicker({ options, value, onChange, error, label }: EnumPickerProps)
                 }}
               >
                 <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>
-                  {humanize(option)}
+                  {profileFieldOptionLabel(fieldKey, option)}
                 </Text>
                 {isSelected && (
                   <Ionicons name="checkmark" size={18} color={c.brand} />
@@ -506,14 +504,14 @@ function StructuredInput({ validationRules, value, onChange, error }: Structured
       {keys.map((key) => (
         <View key={key} style={styles.structuredRow}>
           <Text style={styles.subLabel}>
-            {humanize(key)}
+            {shapeKeyLabel(key)}
             {required.includes(key) && <Text style={styles.required}> *</Text>}
           </Text>
           <TextInput
             style={[styles.input, error && styles.inputError]}
             value={value[key] ?? ""}
             onChangeText={(text) => onChange({ ...value, [key]: text })}
-            placeholder={humanize(key)}
+            placeholder={shapeKeyLabel(key)}
             placeholderTextColor={c.textSecondary}
             keyboardType={key.toLowerCase().includes("phone") ? "phone-pad" : "default"}
           />
