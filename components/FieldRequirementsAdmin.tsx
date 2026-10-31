@@ -31,6 +31,7 @@ import type {
 import { useThemedStyles } from '../hooks/useThemedStyles';
 import { useTheme } from '../hooks/useTheme';
 import type { ThemeTokens } from '../theme';
+import { fieldLabel } from '../utils/labels';
 
 interface Props {
     scope: FieldRequirementScope;
@@ -56,12 +57,11 @@ const VERIFICATION_LEVELS: {
 ];
 
 export function humanizeFieldLabel(key: string | null | undefined): string {
-    if (!key) return i18n.t('fieldReq.fieldFallback');
-    return key
-        .replace(/^profile\.fields\./, '')
-        .replace(/\.label$/, '')
-        .replace(/_/g, ' ')
-        .replace(/\b\w/g, (c) => c.toUpperCase());
+    if (!key) {
+        return i18n.t('fieldReq.fieldFallback');
+    }
+
+    return fieldLabel(key);
 }
 
 export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }: Props) {
