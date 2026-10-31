@@ -1,30 +1,15 @@
 {
   "common": {
     "cancel": "Cancelar",
-    "save": "Guardar",
-    "saving": "Guardando…",
-    "delete": "Eliminar",
     "close": "Cerrar",
-    "confirm": "Confirmar",
-    "retry": "Reintentar",
-    "loading": "Cargando…",
-    "search": "Buscar",
     "back": "Volver",
     "edit": "Editar",
-    "continue": "Continuar",
-    "empty": "—",
-    "yes": "Sí",
-    "no": "No"
+    "continue": "Continuar"
   },
   "errors": {
     "network": "No pudimos conectar con el servidor. Revisa tu conexión.",
     "unexpected": "Ocurrió un error inesperado. Intenta de nuevo.",
-    "credentials": "Revisa tus credenciales.",
-    "generic": "Algo salió mal. Intenta de nuevo.",
-    "required": "Este campo es obligatorio.",
-    "invalidEmail": "Ingresa un correo válido.",
-    "minLength": "Debe tener al menos {{count}} caracteres.",
-    "passwordsMismatch": "Las contraseñas no coinciden."
+    "credentials": "Revisa tus credenciales."
   },
   "auth": {
     "fields": {
@@ -80,7 +65,6 @@
     },
     "language": {
       "title": "Idioma",
-      "subtitle": "Elige el idioma de la aplicación",
       "system": "Sistema",
       "systemHint": "Seguir el idioma del dispositivo",
       "es": "Español",
