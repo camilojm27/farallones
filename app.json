@@ -34,6 +34,13 @@
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Farallones necesita acceder a tus fotos para que puedas elegir el avatar y la portada de tu comunidad.",
+          "cameraPermission": "Farallones necesita la cámara para que puedas tomar la foto de portada de un evento."
+        }
       ]
     ]
   }

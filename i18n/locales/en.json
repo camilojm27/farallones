@@ -344,7 +344,7 @@
     "titlePlaceholder": "Hike to Pico de Loro",
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Tell people what it's about…",
-    "coverLabel": "Cover image (URL)",
+    "coverLabel": "Cover image",
     "whenWhere": "When and where",
     "modality": "Format",
     "modeInPerson": "In person",
@@ -480,17 +480,15 @@
     "publicSubtitle": "Anyone can see it and request to join",
     "privateSubtitle": "Only people with an invite can see it and join",
     "imagesLabel": "Images (optional)",
-    "imagesHint": "Direct upload is coming soon. For now you can paste public URLs.",
-    "avatarLabel": "Avatar (URL)",
-    "coverLabel": "Cover (URL)",
+    "avatarLabel": "Avatar",
+    "coverLabel": "Cover",
     "submit": "Create community",
     "createError": "Couldn't create the community. Please try again.",
     "validationError": "Validation error",
     "errorTitle": "Error",
     "vNameMin": "At least 2 characters",
     "vNameMax": "At most 120 characters",
-    "vTooLong": "Too long",
-    "vInvalidUrl": "Must be a valid URL"
+    "vTooLong": "Too long"
   },
   "join": {
     "title": "Join request",
@@ -746,5 +744,13 @@
       "phone": "Phone",
       "relationship": "Relationship"
     }
+  },
+  "image": {
+    "choose": "Choose image",
+    "change": "Change",
+    "remove": "Remove",
+    "uploading": "Uploading…",
+    "permissionDenied": "We need permission to see your photos. Enable it in your phone settings.",
+    "uploadFailed": "We couldn't upload the image. Try again."
   }
 }

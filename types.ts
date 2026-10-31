@@ -168,7 +168,7 @@ export interface EventDetail extends CommunityEvent {
 export interface EventFormPayload {
     title: string;
     description?: string | null;
-    cover_image_url?: string | null;
+    cover_key?: string | null;
     mode: EventMode;
     location_name?: string | null;
     location_address?: string | null;

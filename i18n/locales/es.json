@@ -344,7 +344,7 @@
     "titlePlaceholder": "Caminata al Cerro Pico de Loro",
     "descriptionLabel": "Descripción",
     "descriptionPlaceholder": "Cuéntale a la gente de qué se trata…",
-    "coverLabel": "Imagen de portada (URL)",
+    "coverLabel": "Imagen de portada",
     "whenWhere": "Cuándo y dónde",
     "modality": "Modalidad",
     "modeInPerson": "Presencial",
@@ -480,17 +480,15 @@
     "publicSubtitle": "Cualquiera puede ver y solicitar unirse",
     "privateSubtitle": "Sólo personas con invitación pueden ver y unirse",
     "imagesLabel": "Imágenes (opcional)",
-    "imagesHint": "La carga directa llegará pronto. Por ahora puedes pegar URLs públicas.",
-    "avatarLabel": "Avatar (URL)",
-    "coverLabel": "Portada (URL)",
+    "avatarLabel": "Avatar",
+    "coverLabel": "Portada",
     "submit": "Crear comunidad",
     "createError": "No se pudo crear la comunidad. Intenta de nuevo.",
     "validationError": "Error de validación",
     "errorTitle": "Error",
     "vNameMin": "Mínimo 2 caracteres",
     "vNameMax": "Máximo 120 caracteres",
-    "vTooLong": "Demasiado largo",
-    "vInvalidUrl": "Debe ser una URL válida"
+    "vTooLong": "Demasiado largo"
   },
   "join": {
     "title": "Solicitud de ingreso",
@@ -746,5 +744,13 @@
       "phone": "Teléfono",
       "relationship": "Parentesco"
     }
+  },
+  "image": {
+    "choose": "Elegir imagen",
+    "change": "Cambiar",
+    "remove": "Quitar",
+    "uploading": "Subiendo…",
+    "permissionDenied": "Necesitamos permiso para ver tus fotos. Actívalo en los ajustes del teléfono.",
+    "uploadFailed": "No pudimos subir la imagen. Intenta de nuevo."
   }
 }

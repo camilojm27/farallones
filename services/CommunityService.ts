@@ -12,16 +12,15 @@ export interface CreateCommunityPayload {
     name: string;
     description?: string | null;
     visibility?: CommunityVisibility;
-    cover_image_url?: string | null;
-    avatar_url?: string | null;
 }
 
 export interface UpdateCommunityPayload {
     name?: string;
     description?: string | null;
     visibility?: CommunityVisibility;
-    cover_image_url?: string | null;
-    avatar_url?: string | null;
+    /** Object keys from MediaService; the API answers with URLs. */
+    avatar_key?: string | null;
+    cover_key?: string | null;
 }
 
 interface SingleResource<T> {
