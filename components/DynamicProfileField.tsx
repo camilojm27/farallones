@@ -366,6 +366,7 @@ interface ArrayTagInputProps {
 function ArrayTagInput({ value, onChange, error }: ArrayTagInputProps) {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const { t } = useTranslation();
   const [draft, setDraft] = useState("");
 
   const add = () => {
@@ -402,7 +403,7 @@ function ArrayTagInput({ value, onChange, error }: ArrayTagInputProps) {
           style={styles.iconInputText}
           value={draft}
           onChangeText={setDraft}
-          placeholder="Agrega y presiona +"
+          placeholder={t("dynField.addAndPlus")}
           placeholderTextColor={c.textSecondary}
           onSubmitEditing={add}
           returnKeyType="done"
