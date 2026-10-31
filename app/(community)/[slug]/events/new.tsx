@@ -29,6 +29,7 @@ import type {
 import { useThemedStyles } from '../../../../hooks/useThemedStyles';
 import { useTheme } from '../../../../hooks/useTheme';
 import type { ThemeTokens } from '../../../../theme';
+import { ImagePickerField } from '../../../../components/ImagePickerField';
 
 // ---------------------------------------------------------------------------
 // Option metadata (icons are static; labels resolve via i18n at render time)
@@ -140,7 +141,7 @@ function EventForm({
 
     const [title, setTitle] = useState(event?.title ?? '');
     const [description, setDescription] = useState(event?.description ?? '');
-    const [coverImageUrl, setCoverImageUrl] = useState(event?.cover_image_url ?? '');
+    const [coverKey, setCoverKey] = useState<string | null>(null);
     const [mode, setMode] = useState<EventMode>((event?.mode as EventMode) ?? 'in_person');
     const [locationName, setLocationName] = useState(event?.location?.name ?? '');
     const [locationAddress, setLocationAddress] = useState(event?.location?.address ?? '');
@@ -185,7 +186,7 @@ function EventForm({
     const buildPayload = (): EventFormPayload => ({
         title: title.trim(),
         description: description.trim() || null,
-        cover_image_url: coverImageUrl.trim() || null,
+        ...(coverKey !== null ? { cover_key: coverKey } : {}),
         mode,
         location_name: showLocation ? locationName.trim() || null : null,
         location_address: showLocation ? locationAddress.trim() || null : null,
@@ -283,13 +284,15 @@ function EventForm({
                             numberOfLines={4}
                             style={styles.textArea}
                         />
-                        <FormTextField
-                            label={t('eventForm.coverLabel')}
-                            value={coverImageUrl}
-                            onChangeText={setCoverImageUrl}
-                            placeholder="https://…"
-                            keyboardType="url"
-                        />
+                        {event ? (
+                            <ImagePickerField
+                                label={t('eventForm.coverLabel')}
+                                purpose="event_cover"
+                                event={event.slug}
+                                currentUrl={event.cover_image_url}
+                                onChange={setCoverKey}
+                            />
+                        ) : null}
                     </SectionCard>
 
                     {/* 2. Cuándo y dónde */}

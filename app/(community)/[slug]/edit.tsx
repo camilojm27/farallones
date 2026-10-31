@@ -25,13 +25,14 @@ import type { CommunityVisibility } from '../../../types';
 import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { useTheme } from '../../../hooks/useTheme';
 import type { ThemeTokens } from '../../../theme';
+import { ImagePickerField } from '../../../components/ImagePickerField';
 
 type FormValues = {
     name: string;
     description?: string;
     visibility: CommunityVisibility;
-    avatar_url?: string;
-    cover_image_url?: string;
+    avatar_key?: string | null;
+    cover_key?: string | null;
 };
 
 const VISIBILITY_OPTIONS: { value: CommunityVisibility; subtitleKey: string }[] = [
@@ -57,8 +58,8 @@ export default function EditCommunityScreen() {
                 name: z.string().min(2, t('createCommunity.vNameMin')).max(120, t('createCommunity.vNameMax')),
                 description: z.string().max(5000, t('createCommunity.vTooLong')).optional().or(z.literal('')),
                 visibility: z.enum(['public_request', 'private_invite']),
-                avatar_url: z.string().url(t('createCommunity.vInvalidUrl')).optional().or(z.literal('')),
-                cover_image_url: z.string().url(t('createCommunity.vInvalidUrl')).optional().or(z.literal('')),
+                avatar_key: z.string().nullable().optional(),
+                cover_key: z.string().nullable().optional(),
             }),
         [t]
     );
@@ -67,15 +68,16 @@ export default function EditCommunityScreen() {
         control,
         handleSubmit,
         reset,
-        formState: { errors, isDirty },
+        setValue,
+        formState: { errors, isDirty, dirtyFields },
     } = useForm<FormValues>({
         resolver: zodResolver(schema),
         defaultValues: {
             name: '',
             description: '',
             visibility: 'public_request',
-            avatar_url: '',
-            cover_image_url: '',
+            avatar_key: null,
+            cover_key: null,
         },
     });
 
@@ -85,8 +87,8 @@ export default function EditCommunityScreen() {
                 name: community.name ?? '',
                 description: community.description ?? '',
                 visibility: community.visibility,
-                avatar_url: community.avatar_url ?? '',
-                cover_image_url: community.cover_image_url ?? '',
+                avatar_key: null,
+                cover_key: null,
             });
         }
     }, [community, reset]);
@@ -107,8 +109,8 @@ export default function EditCommunityScreen() {
                 name: values.name.trim(),
                 description: values.description?.trim() || null,
                 visibility: values.visibility,
-                avatar_url: values.avatar_url?.trim() || null,
-                cover_image_url: values.cover_image_url?.trim() || null,
+                ...(dirtyFields.avatar_key ? { avatar_key: values.avatar_key ?? null } : {}),
+                ...(dirtyFields.cover_key ? { cover_key: values.cover_key ?? null } : {}),
             });
             Alert.alert(t('editCommunity.successTitle'), t('editCommunity.successMessage'));
             router.back();
@@ -236,45 +238,21 @@ export default function EditCommunityScreen() {
                     />
 
                     <Text style={styles.sectionLabel}>{t('createCommunity.imagesLabel')}</Text>
-                    <Controller
-                        control={control}
-                        name="avatar_url"
-                        render={({ field: { value, onChange, onBlur } }) => (
-                            <FormTextField
-                                label={t('createCommunity.avatarLabel')}
-                                placeholder="https://..."
-                                value={value ?? ''}
-                                onChangeText={onChange}
-                                onBlur={onBlur}
-                                keyboardType="url"
-                                errors={
-                                    errors.avatar_url
-                                        ? [errors.avatar_url.message!]
-                                        : []
-                                }
-                            />
-                        )}
+                    <ImagePickerField
+                        label={t('createCommunity.avatarLabel')}
+                        purpose="community_avatar"
+                        community={slug}
+                        currentUrl={community?.avatar_url}
+                        shape="avatar"
+                        onChange={(key) => setValue('avatar_key', key, { shouldDirty: true })}
                     />
-                    <Controller
-                        control={control}
-                        name="cover_image_url"
-                        render={({ field: { value, onChange, onBlur } }) => (
-                            <FormTextField
-                                label={t('createCommunity.coverLabel')}
-                                placeholder="https://..."
-                                value={value ?? ''}
-                                onChangeText={onChange}
-                                onBlur={onBlur}
-                                keyboardType="url"
-                                errors={
-                                    errors.cover_image_url
-                                        ? [errors.cover_image_url.message!]
-                                        : []
-                                }
-                            />
-                        )}
+                    <ImagePickerField
+                        label={t('createCommunity.coverLabel')}
+                        purpose="community_cover"
+                        community={slug}
+                        currentUrl={community?.cover_image_url}
+                        onChange={(key) => setValue('cover_key', key, { shouldDirty: true })}
                     />
-
                     <TouchableOpacity
                         style={[
                             styles.submitButton,

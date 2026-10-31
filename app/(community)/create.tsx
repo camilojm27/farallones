@@ -30,8 +30,6 @@ type FormValues = {
     name: string;
     description?: string;
     visibility: CommunityVisibility;
-    avatar_url?: string;
-    cover_image_url?: string;
 };
 
 const VISIBILITY_OPTIONS: { value: CommunityVisibility; subtitleKey: string }[] = [
@@ -59,16 +57,6 @@ export default function CreateCommunityScreen() {
                     .optional()
                     .or(z.literal('')),
                 visibility: z.enum(['public_request', 'private_invite']),
-                avatar_url: z
-                    .string()
-                    .url(t('createCommunity.vInvalidUrl'))
-                    .optional()
-                    .or(z.literal('')),
-                cover_image_url: z
-                    .string()
-                    .url(t('createCommunity.vInvalidUrl'))
-                    .optional()
-                    .or(z.literal('')),
             }),
         [t]
     );
@@ -83,8 +71,6 @@ export default function CreateCommunityScreen() {
             name: '',
             description: '',
             visibility: 'public_request',
-            avatar_url: '',
-            cover_image_url: '',
         },
     });
 
@@ -94,9 +80,7 @@ export default function CreateCommunityScreen() {
                 name: values.name.trim(),
                 description: values.description?.trim() || null,
                 visibility: values.visibility,
-                avatar_url: values.avatar_url?.trim() || null,
-                cover_image_url: values.cover_image_url?.trim() || null,
-            });
+                                            });
             router.replace(`/(community)/${community.slug}`);
         } catch (error: any) {
             const validationErrors = error?.response?.data?.errors;
@@ -208,45 +192,6 @@ export default function CreateCommunityScreen() {
                                     );
                                 })}
                             </View>
-                        )}
-                    />
-
-                    <Text style={styles.sectionLabel}>{t('createCommunity.imagesLabel')}</Text>
-                    <Text style={styles.sectionHint}>{t('createCommunity.imagesHint')}</Text>
-                    <Controller
-                        control={control}
-                        name="avatar_url"
-                        render={({ field: { value, onChange, onBlur } }) => (
-                            <FormTextField
-                                label={t('createCommunity.avatarLabel')}
-                                placeholder="https://..."
-                                value={value ?? ''}
-                                onChangeText={onChange}
-                                onBlur={onBlur}
-                                keyboardType="url"
-                                errors={
-                                    errors.avatar_url ? [errors.avatar_url.message!] : []
-                                }
-                            />
-                        )}
-                    />
-                    <Controller
-                        control={control}
-                        name="cover_image_url"
-                        render={({ field: { value, onChange, onBlur } }) => (
-                            <FormTextField
-                                label={t('createCommunity.coverLabel')}
-                                placeholder="https://..."
-                                value={value ?? ''}
-                                onChangeText={onChange}
-                                onBlur={onBlur}
-                                keyboardType="url"
-                                errors={
-                                    errors.cover_image_url
-                                        ? [errors.cover_image_url.message!]
-                                        : []
-                                }
-                            />
                         )}
                     />
 
