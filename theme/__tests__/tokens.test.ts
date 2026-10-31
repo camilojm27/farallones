@@ -25,7 +25,7 @@ describe('theme tokens', () => {
 
     it('keeps the Aventura light palette identical to the original brand colors', () => {
         expect(aventuraLight.brand).toBe('#6B4C9A');
-        expect(aventuraLight.action).toBe('#FF6B6B');
+        expect(aventuraLight.action).toBe('#F5B800');
         expect(aventuraLight.highlight).toBe('#F5B800');
         expect(aventuraLight.background).toBe('#FAFAFA');
         expect(aventuraLight.textPrimary).toBe('#3D3D5C');

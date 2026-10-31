@@ -28,23 +28,29 @@ export const aventuraLight = {
     onBrand: '#FFFFFF',
 
     // Primary action (CTA)
-    action: '#FF6B6B',
-    actionSubtle: 'rgba(255, 107, 107, 0.12)',
-    onAction: '#FFFFFF',
+    action: '#F5B800',
+    actionSubtle: 'rgba(245, 184, 0, 0.15)',
+    onAction: '#3D3D5C',
 
     // Highlight (small signals only)
     highlight: '#F5B800',
     highlightSubtle: 'rgba(245, 184, 0, 0.15)',
     onHighlight: '#3D3D5C',
 
-    // Semantic
+    // Semantic. Each role is three tokens, and they are not interchangeable:
+    // the plain token paints borders and accent rules, `*Subtle` fills a
+    // surface, and `*Text` is the only one legible as foreground over that
+    // fill. The plain tokens are chosen as accents and read at roughly 2.5:1,
+    // which is why text never uses them.
     success: '#5A8C6F',
     successSubtle: 'rgba(90, 140, 111, 0.12)',
+    successText: '#4C765E',
     danger: '#FF6B6B',
     dangerSubtle: 'rgba(255, 107, 107, 0.12)',
+    dangerText: '#C63B3B',
     warning: '#F5B800',
     warningSubtle: 'rgba(245, 184, 0, 0.15)',
-    warningText: '#B07A00',
+    warningText: '#856D26',
 
     // Borders
     border: '#E5E7EB',
@@ -95,9 +101,9 @@ export const aventuraDark: ThemeTokens = {
     brandSubtleStrong: 'rgba(143, 115, 199, 0.32)',
     onBrand: '#FFFFFF',
 
-    action: '#FF7B7B',
-    actionSubtle: 'rgba(255, 123, 123, 0.18)',
-    onAction: '#1A1020',
+    action: '#FFC526',
+    actionSubtle: 'rgba(255, 197, 38, 0.18)',
+    onAction: '#1A1600',
 
     highlight: '#FFC526',
     highlightSubtle: 'rgba(255, 197, 38, 0.18)',
@@ -105,11 +111,13 @@ export const aventuraDark: ThemeTokens = {
 
     success: '#7BB393',
     successSubtle: 'rgba(123, 179, 147, 0.18)',
+    successText: '#7BB393',
     danger: '#FF7B7B',
     dangerSubtle: 'rgba(255, 123, 123, 0.18)',
+    dangerText: '#FF7B7B',
     warning: '#FFC526',
     warningSubtle: 'rgba(255, 197, 38, 0.18)',
-    warningText: '#FFD35C',
+    warningText: '#FFC526',
 
     border: '#332D47',
     borderStrong: '#4B4460',
@@ -163,11 +171,13 @@ export const sobrioLight: ThemeTokens = {
 
     success: '#4F7D63',
     successSubtle: 'rgba(79, 125, 99, 0.12)',
+    successText: '#4A755D',
     danger: '#B84A4A',
     dangerSubtle: 'rgba(184, 74, 74, 0.10)',
+    dangerText: '#B74848',
     warning: '#B8912E',
     warningSubtle: 'rgba(184, 145, 46, 0.14)',
-    warningText: '#8A6A1C',
+    warningText: '#856A27',
 
     border: '#E3DFEC',
     borderStrong: '#B9B3CB',
@@ -220,11 +230,13 @@ export const sobrioDark: ThemeTokens = {
 
     success: '#7AA88F',
     successSubtle: 'rgba(122, 168, 143, 0.16)',
+    successText: '#7AA88F',
     danger: '#D07070',
     dangerSubtle: 'rgba(208, 112, 112, 0.16)',
+    dangerText: '#D37A7A',
     warning: '#C9A64E',
     warningSubtle: 'rgba(201, 166, 78, 0.16)',
-    warningText: '#D9BC6E',
+    warningText: '#C9A64E',
 
     border: '#2E2A3D',
     borderStrong: '#474158',

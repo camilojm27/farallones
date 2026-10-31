@@ -192,7 +192,7 @@ export default function CommunityJoinScreen() {
 
           {requirements.length > 0 && (
             <View style={styles.summaryBox}>
-              <Ionicons name="checkmark-circle-outline" size={20} color={c.success} />
+              <Ionicons name="checkmark-circle-outline" size={20} color={c.successText} />
               <Text style={styles.summaryText}>
                 {t("join.progress", {
                   satisfied: satisfiedCount,
@@ -326,7 +326,7 @@ const makeStyles = (c: ThemeTokens) =>
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: 8,
-    backgroundColor: c.success,
+    backgroundColor: c.successSubtle,
     marginBottom: spacing.lg,
   },
   summaryText: {
@@ -336,7 +336,7 @@ const makeStyles = (c: ThemeTokens) =>
     lineHeight: 20,
   },
   errorBox: {
-    backgroundColor: c.danger,
+    backgroundColor: c.dangerSubtle,
     borderLeftWidth: 3,
     borderLeftColor: c.danger,
     borderRadius: 8,
@@ -344,7 +344,7 @@ const makeStyles = (c: ThemeTokens) =>
     marginBottom: spacing.lg,
   },
   errorText: {
-    color: c.danger,
+    color: c.dangerText,
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.medium,
     lineHeight: 20,

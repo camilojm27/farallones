@@ -280,7 +280,7 @@ export default function EventDetailScreen() {
         <View style={styles.body}>
           {event.status === "cancelled" && (
             <View style={styles.cancelledBanner}>
-              <Ionicons name="close-circle" size={18} color={c.danger} />
+              <Ionicons name="close-circle" size={18} color={c.dangerText} />
               <Text style={styles.cancelledBannerText}>{t("event.cancelledBanner")}</Text>
             </View>
           )}
@@ -293,7 +293,7 @@ export default function EventDetailScreen() {
 
           {showConfirmation && (
             <View style={styles.confirmationBox}>
-              <Ionicons name="checkmark-circle" size={20} color={c.success} />
+              <Ionicons name="checkmark-circle" size={20} color={c.successText} />
               <Text style={styles.confirmationText}>
                 {pending === "1" || reg?.verification_status === "pending_verification"
                   ? t("event.confirmPending")
@@ -668,14 +668,14 @@ const makeStyles = (c: ThemeTokens) =>
     padding: spacing.md,
     borderRadius: 8,
     marginBottom: spacing.lg,
-    backgroundColor: c.danger,
+    backgroundColor: c.dangerSubtle,
     borderLeftWidth: 3,
     borderLeftColor: c.danger,
   },
   cancelledBannerText: {
     flex: 1,
     fontSize: typography.sizes.sm,
-    color: c.danger,
+    color: c.dangerText,
     fontWeight: typography.weights.semibold,
   },
   draftBanner: {
@@ -758,7 +758,7 @@ const makeStyles = (c: ThemeTokens) =>
     padding: spacing.md,
     borderRadius: 8,
     marginBottom: spacing.lg,
-    backgroundColor: c.success,
+    backgroundColor: c.successSubtle,
     borderLeftWidth: 3,
     borderLeftColor: c.success,
   },
@@ -809,7 +809,7 @@ const makeStyles = (c: ThemeTokens) =>
   },
   cancelLink: {
     fontSize: typography.sizes.xs,
-    color: c.danger,
+    color: c.dangerText,
     fontWeight: typography.weights.medium,
     textDecorationLine: "underline",
   },
@@ -887,14 +887,14 @@ const makeStyles = (c: ThemeTokens) =>
     borderRadius: 8,
   },
   reviewReject: {
-    backgroundColor: c.danger,
+    backgroundColor: c.dangerSubtle,
   },
   reviewApprove: {
     backgroundColor: c.brand,
   },
   reviewRejectText: {
     fontSize: typography.sizes.sm,
-    color: c.danger,
+    color: c.dangerText,
     fontWeight: typography.weights.semibold,
   },
   reviewApproveText: {

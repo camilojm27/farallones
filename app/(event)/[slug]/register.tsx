@@ -158,7 +158,7 @@ export default function RegisterScreen() {
         >
           {!allSatisfied && (
             <View style={styles.summaryBox}>
-              <Ionicons name="checkmark-circle-outline" size={20} color={c.success} />
+              <Ionicons name="checkmark-circle-outline" size={20} color={c.successText} />
               <Text style={styles.summaryText}>
                 {t("eventRegister.progress", { satisfied: satisfiedCount, total: totalCount, pending: pendingFields.length })}
               </Text>
@@ -167,7 +167,7 @@ export default function RegisterScreen() {
 
           {allSatisfied && (
             <View style={styles.allSetBox}>
-              <Ionicons name="checkmark-circle" size={24} color={c.success} />
+              <Ionicons name="checkmark-circle" size={24} color={c.successText} />
               <Text style={styles.allSetText}>{t("eventRegister.allSet")}</Text>
             </View>
           )}
@@ -306,7 +306,7 @@ const makeStyles = (c: ThemeTokens) =>
     borderLeftColor: c.danger,
   },
   generalErrorText: {
-    color: c.danger,
+    color: c.dangerText,
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.medium,
     lineHeight: 18,
@@ -336,7 +336,7 @@ const makeStyles = (c: ThemeTokens) =>
     borderColor: c.danger,
   },
   fieldError: {
-    color: c.danger,
+    color: c.dangerText,
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.medium,
     marginTop: 4,

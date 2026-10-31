@@ -343,7 +343,7 @@ const makeStyles = (c: ThemeTokens) =>
         paddingVertical: 5,
         borderRadius: 12,
     },
-    memberPillText: { fontSize: 12, color: c.success, fontWeight: '700' },
+    memberPillText: { fontSize: 12, color: c.successText, fontWeight: '700' },
     emptyContainer: {
         padding: 32,
         alignItems: 'center',

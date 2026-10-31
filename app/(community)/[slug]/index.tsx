@@ -291,7 +291,7 @@ export default function CommunityDetailScreen() {
                                         disabled={actionLoading}
                                     >
                                         {leave.isPending ? (
-                                            <ActivityIndicator color={c.action} />
+                                            <ActivityIndicator color={c.dangerText} />
                                         ) : (
                                             <Text style={styles.leaveButtonText}>
                                                 {t('community.leave')}
@@ -567,7 +567,7 @@ const makeStyles = (c: ThemeTokens) =>
         borderWidth: 1,
         borderColor: c.danger,
     },
-    leaveButtonText: { color: c.danger, fontSize: 16, fontWeight: '600' },
+    leaveButtonText: { color: c.dangerText, fontSize: 16, fontWeight: '600' },
     adminButton: {
         backgroundColor: c.brand,
         shadowColor: c.brand,
@@ -628,7 +628,7 @@ const makeStyles = (c: ThemeTokens) =>
         borderRadius: 999,
         marginBottom: 4,
     },
-    cancelledBadgeText: { fontSize: 10, fontWeight: '700', color: c.danger, letterSpacing: 0.3 },
+    cancelledBadgeText: { fontSize: 10, fontWeight: '700', color: c.dangerText, letterSpacing: 0.3 },
     emptyEvents: {
         alignItems: 'center',
         paddingVertical: 24,

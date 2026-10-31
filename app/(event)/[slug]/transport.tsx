@@ -526,7 +526,7 @@ function DriverView({
             )}
 
             <TouchableOpacity onPress={() => onDeactivate(offer)} style={styles.deactivateButton}>
-              <Ionicons name="close-circle-outline" size={16} color={c.danger} />
+              <Ionicons name="close-circle-outline" size={16} color={c.dangerText} />
               <Text style={styles.deactivateText}>{t("transport.deactivateTitle")}</Text>
             </TouchableOpacity>
           </View>
@@ -863,7 +863,7 @@ const makeStyles = (c: ThemeTokens) =>
   statusConfirmed: { backgroundColor: c.successSubtle },
   statusPending: { backgroundColor: c.warningSubtle },
   statusChipText: { fontSize: 11, fontWeight: typography.weights.semibold },
-  cancelLink: { fontSize: typography.sizes.sm, color: c.danger, fontWeight: typography.weights.medium },
+  cancelLink: { fontSize: typography.sizes.sm, color: c.dangerText, fontWeight: typography.weights.medium },
   passengersLabel: { fontSize: typography.sizes.xs, color: c.textSecondary, fontWeight: typography.weights.semibold, marginTop: spacing.md, marginBottom: spacing.sm, textTransform: "uppercase" },
   passengerBlock: { paddingVertical: 4 },
   passengerRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 4 },
@@ -881,9 +881,9 @@ const makeStyles = (c: ThemeTokens) =>
   seatApproveButton: { backgroundColor: c.brand },
   seatApproveText: { fontSize: typography.sizes.xs, color: c.onBrand, fontWeight: typography.weights.semibold },
   seatRejectButton: { backgroundColor: c.dangerSubtle },
-  seatRejectText: { fontSize: typography.sizes.xs, color: c.danger, fontWeight: typography.weights.semibold },
+  seatRejectText: { fontSize: typography.sizes.xs, color: c.dangerText, fontWeight: typography.weights.semibold },
   deactivateButton: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.md, alignSelf: "flex-start" },
-  deactivateText: { fontSize: typography.sizes.sm, color: c.danger, fontWeight: typography.weights.medium },
+  deactivateText: { fontSize: typography.sizes.sm, color: c.dangerText, fontWeight: typography.weights.medium },
   sheetBody: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   sheetLabel: { fontSize: typography.sizes.xs, color: c.textSecondary, fontWeight: typography.weights.semibold, textTransform: "uppercase", letterSpacing: 0.5, marginTop: spacing.md, marginBottom: 6 },
   input: {

@@ -799,7 +799,7 @@ const makeStyles = (c: ThemeTokens) =>
     dtFieldError: { borderColor: c.danger },
     dtValue: { flex: 1, fontSize: 15, color: c.textPrimary },
     dtPlaceholder: { color: c.textSecondary },
-    errorText: { color: c.danger, fontSize: 12, fontWeight: '500', marginTop: 4 },
+    errorText: { color: c.dangerText, fontSize: 12, fontWeight: '500', marginTop: 4 },
     modalOverlay: { flex: 1, backgroundColor: c.scrim },
     modalSheet: {
         position: 'absolute',

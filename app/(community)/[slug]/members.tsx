@@ -413,7 +413,7 @@ const makeStyles = (c: ThemeTokens) =>
         overflow: 'hidden',
     },
     statusTag: {
-        color: c.danger,
+        color: c.dangerText,
         fontSize: 11,
         fontWeight: '700',
         backgroundColor: c.dangerSubtle,
@@ -454,5 +454,5 @@ const makeStyles = (c: ThemeTokens) =>
         borderTopColor: c.border,
     },
     actionLabel: { fontSize: 15, fontWeight: '600', color: c.textPrimary },
-    actionLabelDestructive: { color: c.danger },
+    actionLabelDestructive: { color: c.dangerText },
 });

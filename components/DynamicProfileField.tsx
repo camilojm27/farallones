@@ -554,7 +554,7 @@ const makeStyles = (c: ThemeTokens) =>
     letterSpacing: 0.5,
   },
   required: {
-    color: c.danger,
+    color: c.dangerText,
   },
   piiBadge: {
     flexDirection: "row",
@@ -661,7 +661,7 @@ const makeStyles = (c: ThemeTokens) =>
     color: c.textSecondary,
   },
   error: {
-    color: c.danger,
+    color: c.dangerText,
     fontSize: typography.sizes.xs,
     fontWeight: typography.weights.medium,
     marginTop: 4,

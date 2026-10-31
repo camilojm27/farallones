@@ -521,7 +521,7 @@ const makeStyles = (c: ThemeTokens) =>
     approveButton: { backgroundColor: c.brand },
     approveButtonText: { color: c.onBrand, fontWeight: '700', fontSize: 14 },
     rejectButton: { backgroundColor: c.dangerSubtle },
-    rejectButtonText: { color: c.danger, fontWeight: '700', fontSize: 14 },
+    rejectButtonText: { color: c.dangerText, fontWeight: '700', fontSize: 14 },
     shareButton: { backgroundColor: c.brandSubtleStrong },
     shareButtonText: { color: c.brand, fontWeight: '700', fontSize: 14 },
     inviteCode: {
