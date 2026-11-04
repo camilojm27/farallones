@@ -440,7 +440,7 @@
     "noRequests": "No hay solicitudes pendientes.",
     "profileData": "Aportó {{count}} dato(s) de perfil.",
     "noInvites": "No hay invitaciones activas.",
-    "shareMessage": "Únete a {{name}} en Farallones con el código: {{code}}",
+    "shareMessage": "Únete a {{name}} en Farallones: {{url}}\n\nSi aún no tienes la app, instálala y usa el código: {{code}}",
     "revokeTitle": "Revocar invitación",
     "revokeMessage": "El código dejará de funcionar. ¿Continuar?",
     "revoke": "Revocar",

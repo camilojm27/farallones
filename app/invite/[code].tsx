@@ -19,6 +19,7 @@ import { roleLabel } from '../../utils/labels';
 import { useThemedStyles } from '../../hooks/useThemedStyles';
 import { useTheme } from '../../hooks/useTheme';
 import type { ThemeTokens } from '../../theme';
+import { loginWithReturnTo } from '../../utils/deepLinks';
 
 export default function InviteRedeemScreen() {
   const { tokens: c } = useTheme();
@@ -36,7 +37,7 @@ export default function InviteRedeemScreen() {
         if (!user) {
             Alert.alert(t('invite.loginTitle'), t('invite.loginMessage'), [
                 { text: t('common.cancel'), style: 'cancel' },
-                { text: t('invite.loginCta'), onPress: () => router.replace('/login') },
+                { text: t('invite.loginCta'), onPress: () => router.replace(loginWithReturnTo(`/invite/${code}`) as any) },
             ]);
             return;
         }

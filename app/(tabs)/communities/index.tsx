@@ -163,10 +163,10 @@ export default function CommunitiesScreen() {
                     <TextInput
                         style={styles.codeInput}
                         value={code}
-                        onChangeText={(value) => setCode(value.toUpperCase())}
-                        placeholder="ABC123"
+                        onChangeText={setCode}
+                        placeholder="aBc123XyZ"
                         placeholderTextColor={c.textSecondary}
-                        autoCapitalize="characters"
+                        autoCapitalize="none"
                         autoCorrect={false}
                         returnKeyType="go"
                         onSubmitEditing={redeemCode}

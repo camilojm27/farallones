@@ -15,18 +15,18 @@ describe('InviteService', () => {
         mockedAxios.post.mockResolvedValue({ data: { data: {} } } as any);
     });
 
-    // FARA-P1.6: codes are normalised so typed and shared codes match.
-    it('normalizes codes to trimmed upper-case', () => {
-        expect(InviteService.normalizeCode('  abc123 ')).toBe('ABC123');
+    // Codes are case-sensitive on the server, so only whitespace is trimmed.
+    it('trims codes without changing their case', () => {
+        expect(InviteService.normalizeCode('  aBc123 ')).toBe('aBc123');
     });
 
     it('previews using the normalised code (public, no body)', async () => {
-        await InviteService.preview(' abc123 ');
-        expect(mockedAxios.get).toHaveBeenCalledWith('/invites/ABC123');
+        await InviteService.preview(' aBc123 ');
+        expect(mockedAxios.get).toHaveBeenCalledWith('/invites/aBc123');
     });
 
     it('consumes the normalised code', async () => {
-        await InviteService.consume('abc123');
-        expect(mockedAxios.post).toHaveBeenCalledWith('/invites/ABC123/consume', {});
+        await InviteService.consume('aBc123');
+        expect(mockedAxios.post).toHaveBeenCalledWith('/invites/aBc123/consume', {});
     });
 });

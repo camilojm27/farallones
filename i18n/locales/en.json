@@ -440,7 +440,7 @@
     "noRequests": "No pending requests.",
     "profileData": "Provided {{count}} profile field(s).",
     "noInvites": "No active invites.",
-    "shareMessage": "Join {{name}} on Farallones with the code: {{code}}",
+    "shareMessage": "Join {{name}} on Farallones: {{url}}\n\nIf you don't have the app yet, install it and use the code: {{code}}",
     "revokeTitle": "Revoke invite",
     "revokeMessage": "The code will stop working. Continue?",
     "revoke": "Revoke",
