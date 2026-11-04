@@ -16,6 +16,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { VisibilityBadge } from '../../../components/VisibilityBadge';
 import { RoleBadge } from '../../../components/RoleBadge';
+import { Badge, Button, IconButton, ListItem, SectionHeader } from '../../../components/ui';
+import { textStyles } from '../../../constants/typography';
+import { spacing } from '../../../constants/spacing';
+import { radii } from '../../../constants/radii';
 import {
     useCommunity,
     useCommunityEvents,
@@ -139,12 +143,7 @@ export default function CommunityDetailScreen() {
         return (
             <View style={styles.centered}>
                 <Text style={styles.errorText}>{t('community.loadError')}</Text>
-                <TouchableOpacity
-                    onPress={() => router.back()}
-                    style={styles.errorAction}
-                >
-                    <Text style={styles.errorActionText}>{t('common.back')}</Text>
-                </TouchableOpacity>
+                <Button title={t('common.back')} variant="secondary" size="medium" onPress={() => router.back()} />
             </View>
         );
     }
@@ -177,25 +176,19 @@ export default function CommunityDetailScreen() {
                     )}
 
                     <SafeAreaView style={styles.headerOverlay} edges={['top']}>
-                        <TouchableOpacity
-                            style={styles.iconButton}
+                        <IconButton
+                            icon="arrow-back"
+                            variant="onImage"
                             onPress={() => router.back()}
                             accessibilityLabel={t('common.back')}
-                        >
-                            <Ionicons name="arrow-back" size={22} color={c.onBrand} />
-                        </TouchableOpacity>
+                        />
                         {canEdit ? (
-                            <TouchableOpacity
-                                style={styles.iconButton}
+                            <IconButton
+                                icon="create-outline"
+                                variant="onImage"
                                 onPress={() => router.push(`/(community)/${slug}/edit`)}
                                 accessibilityLabel={t('common.edit')}
-                            >
-                                <Ionicons
-                                    name="create-outline"
-                                    size={22}
-                                    color={c.onBrand}
-                                />
-                            </TouchableOpacity>
+                            />
                         ) : (
                             <View style={styles.iconButtonSpacer} />
                         )}
@@ -230,30 +223,6 @@ export default function CommunityDetailScreen() {
                         ) : null}
                     </View>
 
-                    <TouchableOpacity
-                        style={styles.membersRow}
-                        onPress={() =>
-                            router.push(`/(community)/${slug}/members`)
-                        }
-                        activeOpacity={0.7}
-                    >
-                        <Ionicons
-                            name="people"
-                            size={16}
-                            color={c.brand}
-                            style={{ marginRight: 6 }}
-                        />
-                        <Text style={styles.membersText}>
-                            {t('community.members', { count: community.member_count ?? 0 })}
-                        </Text>
-                        <Ionicons
-                            name="chevron-forward"
-                            size={14}
-                            color={c.textSecondary}
-                            style={{ marginLeft: 6 }}
-                        />
-                    </TouchableOpacity>
-
                     {community.description ? (
                         <Text style={styles.description}>
                             {community.description}
@@ -268,94 +237,62 @@ export default function CommunityDetailScreen() {
                         {viewer?.is_member ? (
                             <>
                                 {canManage && (
-                                    <TouchableOpacity
-                                        style={[styles.actionButton, styles.adminButton]}
+                                    <Button
+                                        title={t('community.manage')}
+                                        icon="settings-outline"
                                         onPress={() => router.push(`/(community)/${slug}/admin` as any)}
-                                        activeOpacity={0.8}
-                                    >
-                                        <Ionicons
-                                            name="settings-outline"
-                                            size={20}
-                                            color={c.onAction}
-                                            style={{ marginRight: 8 }}
-                                        />
-                                        <Text style={styles.adminButtonText}>
-                                            {t('community.manage')}
-                                        </Text>
-                                    </TouchableOpacity>
+                                    />
                                 )}
                                 {!viewer?.is_owner && (
-                                    <TouchableOpacity
-                                        style={[styles.actionButton, styles.leaveButton]}
+                                    <Button
+                                        title={t('community.leave')}
+                                        variant="danger"
+                                        size="medium"
                                         onPress={handleLeave}
+                                        loading={leave.isPending}
                                         disabled={actionLoading}
-                                    >
-                                        {leave.isPending ? (
-                                            <ActivityIndicator color={c.dangerText} />
-                                        ) : (
-                                            <Text style={styles.leaveButtonText}>
-                                                {t('community.leave')}
-                                            </Text>
-                                        )}
-                                    </TouchableOpacity>
+                                    />
                                 )}
                             </>
                         ) : (
-                            <TouchableOpacity
-                                style={[styles.actionButton, styles.joinButton]}
+                            <Button
+                                title={
+                                    community.visibility === 'public_request'
+                                        ? t('community.join')
+                                        : t('community.requestJoin')
+                                }
+                                icon={
+                                    community.visibility === 'public_request'
+                                        ? 'person-add-outline'
+                                        : 'mail-outline'
+                                }
                                 onPress={handleJoin}
-                                disabled={actionLoading}
-                                activeOpacity={0.85}
-                            >
-                                {actionLoading ? (
-                                    <ActivityIndicator color={c.onAction} />
-                                ) : (
-                                    <>
-                                        <Ionicons
-                                            name={
-                                                community.visibility === 'public_request'
-                                                    ? 'person-add-outline'
-                                                    : 'mail-outline'
-                                            }
-                                            size={20}
-                                            color={c.onAction}
-                                            style={{ marginRight: 8 }}
-                                        />
-                                        <Text style={styles.joinButtonText}>
-                                            {community.visibility === 'public_request'
-                                                ? t('community.join')
-                                                : t('community.requestJoin')}
-                                        </Text>
-                                    </>
-                                )}
-                            </TouchableOpacity>
+                                loading={actionLoading}
+                            />
                         )}
                     </View>
 
+                    <ListItem
+                        leading="people-outline"
+                        title={t('community.members', { count: community.member_count ?? 0 })}
+                        onPress={() => router.push(`/(community)/${slug}/members`)}
+                        style={styles.membersRow}
+                    />
+
                     <View style={styles.section}>
-                        <View style={styles.sectionHeader}>
-                            <Text style={styles.sectionTitle}>{t('community.upcomingEvents')}</Text>
-                            {canCreateEvents ? (
-                                <TouchableOpacity
-                                    style={styles.createEventButton}
-                                    onPress={() =>
-                                        router.push(`/(community)/${slug}/events/new` as any)
-                                    }
-                                    activeOpacity={0.8}
-                                >
-                                    <Ionicons name="add" size={18} color={c.onBrand} />
-                                    <Text style={styles.createEventText}>{t('community.create')}</Text>
-                                </TouchableOpacity>
-                            ) : null}
-                        </View>
+                        <SectionHeader
+                            title={t('community.upcomingEvents')}
+                            actionLabel={canCreateEvents ? t('community.create') : undefined}
+                            onAction={() => router.push(`/(community)/${slug}/events/new` as any)}
+                        />
                         {eventsQuery.isLoading ? (
                             <ActivityIndicator color={c.brand} />
                         ) : events.length === 0 ? (
                             <View style={styles.emptyEvents}>
                                 <Ionicons
                                     name="calendar-outline"
-                                    size={28}
-                                    color={c.textSecondary}
+                                    size={24}
+                                    color={c.textPrimary}
                                 />
                                 <Text style={styles.emptyEventsText}>
                                     {t('community.noEvents')}
@@ -367,7 +304,7 @@ export default function CommunityDetailScreen() {
                                     key={event.id}
                                     style={styles.eventCard}
                                     onPress={() => router.push(`/(event)/${event.slug}`)}
-                                    activeOpacity={0.7}
+                                    activeOpacity={0.6}
                                 >
                                     <View style={styles.eventDateBox}>
                                         <Text style={styles.eventMonthText}>
@@ -379,14 +316,9 @@ export default function CommunityDetailScreen() {
                                     </View>
                                     <View style={styles.eventBody}>
                                         {event.status === 'draft' ? (
-                                            <View style={styles.draftBadge}>
-                                                <Ionicons name="create-outline" size={11} color={c.textSecondary} />
-                                                <Text style={styles.draftBadgeText}>{t('community.draft')}</Text>
-                                            </View>
+                                            <Badge label={t('community.draft')} style={styles.statusBadge} />
                                         ) : event.status === 'cancelled' ? (
-                                            <View style={styles.cancelledBadge}>
-                                                <Text style={styles.cancelledBadgeText}>{t('community.cancelled')}</Text>
-                                            </View>
+                                            <Badge label={t('community.cancelled')} variant="error" style={styles.statusBadge} />
                                         ) : null}
                                         <Text
                                             style={styles.eventTitle}
@@ -419,17 +351,16 @@ export default function CommunityDetailScreen() {
                                         </View>
                                     </View>
                                     {canCreateEvents ? (
-                                        <TouchableOpacity
-                                            style={styles.eventEditButton}
+                                        <IconButton
+                                            icon="create-outline"
+                                            size={36}
+                                            accessibilityLabel={t('common.edit')}
                                             onPress={() =>
                                                 router.push(
                                                     `/(community)/${slug}/events/new?event=${event.slug}` as any,
                                                 )
                                             }
-                                            hitSlop={8}
-                                        >
-                                            <Ionicons name="create-outline" size={18} color={c.brand} />
-                                        </TouchableOpacity>
+                                        />
                                     ) : null}
                                 </TouchableOpacity>
                             ))
@@ -444,240 +375,129 @@ export default function CommunityDetailScreen() {
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: c.background },
-    scroll: { paddingBottom: 80 },
+    scroll: { paddingBottom: spacing['4xl'] },
     centered: {
         flex: 1,
         backgroundColor: c.background,
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 24,
+        padding: spacing.xl,
+        gap: spacing.lg,
     },
     errorText: {
-        fontSize: 16,
+        ...textStyles.paragraphMedium,
         color: c.textSecondary,
-        marginBottom: 16,
         textAlign: 'center',
     },
-    errorAction: {
-        backgroundColor: c.brand,
-        paddingHorizontal: 24,
-        paddingVertical: 12,
-        borderRadius: 12,
-    },
-    errorActionText: { color: c.onBrand, fontWeight: '700' },
     cover: {
-        height: 220,
+        height: 200,
         width: '100%',
         backgroundColor: c.brand,
-        position: 'relative',
     },
-    coverImage: { width: '100%', height: '100%', opacity: 0.85 },
+    coverImage: { width: '100%', height: '100%' },
     coverPlaceholder: { width: '100%', height: '100%', backgroundColor: c.brand },
     headerOverlay: {
         position: 'absolute',
         top: 0,
         left: 0,
         right: 0,
-        paddingHorizontal: 16,
+        paddingHorizontal: spacing.screen,
+        paddingTop: spacing.sm,
         flexDirection: 'row',
         justifyContent: 'space-between',
     },
-    iconButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: c.overlayOnImage,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
     iconButtonSpacer: { width: 40, height: 40 },
     body: {
-        backgroundColor: c.background,
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
-        marginTop: -28,
-        paddingHorizontal: 24,
-        paddingTop: 24,
-        paddingBottom: 24,
+        paddingHorizontal: spacing.screen,
     },
     avatarContainer: {
-        marginTop: -68,
-        marginBottom: 12,
+        marginTop: -40,
+        marginBottom: spacing.md,
         padding: 4,
         backgroundColor: c.background,
-        borderRadius: 999,
+        borderRadius: radii.lg,
         alignSelf: 'flex-start',
     },
-    avatar: { width: 84, height: 84, borderRadius: 42 },
+    avatar: { width: 80, height: 80, borderRadius: radii.md },
     avatarPlaceholder: {
-        backgroundColor: c.highlight,
+        backgroundColor: c.brandSubtleStrong,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    avatarInitial: { color: c.brand, fontWeight: 'bold', fontSize: 32 },
+    avatarInitial: { ...textStyles.headingMedium, color: c.brandStrong },
     title: {
-        fontSize: 26,
-        fontWeight: 'bold',
+        ...textStyles.headingLarge,
         color: c.textPrimary,
-        marginBottom: 10,
+        marginBottom: spacing.md,
     },
     metaRow: {
         flexDirection: 'row',
         flexWrap: 'wrap',
-        gap: 8,
-        marginBottom: 16,
+        gap: spacing.sm,
+        marginBottom: spacing.lg,
     },
-    membersRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 16,
-    },
-    membersText: { color: c.textPrimary, fontWeight: '600', fontSize: 14 },
     description: {
-        fontSize: 15,
+        ...textStyles.paragraphMedium,
         color: c.textPrimary,
-        lineHeight: 23,
-        marginBottom: 24,
+        marginBottom: spacing.xl,
     },
     descriptionEmpty: {
-        fontSize: 15,
-        color: c.textSecondary,
-        fontStyle: 'italic',
-        marginBottom: 24,
+        ...textStyles.paragraphMedium,
+        color: c.textMuted,
+        marginBottom: spacing.xl,
     },
-    actionContainer: { gap: 12, marginBottom: 32 },
-    actionButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 16,
-        borderRadius: 16,
+    actionContainer: { gap: spacing.sm, marginBottom: spacing.sm },
+    membersRow: {
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: c.border,
     },
-    joinButton: {
-        backgroundColor: c.action,
-        shadowColor: c.action,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.3,
-        shadowRadius: 10,
-        elevation: 6,
-    },
-    joinButtonText: { color: c.onAction, fontSize: 17, fontWeight: 'bold' },
-    leaveButton: {
-        backgroundColor: c.dangerSubtle,
-        borderWidth: 1,
-        borderColor: c.danger,
-    },
-    leaveButtonText: { color: c.dangerText, fontSize: 16, fontWeight: '600' },
-    adminButton: {
-        backgroundColor: c.brand,
-        shadowColor: c.brand,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.25,
-        shadowRadius: 8,
-        elevation: 5,
-    },
-    adminButtonText: { color: c.onBrand, fontSize: 17, fontWeight: 'bold' },
-    section: { marginBottom: 8 },
-    sectionHeader: {
-        marginBottom: 12,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-    },
-    sectionTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: c.textPrimary,
-        letterSpacing: 0.3,
-    },
-    createEventButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        backgroundColor: c.highlight,
-        paddingVertical: 7,
-        paddingHorizontal: 12,
-        borderRadius: 999,
-    },
-    createEventText: { color: c.onHighlight, fontWeight: '700', fontSize: 13 },
-    eventEditButton: {
-        width: 36,
-        height: 36,
-        borderRadius: 10,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: c.brandSubtle,
-    },
-    draftBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 3,
-        alignSelf: 'flex-start',
-        backgroundColor: c.surfaceMuted,
-        paddingHorizontal: 7,
-        paddingVertical: 2,
-        borderRadius: 999,
-        marginBottom: 4,
-    },
-    draftBadgeText: { fontSize: 10, fontWeight: '700', color: c.textSecondary, letterSpacing: 0.3 },
-    cancelledBadge: {
-        alignSelf: 'flex-start',
-        backgroundColor: c.dangerSubtle,
-        paddingHorizontal: 7,
-        paddingVertical: 2,
-        borderRadius: 999,
-        marginBottom: 4,
-    },
-    cancelledBadgeText: { fontSize: 10, fontWeight: '700', color: c.dangerText, letterSpacing: 0.3 },
+    section: {},
+    statusBadge: { marginBottom: spacing.xs },
     emptyEvents: {
-        alignItems: 'center',
-        paddingVertical: 24,
-        gap: 8,
-    },
-    emptyEventsText: { color: c.textSecondary, fontSize: 14 },
-    eventCard: {
-        backgroundColor: c.surface,
-        borderRadius: 14,
-        padding: 14,
+        backgroundColor: c.surfaceMuted,
+        borderRadius: radii.md,
+        padding: spacing.lg,
         flexDirection: 'row',
         alignItems: 'center',
-        marginBottom: 10,
-        borderWidth: 1,
-        borderColor: c.border,
+        gap: spacing.md,
+    },
+    emptyEventsText: { ...textStyles.paragraphSmall, color: c.textPrimary, flex: 1 },
+    // A Base list row: date tile, copy, trailing control, hairline beneath.
+    eventCard: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.lg,
+        paddingVertical: spacing.md,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: c.border,
     },
     eventDateBox: {
-        backgroundColor: c.brandSubtle,
+        backgroundColor: c.surfaceMuted,
         width: 52,
         height: 56,
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: 12,
-        marginRight: 14,
+        borderRadius: radii.sm,
     },
     eventMonthText: {
+        ...textStyles.labelXSmall,
         color: c.brand,
-        fontSize: 10,
-        fontWeight: '800',
-        letterSpacing: 1,
+        letterSpacing: 0.5,
     },
     eventDayText: {
+        ...textStyles.headingXSmall,
         color: c.textPrimary,
-        fontSize: 18,
-        fontWeight: '800',
-        marginTop: 2,
     },
     eventBody: { flex: 1 },
-    eventTitle: { color: c.textPrimary, fontWeight: '700', fontSize: 15 },
+    eventTitle: { ...textStyles.labelMedium, color: c.textPrimary },
     eventMetaRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
-        marginTop: 4,
+        gap: spacing.md,
+        marginTop: spacing.xs,
     },
     eventMetaText: {
+        ...textStyles.paragraphSmall,
         color: c.textSecondary,
-        fontSize: 12,
-        flexDirection: 'row',
-        alignItems: 'center',
     },
 });

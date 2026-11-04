@@ -1,3 +1,5 @@
+import type { TextStyle } from 'react-native';
+
 export const typography = {
   sizes: {
     xs: 12,
@@ -23,3 +25,32 @@ export const typography = {
     relaxed: 1.75,
   },
 } as const;
+
+type TextPreset = Pick<TextStyle, 'fontSize' | 'lineHeight' | 'fontWeight' | 'letterSpacing'>;
+
+/**
+ * The type scale, modeled on Uber's Base. Every preset fixes size, line
+ * height and weight together, so a screen asks for a role ("a section
+ * heading", "a list row title") rather than assembling numbers.
+ *
+ * - `display` / `heading*` — bold, tightly tracked, used once or twice a screen.
+ * - `label*` — semibold UI text: buttons, list titles, tabs, chips.
+ * - `paragraph*` — regular reading text and descriptions.
+ */
+export const textStyles = {
+  display: { fontSize: 36, lineHeight: 44, fontWeight: '700', letterSpacing: -0.8 },
+  headingLarge: { fontSize: 32, lineHeight: 40, fontWeight: '700', letterSpacing: -0.6 },
+  headingMedium: { fontSize: 28, lineHeight: 36, fontWeight: '700', letterSpacing: -0.5 },
+  headingSmall: { fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.3 },
+  headingXSmall: { fontSize: 20, lineHeight: 28, fontWeight: '700', letterSpacing: -0.2 },
+
+  labelLarge: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  labelMedium: { fontSize: 16, lineHeight: 20, fontWeight: '600' },
+  labelSmall: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
+  labelXSmall: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+
+  paragraphLarge: { fontSize: 18, lineHeight: 28, fontWeight: '400' },
+  paragraphMedium: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
+  paragraphSmall: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
+  paragraphXSmall: { fontSize: 12, lineHeight: 18, fontWeight: '400' },
+} as const satisfies Record<string, TextPreset>;

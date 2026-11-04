@@ -1,5 +1,4 @@
-import { View, Text, Image, StyleSheet, ViewStyle } from "react-native";
-import { typography } from "../../constants/typography";
+import { View, Text, Image, StyleSheet, ViewStyle, StyleProp } from "react-native";
 import { useThemedStyles } from "../../hooks/useThemedStyles";
 import type { ThemeTokens } from "../../theme";
 
@@ -7,44 +6,30 @@ interface AvatarProps {
   source?: { uri: string } | null;
   name?: string;
   size?: number;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }
 
 function getInitials(name?: string): string {
   if (!name) return "?";
   return name
     .split(" ")
+    .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase())
     .slice(0, 2)
-    .join("");
+    .join("") || "?";
 }
 
 export function Avatar({ source, name, size = 48, style }: AvatarProps) {
   const styles = useThemedStyles(makeStyles);
-  const fontSize = size * 0.4;
-  const initials = getInitials(name);
+  const round = { width: size, height: size, borderRadius: size / 2 };
 
   return (
-    <View
-      style={[
-        styles.container,
-        { width: size, height: size, borderRadius: size / 2 },
-        style,
-      ]}
-    >
+    <View style={[styles.container, round, style]}>
       {source?.uri ? (
-        <Image
-          source={source}
-          style={[styles.image, { width: size, height: size, borderRadius: size / 2 }]}
-        />
+        <Image source={source} style={[styles.image, round]} />
       ) : (
-        <View
-          style={[
-            styles.placeholder,
-            { width: size, height: size, borderRadius: size / 2 },
-          ]}
-        >
-          <Text style={[styles.initials, { fontSize }]}>{initials}</Text>
+        <View style={[styles.placeholder, round]}>
+          <Text style={[styles.initials, { fontSize: size * 0.38 }]}>{getInitials(name)}</Text>
         </View>
       )}
     </View>
@@ -60,12 +45,12 @@ const makeStyles = (c: ThemeTokens) =>
       resizeMode: "cover",
     },
     placeholder: {
-      backgroundColor: c.highlight,
+      backgroundColor: c.brandSubtleStrong,
       alignItems: "center",
       justifyContent: "center",
     },
     initials: {
-      color: c.onHighlight,
-      fontWeight: typography.weights.bold,
+      color: c.brandStrong,
+      fontWeight: "700",
     },
   });

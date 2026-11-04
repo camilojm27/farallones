@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import {
-    ActivityIndicator,
     Alert,
     KeyboardAvoidingView,
     Platform,
@@ -15,7 +14,6 @@ import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import FormTextField from '../../components/FormTextField';
 import { VisibilityBadge } from '../../components/VisibilityBadge';
@@ -23,8 +21,11 @@ import { useCreateCommunity } from '../../hooks/useCommunity';
 import { visibilityLabel } from '../../utils/labels';
 import type { CommunityVisibility } from '../../types';
 import { useThemedStyles } from '../../hooks/useThemedStyles';
-import { useTheme } from '../../hooks/useTheme';
 import type { ThemeTokens } from '../../theme';
+import { Button, ScreenHeader } from '../../components/ui';
+import { textStyles } from '../../constants/typography';
+import { spacing } from '../../constants/spacing';
+import { radii } from '../../constants/radii';
 
 type FormValues = {
     name: string;
@@ -38,7 +39,6 @@ const VISIBILITY_OPTIONS: { value: CommunityVisibility; subtitleKey: string }[] 
 ];
 
 export default function CreateCommunityScreen() {
-  const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
@@ -100,17 +100,7 @@ export default function CreateCommunityScreen() {
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
-            <View style={styles.header}>
-                <TouchableOpacity
-                    onPress={() => router.back()}
-                    style={styles.backButton}
-                    accessibilityLabel={t('common.back')}
-                >
-                    <Ionicons name="arrow-back" size={22} color={c.brand} />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>{t('createCommunity.title')}</Text>
-                <View style={styles.headerSpacer} />
-            </View>
+            <ScreenHeader back title={t('createCommunity.title')} size="compact" />
 
             <KeyboardAvoidingView
                 style={styles.flex}
@@ -174,7 +164,7 @@ export default function CreateCommunityScreen() {
                                                 selected && styles.visibilityCardSelected,
                                             ]}
                                             onPress={() => onChange(option.value)}
-                                            activeOpacity={0.85}
+                                            activeOpacity={0.7}
                                         >
                                             <View style={styles.visibilityCardHeader}>
                                                 <Text style={styles.visibilityTitle}>
@@ -195,30 +185,17 @@ export default function CreateCommunityScreen() {
                         )}
                     />
 
-                    <TouchableOpacity
-                        style={[styles.submitButton, isPending && styles.submitDisabled]}
+                    <Button
+                        title={t('createCommunity.submit')}
+                        icon="add-circle-outline"
+                        style={styles.submitButton}
                         // The submit handler owns its own error path; the
                         // wrapper keeps the touch handler's event out of it.
                         onPress={() => {
                             void handleSubmit(onSubmit)();
                         }}
-                        disabled={isPending}
-                        activeOpacity={0.85}
-                    >
-                        {isPending ? (
-                            <ActivityIndicator color={c.brand} />
-                        ) : (
-                            <>
-                                <Ionicons
-                                    name="add-circle-outline"
-                                    size={20}
-                                    color={c.brand}
-                                    style={{ marginRight: 8 }}
-                                />
-                                <Text style={styles.submitText}>{t('createCommunity.submit')}</Text>
-                            </>
-                        )}
-                    </TouchableOpacity>
+                        loading={isPending}
+                    />
                 </ScrollView>
             </KeyboardAvoidingView>
         </SafeAreaView>
@@ -227,114 +204,58 @@ export default function CreateCommunityScreen() {
 
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
-    container: {
+    container: { flex: 1, backgroundColor: c.background },
+    flex: { flex: 1 },
+    centered: {
         flex: 1,
         backgroundColor: c.background,
-    },
-    flex: { flex: 1 },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-    },
-    backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 12,
-        backgroundColor: c.brandSubtleStrong,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    headerSpacer: { width: 40 },
-    headerTitle: {
-        fontSize: 20,
-        fontWeight: 'bold',
-        color: c.textPrimary,
-    },
     content: {
-        paddingHorizontal: 20,
-        paddingTop: 8,
-        paddingBottom: 60,
+        paddingHorizontal: spacing.screen,
+        paddingBottom: spacing['4xl'],
     },
     intro: {
-        fontSize: 15,
+        ...textStyles.paragraphMedium,
         color: c.textSecondary,
-        marginBottom: 20,
-        lineHeight: 22,
+        marginBottom: spacing.xl,
     },
     textArea: {
-        height: 100,
-        paddingTop: 12,
-        paddingBottom: 12,
+        minHeight: 112,
+        paddingTop: spacing.md,
+        paddingBottom: spacing.md,
         textAlignVertical: 'top',
     },
     sectionLabel: {
-        fontSize: 14,
-        fontWeight: '700',
+        ...textStyles.labelSmall,
         color: c.textPrimary,
-        marginTop: 8,
-        marginBottom: 6,
+        marginTop: spacing.sm,
+        marginBottom: spacing.sm,
     },
-    sectionHint: {
-        fontSize: 13,
-        color: c.textSecondary,
-        marginBottom: 12,
-    },
-    visibilityGroup: {
-        gap: 12,
-        marginBottom: 16,
-    },
+    visibilityGroup: { gap: spacing.sm, marginBottom: spacing.lg },
+    // Base's selection tile: a flat gray card that takes a 2px brand rule when chosen.
     visibilityCard: {
-        borderWidth: 1,
-        borderColor: c.border,
-        backgroundColor: c.surface,
-        borderRadius: 16,
-        padding: 16,
+        borderWidth: 2,
+        borderColor: c.surfaceMuted,
+        backgroundColor: c.surfaceMuted,
+        borderRadius: radii.md,
+        padding: spacing.lg,
     },
     visibilityCardSelected: {
         borderColor: c.brand,
-        backgroundColor: c.brandSubtle,
+        backgroundColor: c.surface,
     },
     visibilityCardHeader: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        marginBottom: 6,
+        gap: spacing.sm,
+        marginBottom: spacing.xs,
     },
-    visibilityTitle: {
-        fontSize: 16,
-        fontWeight: '700',
-        color: c.textPrimary,
-    },
-    visibilitySubtitle: {
-        fontSize: 13,
-        color: c.textSecondary,
-        lineHeight: 18,
-    },
+    visibilityTitle: { ...textStyles.labelMedium, color: c.textPrimary, flexShrink: 1 },
+    visibilitySubtitle: { ...textStyles.paragraphSmall, color: c.textSecondary },
     submitButton: {
-        flexDirection: 'row',
-        marginTop: 28,
-        backgroundColor: c.highlight,
-        paddingVertical: 16,
-        borderRadius: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
-        shadowColor: c.highlight,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.3,
-        shadowRadius: 10,
-        elevation: 6,
-    },
-    submitDisabled: {
-        backgroundColor: c.border,
-        shadowOpacity: 0,
-        elevation: 0,
-    },
-    submitText: {
-        color: c.brand,
-        fontSize: 17,
-        fontWeight: 'bold',
+        marginTop: spacing.xl,
     },
 });

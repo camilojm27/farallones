@@ -334,7 +334,9 @@
     "allAdded": "You've already added all catalog fields.",
     "private": "Private",
     "customFieldSection": "Custom field",
-    "customSoon": "Creating custom fields is coming soon."
+    "customSoon": "Creating custom fields is coming soon.",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   },
   "eventForm": {
     "editTitle": "Edit event",
@@ -491,7 +493,6 @@
     "vTooLong": "Too long"
   },
   "join": {
-    "title": "Join request",
     "loadError": "We couldn't load the form",
     "kicker": "Community",
     "intro": "Send your request with the information the community needs to review.",
@@ -559,7 +560,9 @@
     "eventFallback": "Event",
     "registered": "Registered",
     "attendeesCount": "{{count}} attendees",
-    "attendeesCapacity": "{{count}} / {{capacity}} attendees"
+    "attendeesCapacity": "{{count}} / {{capacity}} attendees",
+    "greeting": "Hi, {{name}}",
+    "notifications": "Notifications"
   },
   "event": {
     "loadError": "Couldn't load the event",

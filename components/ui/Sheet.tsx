@@ -2,13 +2,14 @@ import {
   View,
   Text,
   Modal,
-  TouchableWithoutFeedback,
+  Pressable,
   StyleSheet,
   Dimensions,
   ScrollView,
 } from "react-native";
-import { typography } from "../../constants/typography";
+import { textStyles } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
+import { radii } from "../../constants/radii";
 import { useThemedStyles } from "../../hooks/useThemedStyles";
 import type { ThemeTokens } from "../../theme";
 
@@ -21,25 +22,26 @@ interface SheetProps {
   children: React.ReactNode;
 }
 
+/**
+ * Base's bottom sheet: a grab handle, a left-aligned bold title and the
+ * content. The sheet is the one surface that is allowed real elevation.
+ */
 export function Sheet({ visible, onClose, title, children }: SheetProps) {
   const styles = useThemedStyles(makeStyles);
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay} />
-      </TouchableWithoutFeedback>
+      <Pressable style={styles.overlay} onPress={onClose} accessibilityRole="button" />
       <View style={styles.sheet}>
-        {title && (
-          <View style={styles.header}>
-            <View style={styles.handle} />
-            <Text style={styles.title}>{title}</Text>
-          </View>
-        )}
+        <View style={styles.handleArea}>
+          <View style={styles.handle} />
+        </View>
+        {title && <Text style={styles.title}>{title}</Text>}
         <ScrollView
           style={styles.content}
           bounces={false}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
           {children}
         </ScrollView>
@@ -59,36 +61,36 @@ const makeStyles = (c: ThemeTokens) =>
       bottom: 0,
       left: 0,
       right: 0,
-      maxHeight: SCREEN_HEIGHT * 0.8,
+      maxHeight: SCREEN_HEIGHT * 0.85,
       backgroundColor: c.surface,
-      borderTopLeftRadius: 32,
-      borderTopRightRadius: 32,
+      borderTopLeftRadius: radii.lg,
+      borderTopRightRadius: radii.lg,
       paddingBottom: spacing["3xl"],
-      // Keeps the sheet edge visible against a dark background.
-      borderTopWidth: 1,
-      borderColor: c.border,
+      shadowColor: c.shadow,
+      shadowOffset: { width: 0, height: -4 },
+      shadowOpacity: 0.12,
+      shadowRadius: 16,
+      elevation: 16,
     },
-    header: {
+    handleArea: {
       alignItems: "center",
-      paddingTop: spacing.md,
-      paddingBottom: spacing.lg,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.md,
     },
     handle: {
-      width: 40,
+      width: 36,
       height: 4,
-      borderRadius: 2,
+      borderRadius: radii.pill,
       backgroundColor: c.borderStrong,
-      marginBottom: spacing.md,
     },
     title: {
-      fontSize: typography.sizes.lg,
-      fontWeight: typography.weights.bold,
+      ...textStyles.headingXSmall,
       color: c.textPrimary,
+      paddingHorizontal: spacing.xl,
+      paddingBottom: spacing.sm,
     },
     content: {
       paddingHorizontal: spacing.xl,
-      paddingTop: spacing.lg,
+      paddingTop: spacing.md,
     },
   });

@@ -13,9 +13,10 @@ import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Animated from "react-native-reanimated";
-import { typography } from "../../../constants/typography";
+import { textStyles } from "../../../constants/typography";
+import { radii } from "../../../constants/radii";
 import { spacing } from "../../../constants/spacing";
-import { Badge, Button, Avatar } from "../../../components/ui";
+import { Badge, Button, Avatar, IconButton, ListItem, Notice, SectionHeader } from "../../../components/ui";
 import {
   useEvent,
   useEventAttendees,
@@ -235,11 +236,9 @@ export default function EventDetailScreen() {
   if (error || !event) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <Ionicons name="alert-circle-outline" size={48} color={c.textSecondary} />
+        <Ionicons name="alert-circle-outline" size={40} color={c.textPrimary} />
         <Text style={styles.errorText}>{t("event.loadError")}</Text>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.backLink}>{t("common.back")}</Text>
-        </TouchableOpacity>
+        <Button title={t("common.back")} variant="secondary" size="medium" onPress={() => router.back()} />
       </SafeAreaView>
     );
   }
@@ -258,69 +257,68 @@ export default function EventDetailScreen() {
           ) : (
             <View style={styles.heroPlaceholder} />
           )}
-          <View style={styles.heroGradient} />
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={22} color={c.onBrand} />
-          </TouchableOpacity>
-
-          {event.viewer?.can_edit && (
-            <TouchableOpacity style={styles.menuButton} onPress={handleOrganizerMenu}>
-              <Ionicons name="ellipsis-horizontal" size={22} color={c.onBrand} />
-            </TouchableOpacity>
-          )}
-
-          <View style={styles.heroOverlay}>
-            <Text style={styles.heroTitle}>{event.title}</Text>
-            {event.community && (
-              <Text style={styles.heroCommunity}>{event.community.name}</Text>
+          <SafeAreaView style={styles.heroControls} edges={["top"]}>
+            <IconButton
+              icon="arrow-back"
+              variant="onImage"
+              onPress={() => router.back()}
+              accessibilityLabel={t("common.back")}
+            />
+            {event.viewer?.can_edit && (
+              <IconButton
+                icon="ellipsis-horizontal"
+                variant="onImage"
+                onPress={handleOrganizerMenu}
+                accessibilityLabel={t("common.edit")}
+              />
             )}
-          </View>
+          </SafeAreaView>
         </View>
 
         <View style={styles.body}>
+          {event.community && (
+            <Text style={styles.heroCommunity}>{event.community.name}</Text>
+          )}
+          <Text style={styles.heroTitle} accessibilityRole="header">{event.title}</Text>
+
           {event.status === "cancelled" && (
-            <View style={styles.cancelledBanner}>
-              <Ionicons name="close-circle" size={18} color={c.dangerText} />
-              <Text style={styles.cancelledBannerText}>{t("event.cancelledBanner")}</Text>
-            </View>
+            <Notice kind="negative" message={t("event.cancelledBanner")} style={styles.notice} />
           )}
           {event.status === "draft" && (
-            <View style={styles.draftBanner}>
-              <Ionicons name="create-outline" size={18} color={c.textSecondary} />
-              <Text style={styles.draftBannerText}>{t("event.draftBanner")}</Text>
-            </View>
+            <Notice kind="info" message={t("event.draftBanner")} style={styles.notice} />
           )}
 
           {showConfirmation && (
-            <View style={styles.confirmationBox}>
-              <Ionicons name="checkmark-circle" size={20} color={c.successText} />
-              <Text style={styles.confirmationText}>
-                {pending === "1" || reg?.verification_status === "pending_verification"
+            <Notice
+              kind="positive"
+              message={
+                pending === "1" || reg?.verification_status === "pending_verification"
                   ? t("event.confirmPending")
-                  : t("event.confirmConfirmed")}
-              </Text>
-            </View>
+                  : t("event.confirmConfirmed")
+              }
+              style={styles.notice}
+            />
           )}
 
-          {(reg?.verification_status === "pending_verification" || reg?.verification_status === "rejected") && (
-            <View style={[styles.verificationBox, reg.verification_status === "pending_verification" ? styles.verificationPending : styles.verificationRejected]}>
-              <Ionicons
-                name={reg.verification_status === "pending_verification" ? "time-outline" : "close-circle-outline"}
-                size={18}
-                color={reg.verification_status === "pending_verification" ? c.warningText : c.danger}
+          {reg?.verification_status === "pending_verification" && (
+            <Notice
+              kind="warning"
+              title={t("event.verifyPending")}
+              message={t("event.verifyPendingDesc")}
+              style={styles.notice}
+            />
+          )}
+          {reg?.verification_status === "rejected" && (
+            reg.review_note ? (
+              <Notice
+                kind="negative"
+                title={t("event.verifyRejected")}
+                message={reg.review_note}
+                style={styles.notice}
               />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.verificationTitle, { color: reg.verification_status === "pending_verification" ? c.warningText : c.danger }]}>
-                  {reg.verification_status === "pending_verification" ? t("event.verifyPending") : t("event.verifyRejected")}
-                </Text>
-                {reg.verification_status === "pending_verification" && (
-                  <Text style={styles.verificationDesc}>{t("event.verifyPendingDesc")}</Text>
-                )}
-                {reg.verification_status === "rejected" && reg.review_note && (
-                  <Text style={styles.verificationDesc}>{reg.review_note}</Text>
-                )}
-              </View>
-            </View>
+            ) : (
+              <Notice kind="negative" message={t("event.verifyRejected")} style={styles.notice} />
+            )
           )}
 
           {reg?.status && (
@@ -356,28 +354,25 @@ export default function EventDetailScreen() {
 
           {event.description && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>{t("event.description")}</Text>
+              <SectionHeader title={t("event.description")} />
               <Text style={styles.description}>{event.description}</Text>
             </View>
           )}
 
           {event.requires_transport && (
             <View style={styles.section}>
-              <TouchableOpacity
-                style={styles.transportBanner}
+              <ListItem
+                leading="car-outline"
+                title={t("event.transportBanner")}
                 onPress={() => router.push(`/(event)/${slug}/transport` as any)}
-                activeOpacity={0.7}
-              >
-                <Ionicons name="car-outline" size={18} color={c.brand} />
-                <Text style={styles.transportText}>{t("event.transportBanner")}</Text>
-                <Ionicons name="chevron-forward" size={18} color={c.brand} />
-              </TouchableOpacity>
+                style={styles.transportBanner}
+              />
             </View>
           )}
 
           {pendingReview.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>{t("event.toReview", { count: pendingReview.length })}</Text>
+              <SectionHeader title={t("event.toReview", { count: pendingReview.length })} />
               {pendingReview.map((a) => (
                 <ReviewAttendeeCard
                   key={a.id}
@@ -392,10 +387,10 @@ export default function EventDetailScreen() {
 
           {visible.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>{t("event.attendeesCount", { count: visible.length })}</Text>
+              <SectionHeader title={t("event.attendeesCount", { count: visible.length })} />
               {visible.map((a) => (
                 <View key={a.id} style={styles.attendeeRow}>
-                  <Avatar name={a.user?.first_name ? `${a.user.first_name} ${a.user.last_name}` : undefined} size={32} />
+                  <Avatar name={a.user?.first_name ? `${a.user.first_name} ${a.user.last_name}` : undefined} size={40} />
                   <Text style={styles.attendeeName}>
                     {a.user ? `${a.user.first_name} ${a.user.last_name}` : t("event.userFallback")}
                   </Text>
@@ -476,7 +471,7 @@ function ReviewAttendeeCard({
   return (
     <View style={styles.reviewCard}>
       <View style={styles.reviewHeader}>
-        <Avatar name={name} size={34} />
+        <Avatar name={name} size={40} />
         <View style={styles.reviewInfo}>
           <Text style={styles.reviewName}>{name || t("event.userFallback")}</Text>
           {attendee.user?.email ? (
@@ -491,20 +486,21 @@ function ReviewAttendeeCard({
         </Text>
       ) : null}
       <View style={styles.reviewActions}>
-        <TouchableOpacity
-          style={[styles.reviewButton, styles.reviewReject]}
+        <Button
+          title={t("event.reject")}
+          variant="secondary"
+          size="small"
+          style={styles.reviewButton}
           onPress={onReject}
           disabled={loading}
-        >
-          <Text style={styles.reviewRejectText}>{t("event.reject")}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.reviewButton, styles.reviewApprove]}
+        />
+        <Button
+          title={t("event.approve")}
+          size="small"
+          style={styles.reviewButton}
           onPress={onApprove}
           disabled={loading}
-        >
-          <Text style={styles.reviewApproveText}>{t("event.approve")}</Text>
-        </TouchableOpacity>
+        />
       </View>
     </View>
   );
@@ -546,15 +542,18 @@ function StatusSegment({
   );
 }
 
+/** Base's detail row: an icon on a gray disc, the value, its label beneath. */
 function InfoRow({ icon, label, value }: { icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; value: string }) {
   const infoStyles = useThemedStyles(makeInfoStyles);
   const { tokens: c } = useTheme();
   return (
     <View style={infoStyles.row}>
-      <Ionicons name={icon} size={16} color={c.textSecondary} style={infoStyles.icon} />
+      <View style={infoStyles.icon}>
+        <Ionicons name={icon} size={20} color={c.textPrimary} />
+      </View>
       <View style={infoStyles.content}>
-        <Text style={infoStyles.label}>{label}</Text>
         <Text style={infoStyles.value}>{value}</Text>
+        <Text style={infoStyles.label}>{label}</Text>
       </View>
     </View>
   );
@@ -564,29 +563,29 @@ const makeInfoStyles = (c: ThemeTokens) =>
   StyleSheet.create({
   row: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    marginBottom: spacing.md,
+    alignItems: "center",
+    gap: spacing.lg,
+    paddingVertical: spacing.sm,
   },
   icon: {
-    marginTop: 2,
-    marginRight: spacing.md,
+    width: 40,
+    height: 40,
+    borderRadius: radii.pill,
+    backgroundColor: c.surfaceMuted,
+    alignItems: "center",
+    justifyContent: "center",
   },
   content: {
     flex: 1,
+    gap: 2,
   },
   label: {
-    fontSize: typography.sizes.xs,
+    ...textStyles.paragraphSmall,
     color: c.textSecondary,
-    fontWeight: typography.weights.medium,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 2,
   },
   value: {
-    fontSize: typography.sizes.sm,
+    ...textStyles.labelMedium,
     color: c.textPrimary,
-    fontWeight: typography.weights.medium,
-    lineHeight: 20,
   },
 });
 
@@ -602,22 +601,19 @@ const makeStyles = (c: ThemeTokens) =>
     alignItems: "center",
     backgroundColor: c.background,
     gap: spacing.md,
+    padding: spacing.xl,
   },
   errorText: {
-    fontSize: typography.sizes.sm,
+    ...textStyles.paragraphMedium,
     color: c.textSecondary,
-  },
-  backLink: {
-    fontSize: typography.sizes.sm,
-    color: c.brand,
-    fontWeight: typography.weights.semibold,
+    textAlign: "center",
   },
   scrollContent: {
     paddingBottom: 0,
   },
   hero: {
-    height: 280,
-    position: "relative",
+    height: 240,
+    backgroundColor: c.surfaceMuted,
   },
   heroImage: {
     width: "100%",
@@ -629,233 +625,67 @@ const makeStyles = (c: ThemeTokens) =>
     height: "100%",
     backgroundColor: c.brand,
   },
-  heroGradient: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: c.overlayOnImage,
-  },
-  backButton: {
+  heroControls: {
     position: "absolute",
-    top: 56,
-    left: spacing.lg,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: c.overlayOnImage,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  menuButton: {
-    position: "absolute",
-    top: 56,
-    right: spacing.lg,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: c.overlayOnImage,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  heroOverlay: {
-    position: "absolute",
-    bottom: spacing.xl,
-    left: spacing.xl,
-    right: spacing.xl,
-  },
-  cancelledBanner: {
+    top: 0,
+    left: 0,
+    right: 0,
     flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: 8,
-    marginBottom: spacing.lg,
-    backgroundColor: c.dangerSubtle,
-    borderLeftWidth: 3,
-    borderLeftColor: c.danger,
-  },
-  cancelledBannerText: {
-    flex: 1,
-    fontSize: typography.sizes.sm,
-    color: c.dangerText,
-    fontWeight: typography.weights.semibold,
-  },
-  draftBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: 8,
-    marginBottom: spacing.lg,
-    backgroundColor: c.surfaceMuted,
-  },
-  draftBannerText: {
-    flex: 1,
-    fontSize: typography.sizes.sm,
-    color: c.textSecondary,
-  },
-  statusRowLabel: {
-    fontSize: typography.sizes.sm,
-    color: c.textSecondary,
-    fontWeight: typography.weights.medium,
-  },
-  segment: {
-    flexDirection: "row",
-    backgroundColor: c.background,
-    borderRadius: 12,
-    padding: 4,
-    gap: 4,
-  },
-  segmentItem: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 9,
-    alignItems: "center",
-  },
-  segmentItemActive: {
-    backgroundColor: c.brand,
-  },
-  segmentText: {
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.semibold,
-    color: c.textPrimary,
-  },
-  segmentTextActive: {
-    color: c.onBrand,
-  },
-  bottomBarLabel: {
-    fontSize: typography.sizes.xs,
-    color: c.textSecondary,
-    fontWeight: typography.weights.medium,
-    marginBottom: spacing.sm,
-  },
-  bottomNote: {
-    fontSize: typography.sizes.sm,
-    color: c.textSecondary,
-    textAlign: "center",
-    paddingVertical: spacing.sm,
-    lineHeight: 20,
-  },
-  heroTitle: {
-    fontSize: typography.sizes["2xl"],
-    fontWeight: typography.weights.bold,
-    color: c.onImage,
-    textShadowColor: c.scrim,
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 6,
-  },
-  heroCommunity: {
-    fontSize: typography.sizes.sm,
-    color: c.onImageMuted,
-    fontWeight: typography.weights.medium,
-    marginTop: spacing.xs,
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.screen,
+    paddingTop: spacing.sm,
   },
   body: {
-    padding: spacing.xl,
+    paddingHorizontal: spacing.screen,
+    paddingTop: spacing.xl,
   },
-  confirmationBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: 8,
-    marginBottom: spacing.lg,
-    backgroundColor: c.successSubtle,
-    borderLeftWidth: 3,
-    borderLeftColor: c.success,
+  heroCommunity: {
+    ...textStyles.labelSmall,
+    color: c.brand,
+    marginBottom: spacing.xs,
   },
-  confirmationText: {
-    flex: 1,
-    fontSize: typography.sizes.sm,
+  heroTitle: {
+    ...textStyles.headingLarge,
     color: c.textPrimary,
-    fontWeight: typography.weights.medium,
-    lineHeight: 20,
-  },
-  verificationBox: {
-    flexDirection: "row",
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: 8,
     marginBottom: spacing.lg,
-    borderLeftWidth: 3,
   },
-  verificationPending: {
-    backgroundColor: c.warningSubtle,
-    borderLeftColor: c.highlight,
-  },
-  verificationRejected: {
-    backgroundColor: c.dangerSubtle,
-    borderLeftColor: c.danger,
-  },
-  verificationTitle: {
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.semibold,
-    marginBottom: 2,
-  },
-  verificationDesc: {
-    fontSize: typography.sizes.xs,
-    color: c.textPrimary,
-    lineHeight: 18,
+  notice: {
+    marginBottom: spacing.md,
   },
   statusRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
-    marginBottom: spacing.xl,
+    justifyContent: "space-between",
+    paddingVertical: spacing.md,
+    marginBottom: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.border,
   },
-  changeStatusLink: {
-    fontSize: typography.sizes.xs,
-    color: c.brand,
-    fontWeight: typography.weights.medium,
-    textDecorationLine: "underline",
-  },
-  cancelLink: {
-    fontSize: typography.sizes.xs,
-    color: c.dangerText,
-    fontWeight: typography.weights.medium,
-    textDecorationLine: "underline",
+  statusRowLabel: {
+    ...textStyles.labelMedium,
+    color: c.textPrimary,
   },
   infoSection: {
-    marginBottom: spacing.xl,
+    paddingVertical: spacing.sm,
   },
   section: {
-    marginBottom: spacing.xl,
-  },
-  sectionTitle: {
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.semibold,
-    color: c.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: spacing.sm,
+    marginTop: spacing.sm,
   },
   description: {
-    fontSize: typography.sizes.sm,
+    ...textStyles.paragraphMedium,
     color: c.textPrimary,
-    lineHeight: 22,
   },
   transportBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: c.brandSubtle,
-    padding: spacing.md,
-    borderRadius: 8,
-    borderLeftWidth: 3,
-    borderLeftColor: c.brand,
-  },
-  transportText: {
-    fontSize: typography.sizes.xs,
-    color: c.brand,
-    fontWeight: typography.weights.medium,
-    flex: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: c.border,
+    marginTop: spacing.md,
   },
   reviewCard: {
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 10,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
+    paddingVertical: spacing.lg,
     gap: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.border,
   },
   reviewHeader: {
     flexDirection: "row",
@@ -866,64 +696,81 @@ const makeStyles = (c: ThemeTokens) =>
     flex: 1,
   },
   reviewName: {
-    fontSize: typography.sizes.sm,
+    ...textStyles.labelMedium,
     color: c.textPrimary,
-    fontWeight: typography.weights.semibold,
   },
   reviewMeta: {
-    fontSize: typography.sizes.xs,
+    ...textStyles.paragraphSmall,
     color: c.textSecondary,
-    lineHeight: 18,
   },
   reviewActions: {
     flexDirection: "row",
     gap: spacing.sm,
+    marginTop: spacing.xs,
   },
   reviewButton: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  reviewReject: {
-    backgroundColor: c.dangerSubtle,
-  },
-  reviewApprove: {
-    backgroundColor: c.brand,
-  },
-  reviewRejectText: {
-    fontSize: typography.sizes.sm,
-    color: c.dangerText,
-    fontWeight: typography.weights.semibold,
-  },
-  reviewApproveText: {
-    fontSize: typography.sizes.sm,
-    color: c.onBrand,
-    fontWeight: typography.weights.semibold,
   },
   attendeeRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
+    minHeight: 56,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: c.border,
   },
   attendeeName: {
-    fontSize: typography.sizes.sm,
+    ...textStyles.labelMedium,
     color: c.textPrimary,
-    fontWeight: typography.weights.medium,
     flex: 1,
   },
   bottomBar: {
-    padding: spacing.lg,
+    paddingHorizontal: spacing.screen,
+    paddingTop: spacing.md,
     paddingBottom: spacing["2xl"],
     backgroundColor: c.surface,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: c.border,
   },
-  attendButton: {
-    paddingVertical: 12,
+  bottomBarLabel: {
+    ...textStyles.labelSmall,
+    color: c.textPrimary,
+    marginBottom: spacing.sm,
+  },
+  bottomNote: {
+    ...textStyles.paragraphSmall,
+    color: c.textSecondary,
+    textAlign: "center",
+    paddingVertical: spacing.sm,
+  },
+  attendButton: {},
+  // Base's segmented control: a gray track, the chosen segment lifted to the surface.
+  segment: {
+    flexDirection: "row",
+    backgroundColor: c.surfaceMuted,
+    borderRadius: radii.sm,
+    padding: 4,
+  },
+  segmentItem: {
+    flex: 1,
+    minHeight: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radii.sm - 2,
+  },
+  segmentItemActive: {
+    backgroundColor: c.surface,
+    shadowColor: c.shadow,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  segmentText: {
+    ...textStyles.labelSmall,
+    color: c.textSecondary,
+  },
+  segmentTextActive: {
+    color: c.textPrimary,
   },
 });

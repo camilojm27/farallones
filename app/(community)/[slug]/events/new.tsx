@@ -30,6 +30,10 @@ import { useThemedStyles } from '../../../../hooks/useThemedStyles';
 import { useTheme } from '../../../../hooks/useTheme';
 import type { ThemeTokens } from '../../../../theme';
 import { ImagePickerField } from '../../../../components/ImagePickerField';
+import { Button, ListItem, ScreenHeader } from '../../../../components/ui';
+import { textStyles } from '../../../../constants/typography';
+import { spacing } from '../../../../constants/spacing';
+import { radii } from '../../../../constants/radii';
 
 // ---------------------------------------------------------------------------
 // Option metadata (icons are static; labels resolve via i18n at render time)
@@ -252,13 +256,7 @@ function EventForm({
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
-            <View style={styles.header}>
-                <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel={t('common.back')}>
-                    <Ionicons name="arrow-back" size={22} color={c.brand} />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>{isEdit ? t('eventForm.editTitle') : t('eventForm.newTitle')}</Text>
-                <View style={styles.headerSpacer} />
-            </View>
+            <ScreenHeader back title={isEdit ? t('eventForm.editTitle') : t('eventForm.newTitle')} size="compact" />
 
             <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
                 <ScrollView
@@ -311,7 +309,7 @@ function EventForm({
                                         <Ionicons
                                             name={opt.icon}
                                             size={18}
-                                            color={selected ? c.brand : c.textSecondary}
+                                            color={selected ? c.textInverse : c.textPrimary}
                                         />
                                         <Text style={[styles.modeChipText, selected && styles.modeChipTextSelected]}>
                                             {t(opt.titleKey)}
@@ -419,19 +417,15 @@ function EventForm({
                     {/* 5. Campos extra requeridos */}
                     <SectionCard title={t('eventForm.requiredFields')} icon="list-outline">
                         {isEdit ? (
-                            <TouchableOpacity
-                                style={styles.linkRow}
+                            <ListItem
+                                leading="options-outline"
+                                title={t('eventForm.configureFields')}
                                 onPress={() =>
                                     router.push(
                                         `/(community)/${communitySlug}/events/${editSlug}/field-requirements` as any,
                                     )
                                 }
-                                activeOpacity={0.7}
-                            >
-                                <Ionicons name="options-outline" size={18} color={c.brand} />
-                                <Text style={styles.linkRowText}>{t('eventForm.configureFields')}</Text>
-                                <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
-                            </TouchableOpacity>
+                            />
                         ) : (
                             <Text style={styles.hintText}>{t('eventForm.saveFirstHint')}</Text>
                         )}
@@ -449,32 +443,20 @@ function EventForm({
 
                     {/* Actions */}
                     <View style={styles.actions}>
-                        <TouchableOpacity
-                            style={[styles.secondaryButton, busy && styles.disabled]}
-                            onPress={handleSaveDraft}
-                            disabled={busy}
-                            activeOpacity={0.85}
-                        >
-                            {busy ? (
-                                <ActivityIndicator color={c.brand} />
-                            ) : (
-                                <Text style={styles.secondaryButtonText}>
-                                    {isEdit ? t('eventForm.saveChanges') : t('eventForm.saveDraft')}
-                                </Text>
-                            )}
-                        </TouchableOpacity>
-
                         {isDraft && (
-                            <TouchableOpacity
-                                style={[styles.primaryButton, busy && styles.disabled]}
+                            <Button
+                                title={t('eventForm.publish')}
+                                icon="megaphone-outline"
                                 onPress={handlePublish}
                                 disabled={busy}
-                                activeOpacity={0.85}
-                            >
-                                <Ionicons name="megaphone-outline" size={18} color={c.onBrand} />
-                                <Text style={styles.primaryButtonText}>{t('eventForm.publish')}</Text>
-                            </TouchableOpacity>
+                            />
                         )}
+                        <Button
+                            title={isEdit ? t('eventForm.saveChanges') : t('eventForm.saveDraft')}
+                            variant={isDraft ? 'secondary' : 'primary'}
+                            onPress={handleSaveDraft}
+                            loading={busy}
+                        />
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
@@ -500,8 +482,8 @@ function SectionCard({
     return (
         <View style={styles.card}>
             <View style={styles.cardHeader}>
-                <Ionicons name={icon} size={18} color={c.brand} />
-                <Text style={styles.cardTitle}>{title}</Text>
+                <Ionicons name={icon} size={20} color={c.textPrimary} />
+                <Text style={styles.cardTitle} accessibilityRole="header">{title}</Text>
             </View>
             {children}
         </View>
@@ -570,7 +552,7 @@ function ToggleRow({
             <Switch
                 value={value}
                 onValueChange={onChange}
-                trackColor={{ true: c.brand, false: c.border }}
+                trackColor={{ true: c.brand, false: c.borderStrong }}
                 thumbColor={c.surface}
             />
         </View>
@@ -633,11 +615,11 @@ function DateTimeField({
                 onPress={handleOpen}
                 activeOpacity={0.7}
             >
-                <Ionicons name="time-outline" size={16} color={c.textSecondary} />
+                <Ionicons name="calendar-outline" size={18} color={c.textPrimary} />
                 <Text style={[styles.dtValue, !value && styles.dtPlaceholder]}>
                     {value ? formatParts(value) : t('eventForm.selectDateTime')}
                 </Text>
-                <Ionicons name="chevron-down" size={16} color={c.textSecondary} />
+                <Ionicons name="chevron-down" size={18} color={c.textPrimary} />
             </TouchableOpacity>
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -652,9 +634,7 @@ function DateTimeField({
                         <Wheel data={hours} selected={draft.hour} format={pad2} onSelect={(hour) => setDraft((d) => ({ ...d, hour }))} label={t('eventForm.wheelHour')} />
                         <Wheel data={minutes} selected={draft.minute} format={pad2} onSelect={(minute) => setDraft((d) => ({ ...d, minute }))} label={t('eventForm.wheelMin')} />
                     </View>
-                    <TouchableOpacity style={styles.modalConfirm} onPress={confirm}>
-                        <Text style={styles.modalConfirmText}>{t('eventForm.done')}</Text>
-                    </TouchableOpacity>
+                    <Button title={t('eventForm.done')} onPress={confirm} style={styles.modalConfirm} />
                 </View>
             </Modal>
         </View>
@@ -703,106 +683,86 @@ const makeStyles = (c: ThemeTokens) =>
     container: { flex: 1, backgroundColor: c.background },
     flex: { flex: 1 },
     centered: { flex: 1, backgroundColor: c.background, alignItems: 'center', justifyContent: 'center' },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-    },
-    backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 12,
-        backgroundColor: c.brandSubtleStrong,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    headerSpacer: { width: 40 },
-    headerTitle: { fontSize: 20, fontWeight: 'bold', color: c.textPrimary },
-    content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 60 },
+    content: { paddingHorizontal: spacing.screen, paddingBottom: spacing['4xl'] },
+    // Each group of fields is a section on the page, split by a hairline —
+    // no boxed cards.
     card: {
-        backgroundColor: c.surface,
-        borderRadius: 16,
-        padding: 16,
-        marginBottom: 16,
-        borderWidth: 1,
-        borderColor: c.border,
+        paddingVertical: spacing.xl,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: c.border,
     },
-    cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
-    cardTitle: { fontSize: 16, fontWeight: '700', color: c.textPrimary },
-    textArea: { height: 100, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top' },
-    fieldLabel: { fontSize: 13, fontWeight: '700', color: c.textPrimary, marginBottom: 8, marginTop: 4 },
-    modeRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+    cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.lg },
+    cardTitle: { ...textStyles.headingXSmall, color: c.textPrimary },
+    textArea: { minHeight: 112, paddingTop: spacing.md, paddingBottom: spacing.md, textAlignVertical: 'top' },
+    fieldLabel: { ...textStyles.labelSmall, color: c.textPrimary, marginBottom: spacing.sm },
+    modeRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg },
     modeChip: {
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 6,
-        paddingVertical: 12,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: c.border,
-        backgroundColor: c.surface,
+        gap: spacing.xs,
+        minHeight: 44,
+        paddingHorizontal: spacing.sm,
+        borderRadius: radii.pill,
+        backgroundColor: c.surfaceMuted,
     },
-    modeChipSelected: { borderColor: c.brand, backgroundColor: c.brandSubtle },
-    modeChipText: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
-    modeChipTextSelected: { color: c.brand },
-    optionGroup: { gap: 10, marginBottom: 8 },
+    modeChipSelected: { backgroundColor: c.textPrimary },
+    modeChipText: { ...textStyles.labelSmall, color: c.textPrimary },
+    modeChipTextSelected: { color: c.textInverse },
+    optionGroup: { gap: spacing.sm, marginBottom: spacing.sm },
     optionCard: {
         flexDirection: 'row',
         alignItems: 'flex-start',
-        gap: 12,
-        padding: 14,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: c.border,
+        gap: spacing.md,
+        padding: spacing.lg,
+        borderRadius: radii.md,
+        borderWidth: 2,
+        borderColor: c.surfaceMuted,
+        backgroundColor: c.surfaceMuted,
     },
-    optionCardSelected: { borderColor: c.brand, backgroundColor: c.brandSubtle },
+    optionCardSelected: { borderColor: c.brand, backgroundColor: c.surface },
     radioOuter: {
         width: 20,
         height: 20,
         borderRadius: 10,
         borderWidth: 2,
-        borderColor: c.brand,
+        borderColor: c.textPrimary,
         alignItems: 'center',
         justifyContent: 'center',
         marginTop: 2,
     },
     radioInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.brand },
     optionTextWrap: { flex: 1 },
-    optionTitle: { fontSize: 15, fontWeight: '700', color: c.textPrimary },
-    optionSubtitle: { fontSize: 13, color: c.textSecondary, lineHeight: 18, marginTop: 2 },
+    optionTitle: { ...textStyles.labelMedium, color: c.textPrimary },
+    optionSubtitle: { ...textStyles.paragraphSmall, color: c.textSecondary, marginTop: 2 },
     toggleRow: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: 12,
-        paddingVertical: 10,
+        gap: spacing.md,
+        minHeight: 56,
     },
     toggleTextWrap: { flex: 1 },
-    toggleLabel: { fontSize: 15, fontWeight: '600', color: c.textPrimary },
-    toggleHint: { fontSize: 12, color: c.textSecondary, lineHeight: 16, marginTop: 2 },
-    linkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
-    linkRowText: { flex: 1, fontSize: 14, fontWeight: '600', color: c.textPrimary },
-    hintText: { fontSize: 13, color: c.textSecondary, lineHeight: 19 },
-    dtWrap: { marginBottom: 12 },
+    toggleLabel: { ...textStyles.labelMedium, color: c.textPrimary },
+    toggleHint: { ...textStyles.paragraphSmall, color: c.textSecondary, marginTop: 2 },
+    hintText: { ...textStyles.paragraphSmall, color: c.textSecondary },
+    dtWrap: { marginBottom: spacing.lg },
     dtField: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
-        borderWidth: 1,
-        borderColor: c.border,
-        borderRadius: 12,
-        paddingHorizontal: 12,
-        paddingVertical: 14,
-        backgroundColor: c.surface,
+        gap: spacing.md,
+        minHeight: 48,
+        borderWidth: 2,
+        borderColor: c.inputBackground,
+        borderRadius: radii.sm,
+        paddingHorizontal: spacing.md,
+        backgroundColor: c.inputBackground,
     },
-    dtFieldError: { borderColor: c.danger },
-    dtValue: { flex: 1, fontSize: 15, color: c.textPrimary },
-    dtPlaceholder: { color: c.textSecondary },
-    errorText: { color: c.dangerText, fontSize: 12, fontWeight: '500', marginTop: 4 },
+    dtFieldError: { borderColor: c.dangerText },
+    dtValue: { ...textStyles.paragraphMedium, flex: 1, color: c.textPrimary },
+    dtPlaceholder: { color: c.inputPlaceholder },
+    errorText: { ...textStyles.paragraphXSmall, color: c.dangerText, marginTop: spacing.sm },
     modalOverlay: { flex: 1, backgroundColor: c.scrim },
     modalSheet: {
         position: 'absolute',
@@ -810,46 +770,20 @@ const makeStyles = (c: ThemeTokens) =>
         left: 0,
         right: 0,
         backgroundColor: c.surface,
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
-        padding: 20,
-        paddingBottom: 36,
+        borderTopLeftRadius: radii.lg,
+        borderTopRightRadius: radii.lg,
+        padding: spacing.xl,
+        paddingBottom: spacing['3xl'],
     },
-    modalTitle: { fontSize: 16, fontWeight: '700', color: c.textPrimary, textAlign: 'center', marginBottom: 14 },
-    wheelRow: { flexDirection: 'row', gap: 6 },
+    modalTitle: { ...textStyles.headingXSmall, color: c.textPrimary, marginBottom: spacing.lg },
+    wheelRow: { flexDirection: 'row', gap: spacing.xs },
     wheel: { flex: 1, alignItems: 'center' },
-    wheelLabel: { fontSize: 11, color: c.textSecondary, marginBottom: 6, textTransform: 'uppercase' },
+    wheelLabel: { ...textStyles.labelXSmall, color: c.textSecondary, marginBottom: spacing.sm },
     wheelScroll: { height: 180, width: '100%' },
-    wheelItem: { paddingVertical: 9, alignItems: 'center', borderRadius: 8 },
-    wheelItemSelected: { backgroundColor: c.brandSubtleStrong },
-    wheelItemText: { fontSize: 15, color: c.textSecondary },
-    wheelItemTextSelected: { color: c.brand, fontWeight: '700' },
-    modalConfirm: {
-        marginTop: 18,
-        backgroundColor: c.brand,
-        paddingVertical: 14,
-        borderRadius: 14,
-        alignItems: 'center',
-    },
-    modalConfirmText: { color: c.onBrand, fontSize: 16, fontWeight: '700' },
-    actions: { gap: 12, marginTop: 8 },
-    secondaryButton: {
-        borderWidth: 1.5,
-        borderColor: c.brand,
-        paddingVertical: 15,
-        borderRadius: 16,
-        alignItems: 'center',
-    },
-    secondaryButtonText: { color: c.brand, fontSize: 16, fontWeight: '700' },
-    primaryButton: {
-        flexDirection: 'row',
-        gap: 8,
-        backgroundColor: c.highlight,
-        paddingVertical: 16,
-        borderRadius: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    primaryButtonText: { color: c.onHighlight, fontSize: 16, fontWeight: 'bold' },
-    disabled: { opacity: 0.5 },
+    wheelItem: { paddingVertical: spacing.sm, alignItems: 'center', borderRadius: radii.sm },
+    wheelItemSelected: { backgroundColor: c.surfaceMuted },
+    wheelItemText: { ...textStyles.paragraphMedium, color: c.textSecondary },
+    wheelItemTextSelected: { ...textStyles.labelMedium, color: c.textPrimary },
+    modalConfirm: { marginTop: spacing.lg },
+    actions: { gap: spacing.sm, marginTop: spacing.xl },
 });

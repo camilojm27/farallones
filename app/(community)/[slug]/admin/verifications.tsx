@@ -23,6 +23,10 @@ import type { PendingVerification, PendingVerificationDoc } from '../../../../ty
 import { useThemedStyles } from '../../../../hooks/useThemedStyles';
 import { useTheme } from '../../../../hooks/useTheme';
 import type { ThemeTokens } from '../../../../theme';
+import { Button, ScreenHeader } from '../../../../components/ui';
+import { textStyles } from '../../../../constants/typography';
+import { spacing } from '../../../../constants/spacing';
+import { radii } from '../../../../constants/radii';
 
 function prettyFieldKey(key: string): string {
     return key
@@ -202,20 +206,21 @@ function VerificationCard({
             ) : null}
 
             <View style={styles.actionRow}>
-                <TouchableOpacity
-                    style={[styles.actionButton, styles.rejectButton]}
+                <Button
+                    title={t('verifications.reject')}
+                    variant="secondary"
+                    size="small"
+                    style={styles.actionButton}
                     onPress={onReject}
                     disabled={loading}
-                >
-                    <Text style={styles.rejectButtonText}>{t('verifications.reject')}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                    style={[styles.actionButton, styles.approveButton]}
+                />
+                <Button
+                    title={t('verifications.approve')}
+                    size="small"
+                    style={styles.actionButton}
                     onPress={() => onApprove(selectedDocIds)}
                     disabled={loading}
-                >
-                    <Text style={styles.approveButtonText}>{t('verifications.approve')}</Text>
-                </TouchableOpacity>
+                />
             </View>
         </View>
     );
@@ -250,8 +255,8 @@ function DocRow({
                           ? 'checkbox'
                           : 'square-outline'
                 }
-                size={20}
-                color={alreadyVerified ? c.success : checked ? c.brand : c.textSecondary}
+                size={22}
+                color={alreadyVerified ? c.successText : checked ? c.brand : c.borderStrong}
             />
             <View style={{ flex: 1 }}>
                 <Text style={styles.docTitle}>
@@ -267,96 +272,58 @@ function DocRow({
 }
 
 function Header({ onBack }: { onBack: () => void }) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
     const { t } = useTranslation();
-    return (
-        <View style={styles.header}>
-            <TouchableOpacity style={styles.backButton} onPress={onBack} accessibilityLabel={t('common.back')}>
-                <Ionicons name="arrow-back" size={22} color={c.brand} />
-            </TouchableOpacity>
-            <Text style={styles.headerTitle}>{t('verifications.title')}</Text>
-            <View style={styles.headerSpacer} />
-        </View>
-    );
+    return <ScreenHeader back={onBack} title={t('verifications.title')} size="compact" />;
 }
 
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: c.background },
-    centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 12 },
-    gateText: { fontSize: 15, color: c.textSecondary, textAlign: 'center', lineHeight: 21 },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-    },
-    backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 12,
-        backgroundColor: c.brandSubtleStrong,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    headerSpacer: { width: 40 },
-    headerTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: 'bold', color: c.textPrimary },
-    content: { padding: 16, paddingBottom: 60 },
-    intro: { fontSize: 14, color: c.textSecondary, lineHeight: 20, marginBottom: 16 },
+    centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl, gap: spacing.md },
+    gateText: { ...textStyles.paragraphMedium, color: c.textSecondary, textAlign: 'center' },
+    content: { paddingHorizontal: spacing.screen, paddingBottom: spacing['4xl'] },
+    intro: { ...textStyles.paragraphMedium, color: c.textSecondary, marginBottom: spacing.sm },
     card: {
-        backgroundColor: c.surface,
-        borderRadius: 14,
-        padding: 16,
-        marginBottom: 12,
-        borderWidth: 1,
-        borderColor: c.border,
+        paddingVertical: spacing.lg,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: c.border,
     },
-    cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     avatar: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
+        width: 48,
+        height: 48,
+        borderRadius: radii.pill,
         backgroundColor: c.brandSubtleStrong,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    avatarText: { color: c.brand, fontWeight: '700', fontSize: 16 },
-    cardName: { fontSize: 15, fontWeight: '700', color: c.textPrimary },
-    cardMeta: { fontSize: 13, color: c.textSecondary, marginTop: 2 },
-    section: { marginTop: 14 },
+    avatarText: { ...textStyles.labelLarge, color: c.brandStrong },
+    cardName: { ...textStyles.labelMedium, color: c.textPrimary },
+    cardMeta: { ...textStyles.paragraphSmall, color: c.textSecondary, marginTop: 2 },
+    section: {
+        marginTop: spacing.lg,
+        backgroundColor: c.surfaceMuted,
+        borderRadius: radii.md,
+        padding: spacing.md,
+    },
     sectionLabel: {
-        fontSize: 11,
-        fontWeight: '700',
-        color: c.textSecondary,
-        textTransform: 'uppercase',
-        letterSpacing: 0.5,
-        marginBottom: 8,
+        ...textStyles.labelSmall,
+        color: c.textPrimary,
+        marginBottom: spacing.sm,
     },
     dataRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        gap: 12,
-        paddingVertical: 6,
-        borderBottomWidth: 1,
+        gap: spacing.md,
+        paddingVertical: spacing.sm,
+        borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: c.border,
     },
-    dataKey: { fontSize: 13, color: c.textSecondary, flexShrink: 0 },
-    dataValue: { fontSize: 13, color: c.textPrimary, fontWeight: '600', flex: 1, textAlign: 'right' },
-    docRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-    docTitle: { fontSize: 14, color: c.textPrimary, fontWeight: '600' },
-    docMeta: { fontSize: 12, color: c.textSecondary, marginTop: 2 },
-    actionRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
-    actionButton: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 11,
-        borderRadius: 10,
-    },
-    approveButton: { backgroundColor: c.brand },
-    approveButtonText: { color: c.onBrand, fontWeight: '700', fontSize: 14 },
-    rejectButton: { backgroundColor: c.dangerSubtle },
-    rejectButtonText: { color: c.dangerText, fontWeight: '700', fontSize: 14 },
+    dataKey: { ...textStyles.paragraphSmall, color: c.textSecondary, flexShrink: 0 },
+    dataValue: { ...textStyles.labelSmall, color: c.textPrimary, flex: 1, textAlign: 'right' },
+    docRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48 },
+    docTitle: { ...textStyles.labelSmall, color: c.textPrimary },
+    docMeta: { ...textStyles.paragraphXSmall, color: c.textSecondary, marginTop: 2 },
+    actionRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
+    actionButton: { flex: 1 },
 });

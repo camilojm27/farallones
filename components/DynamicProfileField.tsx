@@ -2,7 +2,8 @@ import { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { typography } from "../constants/typography";
+import { textStyles } from "../constants/typography";
+import { radii } from "../constants/radii";
 import { spacing } from "../constants/spacing";
 import { Sheet } from "./ui";
 import { CountrySelector } from "./CountrySelector";
@@ -49,7 +50,7 @@ export function DynamicProfileField({ requirement, value, onChange, error }: Dyn
         </Text>
         {requirement.is_pii && (
           <View style={styles.piiBadge}>
-            <Ionicons name="lock-closed-outline" size={11} color={c.brand} />
+            <Ionicons name="lock-closed" size={11} color={c.textSecondary} />
             <Text style={styles.piiText}>{t("dynField.private")}</Text>
           </View>
         )}
@@ -191,7 +192,7 @@ function PlainTextInput({ value, onChange, error, keyboardType, placeholder, mul
       value={value}
       onChangeText={onChange}
       placeholder={placeholder}
-      placeholderTextColor={c.textSecondary}
+      placeholderTextColor={c.inputPlaceholder}
       keyboardType={keyboardType}
       multiline={multiline}
       autoCapitalize={keyboardType === "email-address" ? "none" : "sentences"}
@@ -272,11 +273,11 @@ function DatePickerField({ value, onChange, error, validationRules }: DatePicker
         activeOpacity={0.7}
         style={[styles.input, styles.iconInputRow, error && styles.inputError]}
       >
-        <Ionicons name="calendar-outline" size={16} color={c.textSecondary} style={styles.icon} />
+        <Ionicons name="calendar-outline" size={18} color={c.textPrimary} style={styles.icon} />
         <Text style={[styles.pickerValue, !value && styles.placeholder]}>
           {value || t("dynField.datePlaceholder")}
         </Text>
-        <Ionicons name="chevron-down" size={16} color={c.textSecondary} />
+        <Ionicons name="chevron-down" size={18} color={c.textPrimary} />
       </TouchableOpacity>
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
@@ -392,7 +393,7 @@ function ArrayTagInput({ value, onChange, error }: ArrayTagInputProps) {
             <View key={`${tag}-${index}`} style={styles.chip}>
               <Text style={styles.chipText}>{tag}</Text>
               <TouchableOpacity onPress={() => remove(index)} hitSlop={6}>
-                <Ionicons name="close" size={14} color={c.brand} />
+                <Ionicons name="close" size={14} color={c.textPrimary} />
               </TouchableOpacity>
             </View>
           ))}
@@ -404,7 +405,7 @@ function ArrayTagInput({ value, onChange, error }: ArrayTagInputProps) {
           value={draft}
           onChangeText={setDraft}
           placeholder={t("dynField.addAndPlus")}
-          placeholderTextColor={c.textSecondary}
+          placeholderTextColor={c.inputPlaceholder}
           onSubmitEditing={add}
           returnKeyType="done"
           blurOnSubmit={false}
@@ -443,7 +444,7 @@ function EnumPicker({ options, value, onChange, error, label, fieldKey }: EnumPi
         <Text style={[styles.pickerValue, !value && styles.placeholder]}>
           {value ? profileFieldOptionLabel(fieldKey, value) : t("dynField.selectOption")}
         </Text>
-        <Ionicons name="chevron-down" size={16} color={c.textSecondary} />
+        <Ionicons name="chevron-down" size={18} color={c.textPrimary} />
       </TouchableOpacity>
 
       <Sheet visible={open} onClose={() => setOpen(false)} title={label}>
@@ -513,7 +514,7 @@ function StructuredInput({ validationRules, value, onChange, error }: Structured
             value={value[key] ?? ""}
             onChangeText={(text) => onChange({ ...value, [key]: text })}
             placeholder={shapeKeyLabel(key)}
-            placeholderTextColor={c.textSecondary}
+            placeholderTextColor={c.inputPlaceholder}
             keyboardType={key.toLowerCase().includes("phone") ? "phone-pad" : "default"}
           />
         </View>
@@ -528,7 +529,7 @@ function IdentityDocumentPlaceholder() {
   const { t } = useTranslation();
   return (
     <View style={styles.placeholderBox}>
-      <Ionicons name="card-outline" size={18} color={c.textSecondary} />
+      <Ionicons name="card-outline" size={20} color={c.textPrimary} />
       <Text style={styles.placeholderText}>{t("dynField.identityDocHint")}</Text>
     </View>
   );
@@ -543,14 +544,12 @@ const makeStyles = (c: ThemeTokens) =>
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 6,
+    marginBottom: spacing.sm,
   },
   label: {
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.medium,
-    color: c.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    ...textStyles.labelSmall,
+    color: c.textPrimary,
+    flexShrink: 1,
   },
   required: {
     color: c.dangerText,
@@ -558,112 +557,105 @@ const makeStyles = (c: ThemeTokens) =>
   piiBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
-    backgroundColor: c.brandSubtleStrong,
-    paddingHorizontal: 6,
+    gap: spacing.xs,
+    backgroundColor: c.surfaceMuted,
+    paddingHorizontal: spacing.sm,
     paddingVertical: 2,
-    borderRadius: 999,
+    borderRadius: radii.xs,
   },
   piiText: {
-    fontSize: 10,
-    color: c.brand,
-    fontWeight: typography.weights.medium,
+    ...textStyles.labelXSmall,
+    color: c.textSecondary,
   },
+  // Base's filled field; the 2px rule is always there, in the fill color, so
+  // an error can light it up without shifting the layout.
   input: {
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    fontSize: typography.sizes.sm,
+    ...textStyles.paragraphMedium,
+    lineHeight: undefined,
+    minHeight: 48,
+    backgroundColor: c.inputBackground,
+    borderWidth: 2,
+    borderColor: c.inputBorder,
+    borderRadius: radii.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
     color: c.textPrimary,
   },
   multiline: {
-    minHeight: 80,
+    minHeight: 96,
     textAlignVertical: "top",
   },
   inputError: {
-    borderColor: c.danger,
+    borderColor: c.dangerText,
   },
   iconInputRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
   },
   icon: {
     marginRight: spacing.sm,
   },
   iconInputText: {
+    ...textStyles.paragraphMedium,
+    lineHeight: undefined,
     flex: 1,
-    fontSize: typography.sizes.sm,
     color: c.textPrimary,
     padding: 0,
   },
   pickerValue: {
+    ...textStyles.paragraphMedium,
     flex: 1,
-    fontSize: typography.sizes.sm,
     color: c.textPrimary,
   },
   placeholder: {
-    color: c.textSecondary,
+    color: c.inputPlaceholder,
   },
   optionList: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    paddingTop: spacing.xs,
   },
   option: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    borderRadius: 8,
+    minHeight: 56,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.border,
   },
-  optionSelected: {
-    backgroundColor: c.brandSubtle,
-  },
+  optionSelected: {},
   optionText: {
-    fontSize: typography.sizes.base,
+    ...textStyles.labelMedium,
     color: c.textPrimary,
   },
   optionTextSelected: {
     color: c.brand,
-    fontWeight: typography.weights.semibold,
   },
   structured: {
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   structuredRow: {
-    gap: 4,
+    gap: spacing.xs,
   },
   subLabel: {
-    fontSize: typography.sizes.xs,
+    ...textStyles.paragraphSmall,
     color: c.textSecondary,
-    fontWeight: typography.weights.medium,
   },
   placeholderBox: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    backgroundColor: c.background,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderStyle: "dashed",
+    gap: spacing.md,
+    padding: spacing.lg,
+    backgroundColor: c.surfaceMuted,
+    borderRadius: radii.md,
   },
   placeholderText: {
+    ...textStyles.paragraphSmall,
     flex: 1,
-    fontSize: typography.sizes.xs,
-    color: c.textSecondary,
+    color: c.textPrimary,
   },
   error: {
+    ...textStyles.paragraphXSmall,
     color: c.dangerText,
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.medium,
-    marginTop: 4,
+    marginTop: spacing.sm,
   },
   chipWrap: {
     flexDirection: "row",
@@ -674,16 +666,15 @@ const makeStyles = (c: ThemeTokens) =>
   chip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    backgroundColor: c.brandSubtleStrong,
+    gap: spacing.xs,
+    backgroundColor: c.surfaceMuted,
     paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 999,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pill,
   },
   chipText: {
-    fontSize: typography.sizes.sm,
-    color: c.brand,
-    fontWeight: typography.weights.medium,
+    ...textStyles.labelSmall,
+    color: c.textPrimary,
   },
   modalOverlay: {
     flex: 1,
@@ -695,20 +686,17 @@ const makeStyles = (c: ThemeTokens) =>
     left: 0,
     right: 0,
     backgroundColor: c.surface,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    borderTopLeftRadius: radii.lg,
+    borderTopRightRadius: radii.lg,
     paddingBottom: spacing["3xl"],
   },
   dateHeader: {
-    alignItems: "center",
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.sm,
   },
   dateTitle: {
-    fontSize: typography.sizes.base,
-    fontWeight: typography.weights.bold,
+    ...textStyles.headingXSmall,
     color: c.textPrimary,
   },
   wheelRow: {
@@ -721,10 +709,8 @@ const makeStyles = (c: ThemeTokens) =>
     alignItems: "center",
   },
   wheelLabel: {
-    fontSize: typography.sizes.xs,
+    ...textStyles.labelXSmall,
     color: c.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
     marginBottom: spacing.sm,
   },
   wheelScroll: {
@@ -732,34 +718,34 @@ const makeStyles = (c: ThemeTokens) =>
     width: "100%",
   },
   wheelItem: {
-    paddingVertical: 10,
+    paddingVertical: spacing.sm,
     alignItems: "center",
-    borderRadius: 8,
+    borderRadius: radii.sm,
   },
   wheelItemSelected: {
-    backgroundColor: c.brandSubtleStrong,
+    backgroundColor: c.surfaceMuted,
   },
   wheelItemText: {
-    fontSize: typography.sizes.base,
+    ...textStyles.paragraphMedium,
     color: c.textSecondary,
   },
   wheelItemTextSelected: {
-    color: c.brand,
-    fontWeight: typography.weights.bold,
+    ...textStyles.labelMedium,
+    color: c.textPrimary,
   },
   dateActions: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     paddingTop: spacing.lg,
   },
   dateConfirm: {
-    backgroundColor: c.brand,
-    paddingVertical: 14,
-    borderRadius: 12,
+    backgroundColor: c.action,
+    minHeight: 56,
+    borderRadius: radii.sm,
     alignItems: "center",
+    justifyContent: "center",
   },
   dateConfirmText: {
-    color: c.onBrand,
-    fontSize: typography.sizes.base,
-    fontWeight: typography.weights.semibold,
+    ...textStyles.labelMedium,
+    color: c.onAction,
   },
 });

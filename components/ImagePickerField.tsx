@@ -15,7 +15,8 @@ import { useThemedStyles } from "../hooks/useThemedStyles";
 import { useImageUpload } from "../hooks/useImageUpload";
 import type { MediaPurpose } from "../services/MediaService";
 import { spacing } from "../constants/spacing";
-import { typography } from "../constants/typography";
+import { textStyles } from "../constants/typography";
+import { radii } from "../constants/radii";
 import type { ThemeTokens } from "../theme";
 
 interface Props {
@@ -89,7 +90,7 @@ export function ImagePickerField({
           />
         ) : (
           <View style={styles.empty}>
-            <Ionicons name="image-outline" size={isAvatar ? 26 : 32} color={c.textSecondary} />
+            <Ionicons name="image-outline" size={isAvatar ? 26 : 32} color={c.textPrimary} />
             {!isAvatar && <Text style={styles.emptyText}>{t("image.choose")}</Text>}
           </View>
         )}
@@ -125,71 +126,64 @@ const makeStyles = (c: ThemeTokens) =>
       marginBottom: spacing.lg,
     },
     label: {
+      ...textStyles.labelSmall,
       color: c.textPrimary,
-      fontWeight: typography.weights.semibold,
-      marginBottom: spacing.xs,
-      fontSize: typography.sizes.sm,
+      marginBottom: spacing.sm,
     },
     frame: {
       overflow: "hidden",
       backgroundColor: c.surfaceMuted,
-      borderWidth: 1,
-      borderColor: c.inputBorder,
       alignItems: "center",
       justifyContent: "center",
     },
     frameCover: {
       width: "100%",
-      height: 140,
-      borderRadius: 12,
+      aspectRatio: 16 / 9,
+      borderRadius: radii.md,
     },
     frameAvatar: {
       width: 96,
       height: 96,
-      borderRadius: 48,
+      borderRadius: radii.lg,
     },
     image: {
       resizeMode: "cover",
     },
     empty: {
       alignItems: "center",
-      gap: 6,
+      gap: spacing.sm,
     },
     emptyText: {
-      color: c.textSecondary,
-      fontSize: typography.sizes.sm,
+      ...textStyles.labelSmall,
+      color: c.textPrimary,
     },
     progress: {
       ...StyleSheet.absoluteFill,
       alignItems: "center",
       justifyContent: "center",
-      gap: 6,
+      gap: spacing.sm,
       backgroundColor: c.overlayOnImage,
     },
     progressText: {
+      ...textStyles.labelXSmall,
       color: c.onImage,
-      fontSize: typography.sizes.xs,
-      fontWeight: typography.weights.semibold,
     },
     actions: {
       flexDirection: "row",
-      gap: spacing.lg,
-      marginTop: spacing.sm,
+      gap: spacing.xl,
+      marginTop: spacing.md,
     },
     action: {
+      ...textStyles.labelSmall,
       color: c.brand,
-      fontSize: typography.sizes.sm,
-      fontWeight: typography.weights.semibold,
     },
     remove: {
+      ...textStyles.labelSmall,
       color: c.dangerText,
-      fontSize: typography.sizes.sm,
-      fontWeight: typography.weights.medium,
     },
     error: {
+      ...textStyles.paragraphXSmall,
       color: c.dangerText,
-      marginTop: spacing.xs,
-      fontSize: typography.sizes.xs,
-      fontWeight: typography.weights.medium,
+      marginTop: spacing.sm,
     },
   });

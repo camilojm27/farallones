@@ -9,12 +9,15 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { RoleBadge } from '../../../components/RoleBadge';
-import { Sheet } from '../../../components/ui';
+import { textStyles } from '../../../constants/typography';
+import { spacing } from '../../../constants/spacing';
+import { radii } from '../../../constants/radii';
+import { ListItem, ScreenHeader, Sheet } from '../../../components/ui';
 import { AuthContext } from '../../../context/AuthContext';
 import { useCommunity, useCommunityMembers } from '../../../hooks/useCommunity';
 import {
@@ -47,7 +50,6 @@ function initials(member: CommunityMember) {
 export default function MembersScreen() {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
-    const router = useRouter();
     const { t } = useTranslation();
     const { slug } = useLocalSearchParams<{ slug: string }>();
     const { user } = useContext(AuthContext);
@@ -152,22 +154,12 @@ export default function MembersScreen() {
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
-            <View style={styles.header}>
-                <TouchableOpacity
-                    style={styles.backButton}
-                    onPress={() => router.back()}
-                    accessibilityLabel={t('common.back')}
-                >
-                    <Ionicons name="arrow-back" size={22} color={c.brand} />
-                </TouchableOpacity>
-                <View style={styles.headerTextWrap}>
-                    <Text style={styles.headerTitle}>{t('members.title')}</Text>
-                    <Text style={styles.headerSubtitle}>
-                        {t('members.people', { count: total })}
-                    </Text>
-                </View>
-                <View style={styles.headerSpacer} />
-            </View>
+            <ScreenHeader
+                back
+                size="compact"
+                title={t('members.title')}
+                subtitle={t('members.people', { count: total })}
+            />
 
             {membersQuery.isLoading && !refreshing ? (
                 <View style={styles.centered}>
@@ -222,10 +214,9 @@ export default function MembersScreen() {
                                 <RoleBadge role={item.role_key} size="sm" />
                                 {manageable ? (
                                     <Ionicons
-                                        name="ellipsis-vertical"
-                                        size={16}
+                                        name="ellipsis-horizontal"
+                                        size={18}
                                         color={c.textSecondary}
-                                        style={{ marginLeft: 6 }}
                                     />
                                 ) : null}
                             </TouchableOpacity>
@@ -233,7 +224,7 @@ export default function MembersScreen() {
                     }}
                     ListEmptyComponent={
                         <View style={styles.empty}>
-                            <Ionicons name="people-outline" size={36} color={c.textSecondary} />
+                            <Ionicons name="people-outline" size={32} color={c.textPrimary} />
                             <Text style={styles.emptyText}>{t('members.empty')}</Text>
                         </View>
                     }
@@ -338,20 +329,15 @@ function ActionRow({
     destructive?: boolean;
     disabled?: boolean;
 }) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
     return (
-        <TouchableOpacity
-            style={styles.actionRow}
+        <ListItem
+            leading={icon}
+            title={label}
             onPress={onPress}
             disabled={disabled}
-            activeOpacity={0.7}
-        >
-            <Ionicons name={icon} size={20} color={destructive ? c.danger : c.brand} />
-            <Text style={[styles.actionLabel, destructive && styles.actionLabelDestructive]}>
-                {label}
-            </Text>
-        </TouchableOpacity>
+            destructive={destructive}
+            trailing={null}
+        />
     );
 }
 
@@ -359,100 +345,66 @@ const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: c.background },
     centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-    },
-    backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 12,
-        backgroundColor: c.brandSubtleStrong,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    headerTextWrap: { flex: 1, marginLeft: 12 },
-    headerTitle: { fontSize: 20, fontWeight: 'bold', color: c.textPrimary },
-    headerSubtitle: { fontSize: 13, color: c.textSecondary, marginTop: 2 },
-    headerSpacer: { width: 40 },
-    listContent: { paddingHorizontal: 20, paddingBottom: 60, paddingTop: 8 },
+    listContent: { paddingHorizontal: spacing.screen, paddingBottom: spacing['4xl'] },
     memberRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: c.surface,
-        borderRadius: 14,
-        padding: 14,
-        marginBottom: 10,
-        borderWidth: 1,
-        borderColor: c.border,
+        gap: spacing.md,
+        minHeight: 72,
+        paddingVertical: spacing.md,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: c.border,
     },
     avatar: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
+        width: 48,
+        height: 48,
+        borderRadius: radii.pill,
         backgroundColor: c.brandSubtleStrong,
         alignItems: 'center',
         justifyContent: 'center',
-        marginRight: 12,
+        marginRight: spacing.xs,
     },
-    avatarText: { color: c.brand, fontWeight: '700', fontSize: 15 },
-    memberInfo: { flex: 1, marginRight: 8 },
-    memberName: { color: c.textPrimary, fontWeight: '700', fontSize: 15 },
-    memberMetaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 2 },
-    memberUsername: { color: c.textSecondary, fontSize: 13 },
+    avatarText: { ...textStyles.labelMedium, color: c.brandStrong },
+    memberInfo: { flex: 1 },
+    memberName: { ...textStyles.labelMedium, color: c.textPrimary },
+    memberMetaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm, marginTop: 2 },
+    memberUsername: { ...textStyles.paragraphSmall, color: c.textSecondary },
     pendingTag: {
-        color: c.highlight,
-        fontSize: 11,
-        fontWeight: '700',
+        ...textStyles.labelXSmall,
+        color: c.warningText,
         backgroundColor: c.warningSubtle,
-        paddingHorizontal: 6,
+        paddingHorizontal: spacing.sm,
         paddingVertical: 1,
-        borderRadius: 6,
+        borderRadius: radii.xs,
         overflow: 'hidden',
     },
     statusTag: {
+        ...textStyles.labelXSmall,
         color: c.dangerText,
-        fontSize: 11,
-        fontWeight: '700',
         backgroundColor: c.dangerSubtle,
-        paddingHorizontal: 6,
+        paddingHorizontal: spacing.sm,
         paddingVertical: 1,
-        borderRadius: 6,
+        borderRadius: radii.xs,
         overflow: 'hidden',
     },
-    empty: { alignItems: 'center', paddingVertical: 64, gap: 12 },
-    emptyText: { color: c.textSecondary, fontSize: 14 },
-    sheetBody: { paddingBottom: 12 },
+    empty: { alignItems: 'center', paddingVertical: spacing['4xl'], gap: spacing.md },
+    emptyText: { ...textStyles.paragraphMedium, color: c.textSecondary },
+    sheetBody: { paddingBottom: spacing.md },
     sheetLabel: {
-        fontSize: 12,
-        fontWeight: '700',
-        color: c.textSecondary,
-        textTransform: 'uppercase',
-        letterSpacing: 0.5,
-        marginBottom: 10,
+        ...textStyles.labelSmall,
+        color: c.textPrimary,
+        marginBottom: spacing.sm,
     },
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
+    // Base chips: gray pill at rest, inverted to ink when selected.
     chip: {
-        paddingVertical: 9,
-        paddingHorizontal: 16,
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: c.border,
-        backgroundColor: c.surface,
+        minHeight: 36,
+        justifyContent: 'center',
+        paddingHorizontal: spacing.lg,
+        borderRadius: radii.pill,
+        backgroundColor: c.surfaceMuted,
     },
-    chipActive: { borderColor: c.brand, backgroundColor: c.brandSubtle },
-    chipText: { fontSize: 14, color: c.textSecondary, fontWeight: '600' },
-    chipTextActive: { color: c.brand },
-    actionRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        paddingVertical: 14,
-        borderTopWidth: 1,
-        borderTopColor: c.border,
-    },
-    actionLabel: { fontSize: 15, fontWeight: '600', color: c.textPrimary },
-    actionLabelDestructive: { color: c.dangerText },
+    chipActive: { backgroundColor: c.textPrimary },
+    chipText: { ...textStyles.labelSmall, color: c.textPrimary },
+    chipTextActive: { color: c.textInverse },
 });

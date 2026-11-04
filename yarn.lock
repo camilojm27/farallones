@@ -1849,6 +1849,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@expo-google-fonts/material-symbols@npm:^0.4.1":
+  version: 0.4.53
+  resolution: "@expo-google-fonts/material-symbols@npm:0.4.53"
+  checksum: 10c0/a37b8327d10ac8e7ce8dc9082fa6e9324be6578076556df870816ab973b71d0f9194155fc13089c5e500fcb655cd26a444f88f936cf304eb64a3c6da64cc0c99
+  languageName: node
+  linkType: hard
+
 "@expo/cli@npm:^58.1.17":
   version: 58.1.17
   resolution: "@expo/cli@npm:58.1.17"
@@ -6717,7 +6724,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"expo-glass-effect@npm:^58.0.5":
+"expo-glass-effect@npm:^58.0.5, expo-glass-effect@npm:~58.0.5":
   version: 58.0.5
   resolution: "expo-glass-effect@npm:58.0.5"
   peerDependencies:
@@ -6995,6 +7002,21 @@ __metadata:
   languageName: node
   linkType: hard
 
+"expo-symbols@npm:~58.0.4":
+  version: 58.0.4
+  resolution: "expo-symbols@npm:58.0.4"
+  dependencies:
+    "@expo-google-fonts/material-symbols": "npm:^0.4.1"
+    sf-symbols-typescript: "npm:^2.0.0"
+  peerDependencies:
+    expo: "*"
+    expo-font: "*"
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/fd74782eca429c4be835b24133254b1178bb899ff617506705ed0c7fe95e1d6967b542f0ebc40e2f3e030316c91c265785f586476e546e7fdcf8f674795f4030
+  languageName: node
+  linkType: hard
+
 "expo-updates-interface@npm:~58.0.1":
   version: 58.0.1
   resolution: "expo-updates-interface@npm:58.0.1"
@@ -7087,6 +7109,7 @@ __metadata:
     expo-constants: "npm:~58.0.14"
     expo-dev-client: "npm:~58.0.17"
     expo-font: "npm:~58.0.11"
+    expo-glass-effect: "npm:~58.0.5"
     expo-image-manipulator: "npm:~58.0.16"
     expo-image-picker: "npm:~58.0.10"
     expo-linking: "npm:~58.0.15"
@@ -7095,6 +7118,7 @@ __metadata:
     expo-secure-store: "npm:~58.0.2"
     expo-splash-screen: "npm:~58.0.12"
     expo-status-bar: "npm:~58.0.4"
+    expo-symbols: "npm:~58.0.4"
     husky: "npm:^9.1.7"
     i18next: "npm:^26.3.0"
     jest: "npm:~30.5.2"
@@ -11845,6 +11869,13 @@ __metadata:
   version: 1.2.0
   resolution: "setprototypeof@npm:1.2.0"
   checksum: 10c0/68733173026766fa0d9ecaeb07f0483f4c2dc70ca376b3b7c40b7cda909f94b0918f6c5ad5ce27a9160bdfb475efaa9d5e705a11d8eaae18f9835d20976028bc
+  languageName: node
+  linkType: hard
+
+"sf-symbols-typescript@npm:^2.0.0":
+  version: 2.2.0
+  resolution: "sf-symbols-typescript@npm:2.2.0"
+  checksum: 10c0/3f3bbf33aaad19e619d6f169899b39e9fe9c5fd21f0d6d511100e36887606ad349109ddc6ff82933f2b8cbf437dd7105c2ae6b0059b291dc47f143b30c2074cc
   languageName: node
   linkType: hard
 
