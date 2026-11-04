@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Community } from '../../../types';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../../../components/ui/Icon';
 import { Avatar, Badge, Button, Input, ListItem, ScreenHeader, SectionHeader, Sheet } from '../../../components/ui';
 import { InviteService } from '../../../services/InviteService';
 import { useCommunityList } from '../../../hooks/useCommunity';
@@ -120,7 +120,7 @@ export default function CommunitiesScreen() {
                     ) : item.viewer?.is_member ? (
                         <Badge label={roleLabel('member')} />
                     ) : (
-                        <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
+                        <Icon name="chevron-forward" size={20} color={c.textMuted} />
                     )
                 }
                 divider
@@ -142,7 +142,7 @@ export default function CommunitiesScreen() {
                 }
                 ListEmptyComponent={() => (
                     <View style={styles.emptyContainer}>
-                        <Ionicons name="people-outline" size={32} color={c.textPrimary} />
+                        <Icon name="people-outline" size={32} color={c.textPrimary} />
                         <Text style={styles.emptyText}>{t('communities.empty')}</Text>
                         <Button title={t('communities.refresh')} variant="secondary" size="small" onPress={onRefresh} />
                     </View>

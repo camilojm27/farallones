@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import { VisibilityBadge } from '../../../components/VisibilityBadge';
 import { RoleBadge } from '../../../components/RoleBadge';
@@ -289,7 +289,7 @@ export default function CommunityDetailScreen() {
                             <ActivityIndicator color={c.brand} />
                         ) : events.length === 0 ? (
                             <View style={styles.emptyEvents}>
-                                <Ionicons
+                                <Icon
                                     name="calendar-outline"
                                     size={24}
                                     color={c.textPrimary}
@@ -328,7 +328,7 @@ export default function CommunityDetailScreen() {
                                         </Text>
                                         <View style={styles.eventMetaRow}>
                                             <Text style={styles.eventMetaText}>
-                                                <Ionicons
+                                                <Icon
                                                     name="time-outline"
                                                     size={12}
                                                     color={c.textSecondary}
@@ -340,7 +340,7 @@ export default function CommunityDetailScreen() {
                                                     style={[styles.eventMetaText, { flex: 1 }]}
                                                     numberOfLines={1}
                                                 >
-                                                    <Ionicons
+                                                    <Icon
                                                         name="location-outline"
                                                         size={12}
                                                         color={c.textSecondary}

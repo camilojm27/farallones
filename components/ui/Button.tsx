@@ -8,7 +8,7 @@ import {
   TextStyle,
   StyleProp,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon, type IconName } from "./Icon";
 import { textStyles } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
 import { radii } from "../../constants/radii";
@@ -30,8 +30,8 @@ interface ButtonProps {
   onPress: () => void;
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Ionicons name drawn before the title. */
-  icon?: keyof typeof Ionicons.glyphMap;
+  /** Icon drawn before the title. */
+  icon?: IconName;
   disabled?: boolean;
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -91,7 +91,7 @@ export function Button({
         <ActivityIndicator color={textColor} size="small" />
       ) : (
         <View style={styles.content}>
-          {icon && <Ionicons name={icon} size={size === "small" ? 16 : 20} color={textColor} />}
+          {icon && <Icon name={icon} size={size === "small" ? 16 : 20} color={textColor} />}
           <Text style={[label, { color: textColor }, textStyle]} numberOfLines={1}>
             {title}
           </Text>

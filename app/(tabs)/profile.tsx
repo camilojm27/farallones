@@ -16,7 +16,7 @@ import { AuthContext, User } from "../../context/AuthContext";
 import { logout, loadUser, updateUser } from "../../services/AuthService";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "../../components/ui/Icon";
 import { spacing } from "../../constants/spacing";
 import { textStyles } from "../../constants/typography";
 import { radii } from "../../constants/radii";
@@ -230,7 +230,7 @@ function ProfileHeader({ user }: { user: User }) {
       <View style={styles.headerMeta}>
         {user.phone_number ? (
           <View style={styles.metaChip}>
-            <Ionicons name="call-outline" size={14} color={c.textPrimary} />
+            <Icon name="call-outline" size={14} color={c.textPrimary} />
             <Text style={styles.metaChipText}>{user.phone_number}</Text>
           </View>
         ) : null}
@@ -292,14 +292,14 @@ function PersonalDataSection({
                 <View style={styles.rowLabelLine}>
                   <Text style={styles.rowLabel}>{fieldLabel(def.i18n_label_key, def.field_key)}</Text>
                   {def.is_pii ? (
-                    <Ionicons name="lock-closed" size={12} color={c.textSecondary} />
+                    <Icon name="lock-closed" size={12} color={c.textSecondary} />
                   ) : null}
                 </View>
                 <Text style={[styles.rowValue, !hasValue && styles.rowValueMuted]} numberOfLines={2}>
                   {hasValue ? formatValue(value) : t("profile.undefined")}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
+              <Icon name="chevron-forward" size={20} color={c.textMuted} />
             </TouchableOpacity>
           );
         })}
@@ -339,7 +339,7 @@ function IdentityDocumentsSection({
       <SectionHeader title={t("profile.identityDocs")} actionLabel={t("profile.add")} onAction={onAdd} />
       {documents.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Ionicons name="card-outline" size={24} color={c.textPrimary} />
+          <Icon name="card-outline" size={24} color={c.textPrimary} />
           <Text style={styles.emptyText}>{t("profile.noDocs")}</Text>
         </View>
       ) : (
@@ -408,7 +408,7 @@ function VehiclesSection({
       <SectionHeader title={t("profile.vehicles")} actionLabel={t("profile.add")} onAction={onAdd} />
       {vehicles.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Ionicons name="car-outline" size={24} color={c.textPrimary} />
+          <Icon name="car-outline" size={24} color={c.textPrimary} />
           <Text style={styles.emptyText}>{t("profile.noVehicles")}</Text>
         </View>
       ) : (
@@ -567,7 +567,7 @@ function AddIdentityDocumentSheet({
           />
         </FormField>
         <TouchableOpacity onPress={() => setMakePrimary((v) => !v)} style={styles.checkboxRow}>
-          <Ionicons
+          <Icon
             name={makePrimary ? "checkbox" : "square-outline"}
             size={20}
             color={makePrimary ? c.brand : c.textSecondary}
@@ -663,7 +663,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
             style={[styles.input, styles.pickerRow]}
           >
             <Text style={styles.pickerText}>{typeLabel}</Text>
-            <Ionicons name="chevron-down" size={18} color={c.textPrimary} />
+            <Icon name="chevron-down" size={18} color={c.textPrimary} />
           </TouchableOpacity>
         </FormField>
         <FormField label={t("profile.capacityPassengers")}>
@@ -692,7 +692,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
             <Text style={[styles.pickerText, !year && styles.pickerPlaceholder]}>
               {year || t("profile.selectYear")}
             </Text>
-            <Ionicons name="chevron-down" size={18} color={c.textPrimary} />
+            <Icon name="chevron-down" size={18} color={c.textPrimary} />
           </TouchableOpacity>
         </FormField>
         <Button title={t("profile.saveVehicle")} onPress={handleSubmit} loading={create.isPending} />
@@ -711,7 +711,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
             >
               <Text style={styles.optionText}>{vehicleTypeLabel(value)}</Text>
               {vehicleType === value ? (
-                <Ionicons name="checkmark" size={20} color={c.brand} />
+                <Icon name="checkmark" size={20} color={c.brand} />
               ) : null}
             </TouchableOpacity>
           ))}
@@ -733,7 +733,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
               >
                 <Text style={styles.optionText}>{label}</Text>
                 {year === label ? (
-                  <Ionicons name="checkmark" size={20} color={c.brand} />
+                  <Icon name="checkmark" size={20} color={c.brand} />
                 ) : null}
               </TouchableOpacity>
             );

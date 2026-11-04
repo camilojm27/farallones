@@ -1849,7 +1849,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@expo-google-fonts/material-symbols@npm:^0.4.1":
+"@expo-google-fonts/material-symbols@npm:^0.4.1, @expo-google-fonts/material-symbols@npm:^0.4.53":
   version: 0.4.53
   resolution: "@expo-google-fonts/material-symbols@npm:0.4.53"
   checksum: 10c0/a37b8327d10ac8e7ce8dc9082fa6e9324be6578076556df870816ab973b71d0f9194155fc13089c5e500fcb655cd26a444f88f936cf304eb64a3c6da64cc0c99
@@ -7095,6 +7095,7 @@ __metadata:
   resolution: "farallones@workspace:."
   dependencies:
     "@babel/core": "npm:^7.29.0"
+    "@expo-google-fonts/material-symbols": "npm:^0.4.53"
     "@expo/vector-icons": "npm:^15.1.1"
     "@hookform/resolvers": "npm:^5.2.2"
     "@react-native-async-storage/async-storage": "npm:2.2.0"

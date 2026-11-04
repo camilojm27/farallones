@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from './ui/Icon';
 import { useTranslation } from 'react-i18next';
 import { roleLabel } from '../utils/labels';
 import type { CommunityRoleKey } from '../types';
@@ -16,7 +16,7 @@ interface Props {
 }
 
 interface RoleStyle {
-    icon: keyof typeof Ionicons.glyphMap | null;
+    icon: IconName | null;
     fg: string;
     bg: string;
 }
@@ -42,7 +42,7 @@ export function RoleBadge({ role, size = 'md' }: Props) {
 
     return (
         <View style={[styles.badge, { backgroundColor: config.bg }, small && styles.badgeSm]}>
-            {config.icon ? <Ionicons name={config.icon} size={small ? 11 : 13} color={config.fg} /> : null}
+            {config.icon ? <Icon name={config.icon} size={small ? 11 : 13} color={config.fg} /> : null}
             <Text style={[small ? textStyles.labelXSmall : textStyles.labelSmall, { color: config.fg }]}>
                 {roleLabel(role)}
             </Text>

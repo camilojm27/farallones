@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './ui/Icon';
 import type { Community } from '../types';
 import { VisibilityBadge } from './VisibilityBadge';
 import { RoleBadge } from './RoleBadge';
@@ -29,7 +29,7 @@ export function CommunityCard({ community, onPress }: Props) {
                     />
                 ) : (
                     <View style={[styles.cover, styles.coverPlaceholder]}>
-                        <Ionicons name="people-circle-outline" size={36} color={c.onBrand} />
+                        <Icon name="people-circle-outline" size={36} color={c.onBrand} />
                     </View>
                 )}
                 <View style={styles.avatarWrapper}>
@@ -60,7 +60,7 @@ export function CommunityCard({ community, onPress }: Props) {
 
                 <View style={styles.metaRow}>
                     <View style={styles.memberPill}>
-                        <Ionicons
+                        <Icon
                             name="people-outline"
                             size={13}
                             color={c.textPrimary}

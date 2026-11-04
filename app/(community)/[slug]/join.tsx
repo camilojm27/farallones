@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "../../../components/ui/Icon";
 import { useTranslation } from "react-i18next";
 import { spacing } from "../../../constants/spacing";
 import { textStyles } from "../../../constants/typography";
@@ -158,7 +158,7 @@ export default function CommunityJoinScreen() {
   if (!form) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <Ionicons name="alert-circle-outline" size={40} color={c.textPrimary} />
+        <Icon name="alert-circle-outline" size={40} color={c.textPrimary} />
         <Text style={styles.emptyTitle}>{t("join.loadError")}</Text>
         <Button title={t("common.back")} variant="secondary" onPress={() => router.back()} style={styles.centerButton} />
       </SafeAreaView>

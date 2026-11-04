@@ -1,6 +1,6 @@
 import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
 import React from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "../components/ui/Icon";
 import { textStyles } from "../constants/typography";
 import { spacing } from "../constants/spacing";
 import { useThemedStyles } from "../hooks/useThemedStyles";
@@ -14,7 +14,7 @@ const SplashScreen = () => {
   return (
     <View style={styles.container}>
       <View style={styles.lockup}>
-        <Ionicons name="compass" size={40} color={c.highlight} />
+        <Icon name="compass" size={40} color={c.highlight} />
         <Text style={styles.title}>Farallones</Text>
       </View>
       <ActivityIndicator size="small" color={c.onBrand} style={styles.spinner} />

@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import { Button, IconButton } from '../../components/ui';
 import { AuthContext } from '../../context/AuthContext';
@@ -73,7 +73,7 @@ export default function InviteRedeemScreen() {
     if (previewQuery.isError || !preview) {
         return (
             <SafeAreaView style={styles.centered} edges={['top']}>
-                <Ionicons name="alert-circle-outline" size={40} color={c.textPrimary} />
+                <Icon name="alert-circle-outline" size={40} color={c.textPrimary} />
                 <Text style={styles.errorTitle}>{t('invite.invalidTitle')}</Text>
                 <Text style={styles.errorText}>{t('invite.invalidBody')}</Text>
                 <Button title={t('common.back')} variant="secondary" onPress={() => router.replace('/(tabs)/communities')} />
@@ -113,7 +113,7 @@ export default function InviteRedeemScreen() {
                 ) : null}
 
                 <View style={styles.rolePill}>
-                    <Ionicons name="ribbon-outline" size={16} color={c.textPrimary} />
+                    <Icon name="ribbon-outline" size={16} color={c.textPrimary} />
                     <Text style={styles.rolePillText}>
                         {t('invite.joinAs', { role: roleLabel(preview.role_on_join) })}
                     </Text>

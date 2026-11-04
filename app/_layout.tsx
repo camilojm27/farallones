@@ -15,6 +15,7 @@ import { useTheme } from "../hooks/useTheme";
 import { buildNavigationTheme } from "../theme";
 import i18n, { getStoredLocale, initI18n } from "../i18n";
 import { resolveInitialRoute } from "../utils/deepLinks";
+import { preloadIconFonts } from "../components/ui/Icon";
 
 export const unstable_settings = {
   // Expo Router 58 removed the `initialRouteName` prop from <Stack>; the
@@ -51,7 +52,7 @@ function RootNavigator() {
     async function bootstrap() {
       // Resolve the UI language (stored override → device → default) before
       // rendering any screen, so the first paint is already localized.
-      await initI18n();
+      await Promise.all([initI18n(), preloadIconFonts()]);
       initialUrl.current = await Linking.getInitialURL();
 
       // Skip the API call entirely if there's no stored token.

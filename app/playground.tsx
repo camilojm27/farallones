@@ -14,7 +14,9 @@ import {
   Divider,
   Notice,
   SectionHeader,
+  Icon,
 } from "../components/ui";
+import { iconNames } from "../components/ui/Icon";
 import { textStyles } from "../constants/typography";
 import { spacing } from "../constants/spacing";
 import { radii } from "../constants/radii";
@@ -69,6 +71,18 @@ export default function Playground() {
             <View key={key} style={styles.spacingItem}>
               <View style={[styles.radiusBox, { borderRadius: Math.min(value, 28) }]} />
               <Text style={styles.swatchLabel}>{key}</Text>
+            </View>
+          ))}
+        </View>
+
+        <SectionHeader title="Icons" />
+        <View style={styles.colorGrid}>
+          {iconNames.map((name) => (
+            <View key={name} style={styles.colorSwatch}>
+              <Icon name={name} size={24} color={c.textPrimary} />
+              <Text style={styles.swatchLabel} numberOfLines={2}>
+                {name}
+              </Text>
             </View>
           ))}
         </View>

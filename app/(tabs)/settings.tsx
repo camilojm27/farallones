@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { AuthContext } from "../../context/AuthContext";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon, type IconName } from "../../components/ui/Icon";
 import { Divider, ListItem, ScreenHeader, SectionHeader, Sheet } from "../../components/ui";
 import { textStyles } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
@@ -74,7 +74,7 @@ const Settings = () => {
 
   const renderRow = (
     sheet: SheetName,
-    icon: React.ComponentProps<typeof Ionicons>["name"],
+    icon: IconName,
     label: string,
     value: string,
     divider = true
@@ -103,7 +103,7 @@ const Settings = () => {
           description={option.hint}
           divider={index < options.length - 1}
           trailing={
-            <Ionicons
+            <Icon
               name={option.key === selected ? "radio-button-on" : "radio-button-off"}
               size={22}
               color={option.key === selected ? tokens.brand : tokens.borderStrong}
@@ -121,7 +121,7 @@ const Settings = () => {
   if (!user) {
     return (
       <SafeAreaView style={styles.emptyState}>
-        <Ionicons name="person-outline" size={40} color={tokens.textPrimary} />
+        <Icon name="person-outline" size={40} color={tokens.textPrimary} />
         <Text style={styles.emptyStateTitle}>{t("settings.emptyTitle")}</Text>
         <Text style={styles.emptyStateSubtitle}>{t("settings.emptySubtitle")}</Text>
       </SafeAreaView>

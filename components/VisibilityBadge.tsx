@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from './ui/Icon';
 import { useTranslation } from 'react-i18next';
 import { visibilityLabel } from '../utils/labels';
 import type { CommunityVisibility } from '../types';
@@ -17,7 +17,7 @@ interface Props {
 
 const visibilityStyles = (
     c: ThemeTokens,
-): Record<CommunityVisibility, { icon: keyof typeof Ionicons.glyphMap; fg: string; bg: string }> => ({
+): Record<CommunityVisibility, { icon: IconName; fg: string; bg: string }> => ({
     public_request: { icon: 'earth', fg: c.successText, bg: c.successSubtle },
     private_invite: { icon: 'lock-closed', fg: c.brand, bg: c.brandSubtle },
 });
@@ -32,7 +32,7 @@ export function VisibilityBadge({ visibility, size = 'md' }: Props) {
 
     return (
         <View style={[styles.badge, { backgroundColor: bg }, small && styles.badgeSm]}>
-            <Ionicons name={icon} size={small ? 11 : 13} color={fg} />
+            <Icon name={icon} size={small ? 11 : 13} color={fg} />
             <Text style={[small ? textStyles.labelXSmall : textStyles.labelSmall, { color: fg }]}>
                 {visibilityLabel(visibility)}
             </Text>

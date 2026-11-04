@@ -10,7 +10,7 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './ui/Icon';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
 import { Button, IconButton, ScreenHeader, Sheet } from './ui';
@@ -154,7 +154,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                     <ActivityIndicator color={c.brand} style={{ marginTop: 24 }} />
                 ) : requirements.length === 0 ? (
                     <View style={styles.empty}>
-                        <Ionicons name="list-outline" size={28} color={c.textPrimary} />
+                        <Icon name="list-outline" size={28} color={c.textPrimary} />
                         <Text style={styles.emptyText}>{t('fieldReq.empty')}</Text>
                     </View>
                 ) : (
@@ -216,7 +216,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                                         onPress={() => handleVerification(requirement, level.value)}
                                         activeOpacity={0.8}
                                     >
-                                        <Ionicons
+                                        <Icon
                                             name={selected ? 'radio-button-on' : 'radio-button-off'}
                                             size={22}
                                             color={selected ? c.brand : c.borderStrong}
@@ -243,7 +243,7 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                 {/* Preview */}
                 <View style={styles.previewCard}>
                     <View style={styles.previewHeader}>
-                        <Ionicons name="eye-outline" size={20} color={c.textPrimary} />
+                        <Icon name="eye-outline" size={20} color={c.textPrimary} />
                         <Text style={styles.previewTitle}>{t('fieldReq.preview')}</Text>
                     </View>
                     <Text style={styles.previewSubtitle}>{t('fieldReq.previewSubtitle')}</Text>
@@ -252,11 +252,11 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                     ) : (
                         requiredForPreview.map((r) => (
                             <View key={r.id} style={styles.previewRow}>
-                                <Ionicons name="ellipse" size={6} color={c.textPrimary} />
+                                <Icon name="ellipse" size={6} color={c.textPrimary} />
                                 <Text style={styles.previewField}>{labelFor(r)}</Text>
                                 {r.verification_level === 'org_verified' ? (
                                     <View style={styles.verifBadge}>
-                                        <Ionicons name="shield-checkmark" size={11} color={c.brand} />
+                                        <Icon name="shield-checkmark" size={11} color={c.brand} />
                                         <Text style={styles.verifBadgeText}>{t('fieldReq.verified')}</Text>
                                     </View>
                                 ) : null}
@@ -286,18 +286,18 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                                 </View>
                                 {def.is_pii ? (
                                     <View style={styles.piiBadge}>
-                                        <Ionicons name="lock-closed" size={11} color={c.textSecondary} />
+                                        <Icon name="lock-closed" size={11} color={c.textSecondary} />
                                         <Text style={styles.piiText}>{t('fieldReq.private')}</Text>
                                     </View>
                                 ) : null}
-                                <Ionicons name="add-circle" size={22} color={c.brand} />
+                                <Icon name="add-circle" size={22} color={c.brand} />
                             </TouchableOpacity>
                         ))
                     )}
 
                     <Text style={styles.sheetSection}>{t('fieldReq.customFieldSection')}</Text>
                     <View style={styles.soonRow}>
-                        <Ionicons name="construct-outline" size={18} color={c.textPrimary} />
+                        <Icon name="construct-outline" size={18} color={c.textPrimary} />
                         <Text style={styles.soonText}>{t('fieldReq.customSoon')}</Text>
                     </View>
                 </View>

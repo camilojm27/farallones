@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from '../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import { RoleBadge } from '../../../components/RoleBadge';
 import { textStyles } from '../../../constants/typography';
@@ -213,7 +213,7 @@ export default function MembersScreen() {
                                 </View>
                                 <RoleBadge role={item.role_key} size="sm" />
                                 {manageable ? (
-                                    <Ionicons
+                                    <Icon
                                         name="ellipsis-horizontal"
                                         size={18}
                                         color={c.textSecondary}
@@ -224,7 +224,7 @@ export default function MembersScreen() {
                     }}
                     ListEmptyComponent={
                         <View style={styles.empty}>
-                            <Ionicons name="people-outline" size={32} color={c.textPrimary} />
+                            <Icon name="people-outline" size={32} color={c.textPrimary} />
                             <Text style={styles.emptyText}>{t('members.empty')}</Text>
                         </View>
                     }
@@ -323,7 +323,7 @@ function ActionRow({
     destructive,
     disabled,
 }: {
-    icon: keyof typeof Ionicons.glyphMap;
+    icon: IconName;
     label: string;
     onPress: () => void;
     destructive?: boolean;

@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon, type IconName } from "../../../components/ui/Icon";
 import Animated from "react-native-reanimated";
 import { textStyles } from "../../../constants/typography";
 import { radii } from "../../../constants/radii";
@@ -236,7 +236,7 @@ export default function EventDetailScreen() {
   if (error || !event) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <Ionicons name="alert-circle-outline" size={40} color={c.textPrimary} />
+        <Icon name="alert-circle-outline" size={40} color={c.textPrimary} />
         <Text style={styles.errorText}>{t("event.loadError")}</Text>
         <Button title={t("common.back")} variant="secondary" size="medium" onPress={() => router.back()} />
       </SafeAreaView>
@@ -543,13 +543,13 @@ function StatusSegment({
 }
 
 /** Base's detail row: an icon on a gray disc, the value, its label beneath. */
-function InfoRow({ icon, label, value }: { icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; value: string }) {
+function InfoRow({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   const infoStyles = useThemedStyles(makeInfoStyles);
   const { tokens: c } = useTheme();
   return (
     <View style={infoStyles.row}>
       <View style={infoStyles.icon}>
-        <Ionicons name={icon} size={20} color={c.textPrimary} />
+        <Icon name={icon} size={20} color={c.textPrimary} />
       </View>
       <View style={infoStyles.content}>
         <Text style={infoStyles.value}>{value}</Text>
