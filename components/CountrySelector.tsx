@@ -8,7 +8,7 @@ import {
   Modal,
   FlatList,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "./ui/Icon";
 import { useTranslation } from "react-i18next";
 import { textStyles } from "../constants/typography";
 import { radii } from "../constants/radii";
@@ -85,7 +85,7 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
         ) : (
           <Text style={styles.placeholder}>{placeholder ?? t("country.select")}</Text>
         )}
-        <Ionicons name="chevron-down" size={18} color={c.textPrimary} />
+        <Icon name="chevron-down" size={18} color={c.textPrimary} />
       </TouchableOpacity>
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
@@ -97,7 +97,7 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
           </View>
 
           <View style={styles.searchBox}>
-            <Ionicons name="search" size={18} color={c.textPrimary} />
+            <Icon name="search" size={18} color={c.textPrimary} />
             <TextInput
               style={styles.searchInput}
               value={query}
@@ -109,7 +109,7 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
             />
             {query.length > 0 && (
               <TouchableOpacity onPress={() => setQuery("")} hitSlop={8}>
-                <Ionicons name="close-circle" size={16} color={c.textSecondary} />
+                <Icon name="close-circle" size={16} color={c.textSecondary} />
               </TouchableOpacity>
             )}
           </View>
@@ -134,7 +134,7 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
                   <Text style={styles.name}>{countryName(item.code, item.name)}</Text>
                   <Text style={styles.dial}>{item.dial_code}</Text>
                   {isSelected && (
-                    <Ionicons name="checkmark" size={20} color={c.brand} />
+                    <Icon name="checkmark" size={20} color={c.brand} />
                   )}
                 </TouchableOpacity>
               );

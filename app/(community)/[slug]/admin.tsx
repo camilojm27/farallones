@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from '../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../../i18n';
 import { Badge, Button, Card, ListItem, ScreenHeader, Sheet } from '../../../components/ui';
@@ -76,7 +76,7 @@ export default function CommunityAdminScreen() {
             <SafeAreaView style={styles.container} edges={['top']}>
                 <Header title={t('admin.manage')} onBack={() => router.back()} />
                 <View style={styles.centered}>
-                    <Ionicons name="lock-closed-outline" size={40} color={c.textPrimary} />
+                    <Icon name="lock-closed-outline" size={40} color={c.textPrimary} />
                     <Text style={styles.gateText}>{t('admin.gateNoPermission')}</Text>
                 </View>
             </SafeAreaView>
@@ -138,7 +138,7 @@ function RequestsTab({ slug }: { slug: string }) {
             {requests.map((req) => (
                 <View key={req.id} style={styles.card}>
                     <View style={styles.cardHeaderRow}>
-                        <Ionicons name="person-add-outline" size={20} color={c.textPrimary} />
+                        <Icon name="person-add-outline" size={20} color={c.textPrimary} />
                         <Text style={styles.cardTitle}>{t('verifications.userFallback', { id: req.user_id })}</Text>
                         <Text style={styles.cardDate}>{adminDate(req.created_at)}</Text>
                     </View>
@@ -386,7 +386,7 @@ function LinkRow({
     label,
     onPress,
 }: {
-    icon: keyof typeof Ionicons.glyphMap;
+    icon: IconName;
     label: string;
     onPress: () => void;
 }) {
@@ -410,12 +410,12 @@ function TabButton({ label, active, onPress }: { label: string; active: boolean;
     );
 }
 
-function Empty({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
+function Empty({ icon, text }: { icon: IconName; text: string }) {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
     return (
         <View style={styles.empty}>
-            <Ionicons name={icon} size={32} color={c.textPrimary} />
+            <Icon name={icon} size={32} color={c.textPrimary} />
             <Text style={styles.emptyText}>{text}</Text>
         </View>
     );
@@ -468,12 +468,15 @@ const makeStyles = (c: ThemeTokens) =>
     actionRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
     actionButton: { flex: 1 },
     // The one floating element on the screen, so it is the one with elevation.
+    // The wrapper carries the button's own fill and radius: iOS can only draw
+    // a shadow cheaply from an opaque background, not from its children.
     fab: {
         position: 'absolute',
         left: spacing.screen,
         right: spacing.screen,
         bottom: spacing.xl,
         borderRadius: radii.sm,
+        backgroundColor: c.action,
         shadowColor: c.shadow,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.16,

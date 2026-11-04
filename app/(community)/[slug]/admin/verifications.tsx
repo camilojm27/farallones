@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useCommunity } from '../../../../hooks/useCommunity';
@@ -73,7 +73,7 @@ export default function VerificationsScreen() {
             <SafeAreaView style={styles.container} edges={['top']}>
                 <Header onBack={() => router.back()} />
                 <View style={styles.centered}>
-                    <Ionicons name="lock-closed-outline" size={40} color={c.textSecondary} />
+                    <Icon name="lock-closed-outline" size={40} color={c.textSecondary} />
                     <Text style={styles.gateText}>{t('verifications.gateNoPermission')}</Text>
                 </View>
             </SafeAreaView>
@@ -85,7 +85,7 @@ export default function VerificationsScreen() {
             <Header onBack={() => router.back()} />
             {items.length === 0 ? (
                 <View style={styles.centered}>
-                    <Ionicons name="checkmark-done-outline" size={36} color={c.textSecondary} />
+                    <Icon name="checkmark-done-outline" size={36} color={c.textSecondary} />
                     <Text style={styles.gateText}>{t('verifications.empty')}</Text>
                 </View>
             ) : (
@@ -247,7 +247,7 @@ function DocRow({
             disabled={alreadyVerified}
             activeOpacity={0.7}
         >
-            <Ionicons
+            <Icon
                 name={
                     alreadyVerified
                         ? 'checkmark-circle'

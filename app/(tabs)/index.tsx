@@ -16,7 +16,7 @@ import { spacing } from "../../constants/spacing";
 import { textStyles } from "../../constants/typography";
 import { radii } from "../../constants/radii";
 import { Badge, Avatar, Button, Card, IconButton, SectionHeader } from "../../components/ui";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon, type IconName } from "../../components/ui/Icon";
 import { useFeed } from "../../hooks/useFeed";
 import i18n from "../../i18n";
 import type { Community, EventDetail } from "../../types";
@@ -177,7 +177,7 @@ function EventCard({ event, onPress }: { event: EventDetail; onPress: () => void
         <Image source={{ uri: event.cover_image_url }} style={styles.cardImage} />
       ) : (
         <View style={styles.cardImagePlaceholder}>
-          <Ionicons name="image-outline" size={32} color={c.textMuted} />
+          <Icon name="image-outline" size={32} color={c.textMuted} />
         </View>
       )}
       {registered && (
@@ -210,7 +210,7 @@ function EmptyCard({
   ctaLabel,
   onPress,
 }: {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
+  icon: IconName;
   text: string;
   ctaLabel: string;
   onPress: () => void;
@@ -219,7 +219,7 @@ function EmptyCard({
   const styles = useThemedStyles(makeStyles);
   return (
     <Card variant="filled" style={styles.emptyCard}>
-      <Ionicons name={icon} size={28} color={c.textPrimary} />
+      <Icon name={icon} size={28} color={c.textPrimary} />
       <Text style={styles.emptyText}>{text}</Text>
       <Button
         title={ctaLabel}

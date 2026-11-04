@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, StyleProp, ViewStyle } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon, type IconName } from "./Icon";
 import { radii } from "../../constants/radii";
 import { useTheme } from "../../hooks/useTheme";
 
 interface IconButtonProps {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   onPress: () => void;
   accessibilityLabel: string;
   /** `filled` sits on a gray disc (Base's back button); `plain` is the bare glyph. */
@@ -45,7 +45,7 @@ export function IconButton({
         style,
       ]}
     >
-      <Ionicons name={icon} size={Math.round(size * 0.55)} color={color} />
+      <Icon name={icon} size={Math.round(size * 0.55)} color={color} />
     </Pressable>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, ScrollView } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "./ui/Icon";
 import { useTranslation } from "react-i18next";
 import { textStyles } from "../constants/typography";
 import { radii } from "../constants/radii";
@@ -50,7 +50,7 @@ export function DynamicProfileField({ requirement, value, onChange, error }: Dyn
         </Text>
         {requirement.is_pii && (
           <View style={styles.piiBadge}>
-            <Ionicons name="lock-closed" size={11} color={c.textSecondary} />
+            <Icon name="lock-closed" size={11} color={c.textSecondary} />
             <Text style={styles.piiText}>{t("dynField.private")}</Text>
           </View>
         )}
@@ -273,11 +273,11 @@ function DatePickerField({ value, onChange, error, validationRules }: DatePicker
         activeOpacity={0.7}
         style={[styles.input, styles.iconInputRow, error && styles.inputError]}
       >
-        <Ionicons name="calendar-outline" size={18} color={c.textPrimary} style={styles.icon} />
+        <Icon name="calendar-outline" size={18} color={c.textPrimary} style={styles.icon} />
         <Text style={[styles.pickerValue, !value && styles.placeholder]}>
           {value || t("dynField.datePlaceholder")}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={c.textPrimary} />
+        <Icon name="chevron-down" size={18} color={c.textPrimary} />
       </TouchableOpacity>
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
@@ -393,7 +393,7 @@ function ArrayTagInput({ value, onChange, error }: ArrayTagInputProps) {
             <View key={`${tag}-${index}`} style={styles.chip}>
               <Text style={styles.chipText}>{tag}</Text>
               <TouchableOpacity onPress={() => remove(index)} hitSlop={6}>
-                <Ionicons name="close" size={14} color={c.textPrimary} />
+                <Icon name="close" size={14} color={c.textPrimary} />
               </TouchableOpacity>
             </View>
           ))}
@@ -411,7 +411,7 @@ function ArrayTagInput({ value, onChange, error }: ArrayTagInputProps) {
           blurOnSubmit={false}
         />
         <TouchableOpacity onPress={add} hitSlop={8}>
-          <Ionicons name="add-circle" size={22} color={c.brand} />
+          <Icon name="add-circle" size={22} color={c.brand} />
         </TouchableOpacity>
       </View>
     </View>
@@ -444,7 +444,7 @@ function EnumPicker({ options, value, onChange, error, label, fieldKey }: EnumPi
         <Text style={[styles.pickerValue, !value && styles.placeholder]}>
           {value ? profileFieldOptionLabel(fieldKey, value) : t("dynField.selectOption")}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={c.textPrimary} />
+        <Icon name="chevron-down" size={18} color={c.textPrimary} />
       </TouchableOpacity>
 
       <Sheet visible={open} onClose={() => setOpen(false)} title={label}>
@@ -464,7 +464,7 @@ function EnumPicker({ options, value, onChange, error, label, fieldKey }: EnumPi
                   {profileFieldOptionLabel(fieldKey, option)}
                 </Text>
                 {isSelected && (
-                  <Ionicons name="checkmark" size={18} color={c.brand} />
+                  <Icon name="checkmark" size={18} color={c.brand} />
                 )}
               </TouchableOpacity>
             );
@@ -529,7 +529,7 @@ function IdentityDocumentPlaceholder() {
   const { t } = useTranslation();
   return (
     <View style={styles.placeholderBox}>
-      <Ionicons name="card-outline" size={20} color={c.textPrimary} />
+      <Icon name="card-outline" size={20} color={c.textPrimary} />
       <Text style={styles.placeholderText}>{t("dynField.identityDocHint")}</Text>
     </View>
   );

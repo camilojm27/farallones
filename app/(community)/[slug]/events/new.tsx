@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from '../../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import FormTextField from '../../../../components/FormTextField';
 import { useEvent, useCreateEvent, useUpdateEvent, usePublishEvent } from '../../../../hooks/useEvent';
@@ -39,7 +39,7 @@ import { radii } from '../../../../constants/radii';
 // Option metadata (icons are static; labels resolve via i18n at render time)
 // ---------------------------------------------------------------------------
 
-const MODE_META: { value: EventMode; titleKey: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+const MODE_META: { value: EventMode; titleKey: string; icon: IconName }[] = [
     { value: 'in_person', titleKey: 'eventForm.modeInPerson', icon: 'walk-outline' },
     { value: 'virtual', titleKey: 'eventForm.modeVirtual', icon: 'videocam-outline' },
     { value: 'hybrid', titleKey: 'eventForm.modeHybrid', icon: 'git-merge-outline' },
@@ -306,7 +306,7 @@ function EventForm({
                                         onPress={() => setMode(opt.value)}
                                         activeOpacity={0.85}
                                     >
-                                        <Ionicons
+                                        <Icon
                                             name={opt.icon}
                                             size={18}
                                             color={selected ? c.textInverse : c.textPrimary}
@@ -474,7 +474,7 @@ function SectionCard({
     children,
 }: {
     title: string;
-    icon: keyof typeof Ionicons.glyphMap;
+    icon: IconName;
     children: React.ReactNode;
 }) {
   const { tokens: c } = useTheme();
@@ -482,7 +482,7 @@ function SectionCard({
     return (
         <View style={styles.card}>
             <View style={styles.cardHeader}>
-                <Ionicons name={icon} size={20} color={c.textPrimary} />
+                <Icon name={icon} size={20} color={c.textPrimary} />
                 <Text style={styles.cardTitle} accessibilityRole="header">{title}</Text>
             </View>
             {children}
@@ -615,11 +615,11 @@ function DateTimeField({
                 onPress={handleOpen}
                 activeOpacity={0.7}
             >
-                <Ionicons name="calendar-outline" size={18} color={c.textPrimary} />
+                <Icon name="calendar-outline" size={18} color={c.textPrimary} />
                 <Text style={[styles.dtValue, !value && styles.dtPlaceholder]}>
                     {value ? formatParts(value) : t('eventForm.selectDateTime')}
                 </Text>
-                <Ionicons name="chevron-down" size={18} color={c.textPrimary} />
+                <Icon name="chevron-down" size={18} color={c.textPrimary} />
             </TouchableOpacity>
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 

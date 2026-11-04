@@ -1,5 +1,5 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "./Icon";
 import { textStyles } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
 import { radii } from "../../constants/radii";
@@ -35,7 +35,7 @@ export function Tag({ label, variant = "default", onRemove }: TagProps) {
       <Text style={[styles.label, { color: textColor }]}>{label}</Text>
       {onRemove && (
         <Pressable onPress={onRemove} hitSlop={8} accessibilityRole="button">
-          <Ionicons name="close" size={14} color={textColor} />
+          <Icon name="close" size={14} color={textColor} />
         </Pressable>
       )}
     </View>

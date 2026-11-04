@@ -1,5 +1,5 @@
 import { View, Text, Pressable, StyleSheet, StyleProp, ViewStyle } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon, type IconName } from "./Icon";
 import { textStyles } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
 import { radii } from "../../constants/radii";
@@ -10,8 +10,8 @@ import type { ThemeTokens } from "../../theme";
 interface ListItemProps {
   title: string;
   description?: string;
-  /** Ionicons name drawn in a gray disc, or any node (an avatar, an image). */
-  leading?: keyof typeof Ionicons.glyphMap | React.ReactNode;
+  /** Icon name drawn in a gray disc, or any node (an avatar, an image). */
+  leading?: IconName | React.ReactNode;
   /** Any node on the right; defaults to a chevron when the row is pressable. */
   trailing?: React.ReactNode;
   onPress?: () => void;
@@ -48,8 +48,8 @@ export function ListItem({
         <View style={styles.leading}>
           {typeof leading === "string" ? (
             <View style={[styles.iconDisc, destructive && { backgroundColor: c.dangerSubtle }]}>
-              <Ionicons
-                name={leading as keyof typeof Ionicons.glyphMap}
+              <Icon
+                name={leading as IconName}
                 size={20}
                 color={titleColor}
               />
@@ -71,7 +71,7 @@ export function ListItem({
           )}
         </View>
         {trailing ??
-          (onPress ? <Ionicons name="chevron-forward" size={20} color={c.textMuted} /> : null)}
+          (onPress ? <Icon name="chevron-forward" size={20} color={c.textMuted} /> : null)}
       </View>
     </>
   );

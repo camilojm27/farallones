@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon, type IconName } from "../../../components/ui/Icon";
 import { useTranslation } from "react-i18next";
 import { textStyles } from "../../../constants/typography";
 import { radii } from "../../../constants/radii";
@@ -133,7 +133,7 @@ export default function TransportScreen() {
   if (!event) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <Ionicons name="alert-circle-outline" size={40} color={c.textPrimary} />
+        <Icon name="alert-circle-outline" size={40} color={c.textPrimary} />
         <Text style={styles.gateText}>{t("transport.loadError")}</Text>
         <Button title={t("common.back")} variant="secondary" size="medium" onPress={() => router.back()} />
       </SafeAreaView>
@@ -147,7 +147,7 @@ export default function TransportScreen() {
       <SafeAreaView style={styles.container} edges={["top"]}>
         {header}
         <View style={styles.centered}>
-          <Ionicons name="car-outline" size={40} color={c.textPrimary} />
+          <Icon name="car-outline" size={40} color={c.textPrimary} />
           <Text style={styles.gateText}>{t("transport.noTransport")}</Text>
         </View>
       </SafeAreaView>
@@ -159,7 +159,7 @@ export default function TransportScreen() {
       <SafeAreaView style={styles.container} edges={["top"]}>
         {header}
         <View style={styles.centered}>
-          <Ionicons name="ticket-outline" size={40} color={c.textPrimary} />
+          <Icon name="ticket-outline" size={40} color={c.textPrimary} />
           <Text style={styles.gateText}>{t("transport.mustConfirm")}</Text>
           <Button title={t("transport.viewEvent")} variant="primary" onPress={() => router.back()} />
         </View>
@@ -274,7 +274,7 @@ function PassengerView({
   if (offers.length === 0) {
     return (
       <View style={styles.empty}>
-        <Ionicons name="car-outline" size={32} color={c.textPrimary} />
+        <Icon name="car-outline" size={32} color={c.textPrimary} />
         <Text style={styles.emptyText}>{t("transport.noneOffer")}</Text>
       </View>
     );
@@ -285,7 +285,7 @@ function PassengerView({
       {groups.map(([location, groupOffers]) => (
         <View key={location} style={styles.group}>
           <View style={styles.groupHeader}>
-            <Ionicons name="location-outline" size={18} color={c.textPrimary} />
+            <Icon name="location-outline" size={18} color={c.textPrimary} />
             <Text style={styles.groupTitle}>{location}</Text>
           </View>
           {groupOffers.map((offer) => (
@@ -328,7 +328,7 @@ function VehicleOfferCard({
           <Avatar name={offer.driver.first_name ?? "?"} size={40} />
         ) : (
           <View style={styles.driverIcon}>
-            <Ionicons name="person-outline" size={20} color={c.textPrimary} />
+            <Icon name="person-outline" size={20} color={c.textPrimary} />
           </View>
         )}
         <View style={styles.offerHeaderText}>
@@ -353,7 +353,7 @@ function VehicleOfferCard({
               confirmed ? styles.statusConfirmed : styles.statusPending,
             ]}
           >
-            <Ionicons
+            <Icon
               name={confirmed ? "checkmark-circle" : "time-outline"}
               size={13}
               color={confirmed ? c.successText : c.warningText}
@@ -395,7 +395,7 @@ function VehicleDetailCard({ offer }: { offer: EventVehicleOffer }) {
   return (
     <View style={styles.detailCard}>
       <View style={styles.detailRow}>
-        <Ionicons name="car" size={16} color={c.textSecondary} />
+        <Icon name="car" size={16} color={c.textSecondary} />
         <Text style={styles.detailText}>
           {typeLabel}
           {descr ? ` · ${descr}` : ""}
@@ -403,7 +403,7 @@ function VehicleDetailCard({ offer }: { offer: EventVehicleOffer }) {
         </Text>
       </View>
       <View style={styles.detailRow}>
-        <Ionicons name="pricetag-outline" size={16} color={c.textSecondary} />
+        <Icon name="pricetag-outline" size={16} color={c.textSecondary} />
         <Text style={styles.detailText}>
           {t("transport.plate", { plate: v.plate })}
           {v.color ? ` · ${v.color}` : ""} · {t("transport.seatsCount", { count: v.capacity })}
@@ -445,7 +445,7 @@ function DriverView({
     <View>
       {myOffers.length === 0 ? (
         <View style={styles.empty}>
-          <Ionicons name="car-sport-outline" size={32} color={c.textPrimary} />
+          <Icon name="car-sport-outline" size={32} color={c.textPrimary} />
           <Text style={styles.emptyText}>{t("transport.noOffersYet")}</Text>
         </View>
       ) : (
@@ -453,7 +453,7 @@ function DriverView({
           <View key={offer.id} style={styles.offerCard}>
             <View style={styles.offerHeader}>
               <View style={styles.driverIcon}>
-                <Ionicons name="car-sport" size={20} color={c.textPrimary} />
+                <Icon name="car-sport" size={20} color={c.textPrimary} />
               </View>
               <View style={styles.offerHeaderText}>
                 <Text style={styles.offerDriver}>{t("transport.yourOffer")}</Text>
@@ -630,7 +630,7 @@ function OfferSheet({
       <View style={styles.sheetBody}>
         {vehicles.length === 0 ? (
           <View style={styles.noVehicles}>
-            <Ionicons name="car-outline" size={28} color={c.textPrimary} />
+            <Icon name="car-outline" size={28} color={c.textPrimary} />
             <Text style={styles.noVehiclesText}>{t("transport.noVehicles")}</Text>
             <Button
               title={t("transport.goToProfile")}
@@ -653,7 +653,7 @@ function OfferSheet({
                   onPress={() => setVehicleId(v.id)}
                   activeOpacity={0.8}
                 >
-                  <Ionicons
+                  <Icon
                     name={selected ? "radio-button-on" : "radio-button-off"}
                     size={22}
                     color={selected ? c.brand : c.borderStrong}
@@ -740,7 +740,7 @@ function RoleButton({
   onPress,
 }: {
   label: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   active: boolean;
   onPress: () => void;
 }) {
@@ -754,7 +754,7 @@ function RoleButton({
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
     >
-      <Ionicons name={icon} size={18} color={active ? c.textPrimary : c.textSecondary} />
+      <Icon name={icon} size={18} color={active ? c.textPrimary : c.textSecondary} />
       <Text style={[styles.roleButtonText, active && styles.roleButtonTextActive]}>{label}</Text>
     </TouchableOpacity>
   );

@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "./ui/Icon";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../hooks/useTheme";
@@ -90,7 +90,7 @@ export function ImagePickerField({
           />
         ) : (
           <View style={styles.empty}>
-            <Ionicons name="image-outline" size={isAvatar ? 26 : 32} color={c.textPrimary} />
+            <Icon name="image-outline" size={isAvatar ? 26 : 32} color={c.textPrimary} />
             {!isAvatar && <Text style={styles.emptyText}>{t("image.choose")}</Text>}
           </View>
         )}

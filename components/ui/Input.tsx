@@ -7,7 +7,7 @@ import {
   Pressable,
 } from "react-native";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "./Icon";
 import { textStyles } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
 import { radii } from "../../constants/radii";
@@ -75,7 +75,7 @@ export function Input({
             accessibilityRole="button"
             hitSlop={8}
           >
-            <Ionicons
+            <Icon
               name={isPasswordVisible ? "eye-off-outline" : "eye-outline"}
               size={20}
               color={tokens.textSecondary}
@@ -85,7 +85,7 @@ export function Input({
       </View>
       {error ? (
         <View style={styles.messageRow}>
-          <Ionicons name="alert-circle" size={14} color={tokens.dangerText} />
+          <Icon name="alert-circle" size={14} color={tokens.dangerText} />
           <Text style={styles.error}>{error}</Text>
         </View>
       ) : hint ? (

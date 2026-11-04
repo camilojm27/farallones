@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet, StyleProp, ViewStyle } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "./Icon";
 import { textStyles } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
 import { radii } from "../../constants/radii";
@@ -38,7 +38,7 @@ export function Notice({ message, title, kind = "info", style }: NoticeProps) {
       style={[styles.box, { backgroundColor: bg }, style]}
       accessibilityRole={kind === "negative" ? "alert" : undefined}
     >
-      <Ionicons name={icon} size={20} color={fg} />
+      <Icon name={icon} size={20} color={fg} />
       <View style={styles.text}>
         {!!title && <Text style={[styles.title, { color: c.textPrimary }]}>{title}</Text>}
         <Text style={[styles.message, { color: title ? c.textSecondary : c.textPrimary }]}>

@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon, type IconName } from "./ui/Icon";
 import { textStyles } from "../constants/typography";
 import { spacing } from "../constants/spacing";
 import { radii } from "../constants/radii";
@@ -8,7 +8,7 @@ import { useThemedStyles } from "../hooks/useThemedStyles";
 import type { ThemeTokens } from "../theme";
 
 interface AuthHeaderProps {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   title: string;
   subtitle?: string;
 }
@@ -24,7 +24,7 @@ export function AuthHeader({ icon, title, subtitle }: AuthHeaderProps) {
   return (
     <View style={styles.header}>
       <View style={styles.mark}>
-        <Ionicons name={icon} size={28} color={c.onBrand} />
+        <Icon name={icon} size={28} color={c.onBrand} />
       </View>
       <Text style={styles.title} accessibilityRole="header">
         {title}
