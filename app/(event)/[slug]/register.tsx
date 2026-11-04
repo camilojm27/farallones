@@ -3,7 +3,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -12,9 +11,9 @@ import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { typography } from "../../../constants/typography";
+import { textStyles } from "../../../constants/typography";
 import { spacing } from "../../../constants/spacing";
-import { Button } from "../../../components/ui";
+import { Button, Notice, ScreenHeader } from "../../../components/ui";
 import { DynamicProfileField } from "../../../components/DynamicProfileField";
 import { useEventRegistrationForm, useRegisterForEvent } from "../../../hooks/useEvent";
 import { useState } from "react";
@@ -126,11 +125,9 @@ export default function RegisterScreen() {
   if (error || !form) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <Ionicons name="alert-circle-outline" size={48} color={c.textSecondary} />
+        <Ionicons name="alert-circle-outline" size={40} color={c.textPrimary} />
         <Text style={styles.errorText}>{t("eventRegister.loadError")}</Text>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.backLink}>{t("common.back")}</Text>
-        </TouchableOpacity>
+        <Button title={t("common.back")} variant="secondary" size="medium" onPress={() => router.back()} />
       </SafeAreaView>
     );
   }
@@ -139,13 +136,7 @@ export default function RegisterScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.headerBack}>
-          <Ionicons name="chevron-back" size={22} color={c.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t("eventRegister.title")}</Text>
-        <View style={styles.headerBack} />
-      </View>
+      <ScreenHeader back title={t("eventRegister.title")} size="compact" />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -157,25 +148,19 @@ export default function RegisterScreen() {
           showsVerticalScrollIndicator={false}
         >
           {!allSatisfied && (
-            <View style={styles.summaryBox}>
-              <Ionicons name="checkmark-circle-outline" size={20} color={c.successText} />
-              <Text style={styles.summaryText}>
-                {t("eventRegister.progress", { satisfied: satisfiedCount, total: totalCount, pending: pendingFields.length })}
-              </Text>
-            </View>
+            <Notice
+              kind="info"
+              message={t("eventRegister.progress", { satisfied: satisfiedCount, total: totalCount, pending: pendingFields.length })}
+              style={styles.notice}
+            />
           )}
 
           {allSatisfied && (
-            <View style={styles.allSetBox}>
-              <Ionicons name="checkmark-circle" size={24} color={c.successText} />
-              <Text style={styles.allSetText}>{t("eventRegister.allSet")}</Text>
-            </View>
+            <Notice kind="positive" message={t("eventRegister.allSet")} style={styles.notice} />
           )}
 
           {generalError ? (
-            <View style={styles.errorBox}>
-              <Text style={styles.generalErrorText}>{generalError}</Text>
-            </View>
+            <Notice kind="negative" message={generalError} style={styles.notice} />
           ) : null}
 
           {pendingFields.map((field) => {
@@ -194,13 +179,15 @@ export default function RegisterScreen() {
           })}
 
           {registerMutation.isError && !generalError && (
-            <View style={styles.errorBox}>
-              <Text style={styles.generalErrorText}>
-                {registerMutation.error instanceof Error
+            <Notice
+              kind="negative"
+              message={
+                registerMutation.error instanceof Error
                   ? registerMutation.error.message
-                  : t("eventRegister.submitError")}
-              </Text>
-            </View>
+                  : t("eventRegister.submitError")
+              }
+              style={styles.notice}
+            />
           )}
 
           <Button
@@ -208,7 +195,7 @@ export default function RegisterScreen() {
             onPress={handleSubmit}
             variant="primary"
             loading={registerMutation.isPending}
-            style={{ marginTop: spacing.lg }}
+            style={styles.submit}
           />
           <View style={{ height: spacing["3xl"] }} />
         </ScrollView>
@@ -232,113 +219,20 @@ const makeStyles = (c: ThemeTokens) =>
     alignItems: "center",
     backgroundColor: c.background,
     gap: spacing.md,
+    padding: spacing.xl,
   },
   errorText: {
-    fontSize: typography.sizes.sm,
+    ...textStyles.paragraphMedium,
     color: c.textSecondary,
-  },
-  backLink: {
-    fontSize: typography.sizes.sm,
-    color: c.brand,
-    fontWeight: typography.weights.semibold,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
-    backgroundColor: c.surface,
-  },
-  headerBack: {
-    width: 36,
-    height: 36,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.semibold,
-    color: c.textPrimary,
-  },
-  scrollContent: {
-    padding: spacing.xl,
-  },
-  summaryBox: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.md,
-    backgroundColor: c.successSubtle,
-    padding: spacing.md,
-    borderRadius: 8,
-    marginBottom: spacing.xl,
-    borderLeftWidth: 3,
-    borderLeftColor: c.success,
-  },
-  summaryText: {
-    flex: 1,
-    fontSize: typography.sizes.sm,
-    color: c.textPrimary,
-    lineHeight: 20,
-  },
-  allSetBox: {
-    alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: c.successSubtle,
-    padding: spacing.xl,
-    borderRadius: 8,
-    marginBottom: spacing.xl,
-  },
-  allSetText: {
-    fontSize: typography.sizes.sm,
-    color: c.textPrimary,
-    fontWeight: typography.weights.medium,
     textAlign: "center",
   },
-  errorBox: {
-    backgroundColor: c.dangerSubtle,
-    padding: spacing.md,
-    borderRadius: 6,
-    marginBottom: spacing.lg,
-    borderLeftWidth: 3,
-    borderLeftColor: c.danger,
+  scrollContent: {
+    paddingHorizontal: spacing.screen,
   },
-  generalErrorText: {
-    color: c.dangerText,
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.medium,
-    lineHeight: 18,
+  notice: {
+    marginBottom: spacing.xl,
   },
-  fieldContainer: {
-    marginBottom: spacing.lg,
-  },
-  fieldLabel: {
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.medium,
-    color: c.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 6,
-  },
-  input: {
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    fontSize: typography.sizes.sm,
-    color: c.textPrimary,
-  },
-  inputError: {
-    borderColor: c.danger,
-  },
-  fieldError: {
-    color: c.dangerText,
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.medium,
-    marginTop: 4,
+  submit: {
+    marginTop: spacing.lg,
   },
 });

@@ -1,15 +1,12 @@
 import React, { useContext, useMemo, useState } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { AuthContext } from "../../context/AuthContext";
 import { Ionicons } from "@expo/vector-icons";
-import { Sheet } from "../../components/ui";
+import { Divider, ListItem, ScreenHeader, SectionHeader, Sheet } from "../../components/ui";
+import { textStyles } from "../../constants/typography";
+import { spacing } from "../../constants/spacing";
 import { useLocale, LocalePreference } from "../../hooks/useLocale";
 import { useTheme } from "../../hooks/useTheme";
 import { useThemedStyles } from "../../hooks/useThemedStyles";
@@ -79,24 +76,16 @@ const Settings = () => {
     sheet: SheetName,
     icon: React.ComponentProps<typeof Ionicons>["name"],
     label: string,
-    value: string
+    value: string,
+    divider = true
   ) => (
-    <TouchableOpacity
-      style={styles.card}
-      activeOpacity={0.7}
+    <ListItem
+      leading={icon}
+      title={label}
+      description={value}
+      divider={divider}
       onPress={() => setOpenSheet(sheet)}
-    >
-      <View style={styles.settingRow}>
-        <View style={styles.settingRowLeft}>
-          <Ionicons name={icon} size={22} color={tokens.brand} />
-          <Text style={styles.settingRowLabel}>{label}</Text>
-        </View>
-        <View style={styles.settingRowRight}>
-          <Text style={styles.settingRowValue}>{value}</Text>
-          <Ionicons name="chevron-forward" size={18} color={tokens.textSecondary} />
-        </View>
-      </View>
-    </TouchableOpacity>
+    />
   );
 
   const renderSheet = <T extends string>(
@@ -107,102 +96,104 @@ const Settings = () => {
     onSelect: (key: T) => Promise<void>
   ) => (
     <Sheet visible={openSheet === sheet} onClose={() => setOpenSheet(null)} title={title}>
-      {options.map((option) => (
-        <TouchableOpacity
+      {options.map((option, index) => (
+        <ListItem
           key={option.key}
-          style={styles.optionRow}
-          activeOpacity={0.7}
+          title={option.label}
+          description={option.hint}
+          divider={index < options.length - 1}
+          trailing={
+            <Ionicons
+              name={option.key === selected ? "radio-button-on" : "radio-button-off"}
+              size={22}
+              color={option.key === selected ? tokens.brand : tokens.borderStrong}
+            />
+          }
           onPress={async () => {
             await onSelect(option.key);
             setOpenSheet(null);
           }}
-        >
-          <View style={styles.optionTextWrap}>
-            <Text style={styles.optionLabel}>{option.label}</Text>
-            {option.hint ? <Text style={styles.optionHint}>{option.hint}</Text> : null}
-          </View>
-          {option.key === selected ? (
-            <Ionicons name="checkmark" size={22} color={tokens.brand} />
-          ) : null}
-        </TouchableOpacity>
+        />
       ))}
     </Sheet>
   );
 
   if (!user) {
     return (
-      <View style={styles.emptyState}>
-        <Ionicons name="person-outline" size={64} color={tokens.textSecondary} />
+      <SafeAreaView style={styles.emptyState}>
+        <Ionicons name="person-outline" size={40} color={tokens.textPrimary} />
         <Text style={styles.emptyStateTitle}>{t("settings.emptyTitle")}</Text>
         <Text style={styles.emptyStateSubtitle}>{t("settings.emptySubtitle")}</Text>
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[styles.contentContainer, { paddingBottom: tabBarClearance }]}
-    >
-      <View style={styles.header}>
-        <Text style={styles.heading}>{t("settings.title")}</Text>
-        <Text style={styles.subtitle}>{t("settings.subtitle")}</Text>
-      </View>
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      <ScrollView contentContainerStyle={{ paddingBottom: tabBarClearance }}>
+        <ScreenHeader title={t("settings.title")} subtitle={t("settings.subtitle")} />
 
-      <View style={styles.card}>
-        {profileFields.map(({ label, value }, index) => (
-          <View
-            key={label}
-            style={[
-              styles.fieldRow,
-              index === profileFields.length - 1 && styles.lastFieldRow,
-            ]}
-          >
-            <Text style={styles.fieldLabel}>{label}</Text>
-            <Text style={styles.fieldValue}>{value ?? "—"}</Text>
-          </View>
-        ))}
-      </View>
+        <View style={styles.section}>
+          {profileFields.map(({ label, value }, index) => (
+            <ListItem
+              key={label}
+              title={label}
+              description={value ?? "—"}
+              divider={index < profileFields.length - 1}
+              style={styles.fieldRow}
+            />
+          ))}
+        </View>
 
-      <Text style={styles.sectionLabel}>{t("settings.language.title")}</Text>
-      {renderRow(
-        "language",
-        "language-outline",
-        t("settings.language.title"),
-        labelFor(languageOptions, preference)
-      )}
+        <Divider variant="thick" style={styles.band} />
 
-      <Text style={styles.sectionLabel}>{t("settings.appearance.title")}</Text>
-      {renderRow(
-        "palette",
-        "color-palette-outline",
-        t("settings.appearance.theme"),
-        labelFor(paletteOptions, palette)
-      )}
-      <View style={styles.rowSpacer} />
-      {renderRow(
-        "mode",
-        "contrast-outline",
-        t("settings.appearance.mode"),
-        labelFor(modeOptions, mode)
-      )}
+        <View style={styles.section}>
+          <SectionHeader title={t("settings.language.title")} style={styles.sectionHeader} />
+          {renderRow(
+            "language",
+            "language-outline",
+            t("settings.language.title"),
+            labelFor(languageOptions, preference),
+            false
+          )}
+        </View>
 
-      {renderSheet(
-        "language",
-        t("settings.language.title"),
-        languageOptions,
-        preference,
-        setPreference
-      )}
-      {renderSheet(
-        "palette",
-        t("settings.appearance.theme"),
-        paletteOptions,
-        palette,
-        setPalette
-      )}
-      {renderSheet("mode", t("settings.appearance.mode"), modeOptions, mode, setMode)}
-    </ScrollView>
+        <Divider variant="thick" style={styles.band} />
+
+        <View style={styles.section}>
+          <SectionHeader title={t("settings.appearance.title")} style={styles.sectionHeader} />
+          {renderRow(
+            "palette",
+            "color-palette-outline",
+            t("settings.appearance.theme"),
+            labelFor(paletteOptions, palette)
+          )}
+          {renderRow(
+            "mode",
+            "contrast-outline",
+            t("settings.appearance.mode"),
+            labelFor(modeOptions, mode),
+            false
+          )}
+        </View>
+
+        {renderSheet(
+          "language",
+          t("settings.language.title"),
+          languageOptions,
+          preference,
+          setPreference
+        )}
+        {renderSheet(
+          "palette",
+          t("settings.appearance.theme"),
+          paletteOptions,
+          palette,
+          setPalette
+        )}
+        {renderSheet("mode", t("settings.appearance.mode"), modeOptions, mode, setMode)}
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -212,138 +203,35 @@ const makeStyles = (c: ThemeTokens) =>
       flex: 1,
       backgroundColor: c.background,
     },
-    contentContainer: {
-      padding: 24,
+    section: {
+      paddingHorizontal: spacing.screen,
     },
-    header: {
-      marginBottom: 24,
-      marginTop: 40,
+    sectionHeader: {
+      marginTop: spacing.lg,
     },
-    heading: {
-      fontSize: 28,
-      fontWeight: "bold",
-      color: c.brand,
-      letterSpacing: -0.5,
-    },
-    subtitle: {
-      fontSize: 16,
-      color: c.textSecondary,
-      marginTop: 4,
-    },
-    card: {
-      backgroundColor: c.surface,
-      borderRadius: 20,
-      paddingVertical: 16,
-      paddingHorizontal: 20,
-      shadowColor: c.shadow,
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.05,
-      shadowRadius: 10,
-      elevation: 3,
-      borderWidth: 1,
-      borderColor: c.border,
+    // Base separates unrelated groups with a full-bleed gray band.
+    band: {
+      marginTop: spacing.sm,
     },
     fieldRow: {
-      paddingVertical: 16,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: c.border,
-    },
-    lastFieldRow: {
-      borderBottomWidth: 0,
-      paddingBottom: 4,
-    },
-    fieldLabel: {
-      fontSize: 12,
-      color: c.textSecondary,
-      marginBottom: 6,
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
-      fontWeight: "600",
-    },
-    fieldValue: {
-      fontSize: 16,
-      color: c.textPrimary,
-      fontWeight: "600",
-    },
-    sectionLabel: {
-      fontSize: 12,
-      color: c.textSecondary,
-      marginTop: 28,
-      marginBottom: 12,
-      marginLeft: 4,
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
-      fontWeight: "600",
-    },
-    rowSpacer: {
-      height: 12,
-    },
-    settingRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingVertical: 6,
-    },
-    settingRowLeft: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-    },
-    settingRowLabel: {
-      fontSize: 16,
-      color: c.textPrimary,
-      fontWeight: "600",
-    },
-    settingRowRight: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-    },
-    settingRowValue: {
-      fontSize: 15,
-      color: c.textSecondary,
-    },
-    optionRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingVertical: 16,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: c.border,
-    },
-    optionTextWrap: {
-      flex: 1,
-    },
-    optionLabel: {
-      fontSize: 16,
-      color: c.textPrimary,
-      fontWeight: "600",
-    },
-    optionHint: {
-      fontSize: 13,
-      color: c.textSecondary,
-      marginTop: 2,
+      minHeight: 56,
     },
     emptyState: {
       flex: 1,
-      alignItems: "center",
+      alignItems: "flex-start",
       justifyContent: "center",
-      paddingHorizontal: 32,
+      paddingHorizontal: spacing.xl,
+      gap: spacing.sm,
       backgroundColor: c.background,
     },
     emptyStateTitle: {
-      fontSize: 22,
-      fontWeight: "bold",
+      ...textStyles.headingSmall,
       color: c.textPrimary,
-      marginTop: 16,
-      marginBottom: 8,
-      textAlign: "center",
+      marginTop: spacing.sm,
     },
     emptyStateSubtitle: {
-      fontSize: 16,
+      ...textStyles.paragraphMedium,
       color: c.textSecondary,
-      textAlign: "center",
-      lineHeight: 24,
     },
   });
 

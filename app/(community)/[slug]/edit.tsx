@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -25,6 +24,10 @@ import type { CommunityVisibility } from '../../../types';
 import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { useTheme } from '../../../hooks/useTheme';
 import type { ThemeTokens } from '../../../theme';
+import { Button, ScreenHeader } from '../../../components/ui';
+import { textStyles } from '../../../constants/typography';
+import { spacing } from '../../../constants/spacing';
+import { radii } from '../../../constants/radii';
 import { ImagePickerField } from '../../../components/ImagePickerField';
 
 type FormValues = {
@@ -144,17 +147,7 @@ export default function EditCommunityScreen() {
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
-            <View style={styles.header}>
-                <TouchableOpacity
-                    style={styles.backButton}
-                    onPress={() => router.back()}
-                    accessibilityLabel={t('common.back')}
-                >
-                    <Ionicons name="arrow-back" size={22} color={c.brand} />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>{t('editCommunity.title')}</Text>
-                <View style={styles.headerSpacer} />
-            </View>
+            <ScreenHeader back title={t('editCommunity.title')} size="compact" />
 
             <KeyboardAvoidingView
                 style={styles.flex}
@@ -216,7 +209,7 @@ export default function EditCommunityScreen() {
                                                 selected && styles.visibilityCardSelected,
                                             ]}
                                             onPress={() => onChange(option.value)}
-                                            activeOpacity={0.85}
+                                            activeOpacity={0.7}
                                         >
                                             <View style={styles.visibilityCardHeader}>
                                                 <Text style={styles.visibilityTitle}>
@@ -253,25 +246,17 @@ export default function EditCommunityScreen() {
                         currentUrl={community?.cover_image_url}
                         onChange={(key) => setValue('cover_key', key, { shouldDirty: true })}
                     />
-                    <TouchableOpacity
-                        style={[
-                            styles.submitButton,
-                            (update.isPending || !isDirty) && styles.submitDisabled,
-                        ]}
+                    <Button
+                        title={t('editCommunity.submit')}
+                        style={styles.submitButton}
                         // The submit handler owns its own error path; the
                         // wrapper keeps the touch handler's event out of it.
                         onPress={() => {
                             void handleSubmit(onSubmit)();
                         }}
-                        disabled={update.isPending || !isDirty}
-                        activeOpacity={0.85}
-                    >
-                        {update.isPending ? (
-                            <ActivityIndicator color={c.brand} />
-                        ) : (
-                            <Text style={styles.submitText}>{t('editCommunity.submit')}</Text>
-                        )}
-                    </TouchableOpacity>
+                        loading={update.isPending}
+                        disabled={!isDirty}
+                    />
                 </ScrollView>
             </KeyboardAvoidingView>
         </SafeAreaView>
@@ -288,73 +273,50 @@ const makeStyles = (c: ThemeTokens) =>
         alignItems: 'center',
         justifyContent: 'center',
     },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 16,
-        paddingVertical: 12,
+    content: {
+        paddingHorizontal: spacing.screen,
+        paddingBottom: spacing['4xl'],
     },
-    backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 12,
-        backgroundColor: c.brandSubtleStrong,
-        alignItems: 'center',
-        justifyContent: 'center',
+    intro: {
+        ...textStyles.paragraphMedium,
+        color: c.textSecondary,
+        marginBottom: spacing.xl,
     },
-    headerSpacer: { width: 40 },
-    headerTitle: { fontSize: 20, fontWeight: 'bold', color: c.textPrimary },
-    content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 60 },
     textArea: {
-        height: 100,
-        paddingTop: 12,
-        paddingBottom: 12,
+        minHeight: 112,
+        paddingTop: spacing.md,
+        paddingBottom: spacing.md,
         textAlignVertical: 'top',
     },
     sectionLabel: {
-        fontSize: 14,
-        fontWeight: '700',
+        ...textStyles.labelSmall,
         color: c.textPrimary,
-        marginTop: 8,
-        marginBottom: 12,
+        marginTop: spacing.sm,
+        marginBottom: spacing.sm,
     },
-    visibilityGroup: { gap: 12, marginBottom: 16 },
+    visibilityGroup: { gap: spacing.sm, marginBottom: spacing.lg },
+    // Base's selection tile: a flat gray card that takes a 2px brand rule when chosen.
     visibilityCard: {
-        borderWidth: 1,
-        borderColor: c.border,
-        backgroundColor: c.surface,
-        borderRadius: 16,
-        padding: 16,
+        borderWidth: 2,
+        borderColor: c.surfaceMuted,
+        backgroundColor: c.surfaceMuted,
+        borderRadius: radii.md,
+        padding: spacing.lg,
     },
     visibilityCardSelected: {
         borderColor: c.brand,
-        backgroundColor: c.brandSubtle,
+        backgroundColor: c.surface,
     },
     visibilityCardHeader: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        marginBottom: 6,
+        gap: spacing.sm,
+        marginBottom: spacing.xs,
     },
-    visibilityTitle: { fontSize: 16, fontWeight: '700', color: c.textPrimary },
-    visibilitySubtitle: { fontSize: 13, color: c.textSecondary, lineHeight: 18 },
+    visibilityTitle: { ...textStyles.labelMedium, color: c.textPrimary, flexShrink: 1 },
+    visibilitySubtitle: { ...textStyles.paragraphSmall, color: c.textSecondary },
     submitButton: {
-        marginTop: 28,
-        backgroundColor: c.highlight,
-        paddingVertical: 16,
-        borderRadius: 16,
-        alignItems: 'center',
-        shadowColor: c.highlight,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.3,
-        shadowRadius: 10,
-        elevation: 6,
+        marginTop: spacing.xl,
     },
-    submitDisabled: {
-        backgroundColor: c.border,
-        shadowOpacity: 0,
-        elevation: 0,
-    },
-    submitText: { color: c.brand, fontSize: 17, fontWeight: 'bold' },
 });

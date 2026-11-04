@@ -4,16 +4,18 @@ import {
   StyleSheet,
   ScrollView,
   Image,
-  TouchableOpacity,
+  Pressable,
   RefreshControl,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import React, { useContext } from "react";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { AuthContext } from "../../context/AuthContext";
 import { spacing } from "../../constants/spacing";
-import { typography } from "../../constants/typography";
-import { Badge, Avatar, Button } from "../../components/ui";
+import { textStyles } from "../../constants/typography";
+import { radii } from "../../constants/radii";
+import { Badge, Avatar, Button, Card, IconButton, SectionHeader } from "../../components/ui";
 import { Ionicons } from "@expo/vector-icons";
 import { useFeed } from "../../hooks/useFeed";
 import i18n from "../../i18n";
@@ -50,38 +52,41 @@ export default function Home() {
   const isLoading = feedQuery.isLoading;
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[styles.scrollContent, { paddingBottom: tabBarClearance }]}
-      refreshControl={
-        <RefreshControl
-          refreshing={feedQuery.isRefetching}
-          onRefresh={() => {
-            void feedQuery.refetch();
-          }}
-          tintColor={c.brand}
-        />
-      }
-    >
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <Avatar name={`${user?.first_name} ${user?.last_name}`} size={28} />
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: tabBarClearance }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={feedQuery.isRefetching}
+            onRefresh={() => {
+              void feedQuery.refetch();
+            }}
+            tintColor={c.brand}
+          />
+        }
+      >
+        <View style={styles.header}>
           <View style={styles.headerText}>
-            <Text style={styles.greeting}>{user?.first_name || t("home.greetingFallback")}</Text>
+            <Text style={styles.greeting} accessibilityRole="header">
+              {t("home.greeting", { name: user?.first_name || t("home.greetingFallback") })}
+            </Text>
             <Text style={styles.subtitle}>{t("home.subtitle")}</Text>
           </View>
+          <View>
+            <IconButton
+              icon="notifications-outline"
+              accessibilityLabel={t("home.notifications")}
+              onPress={() => {}}
+            />
+            <View style={styles.dot} pointerEvents="none" />
+          </View>
         </View>
-        <TouchableOpacity style={styles.notificationBtn}>
-          <Ionicons name="notifications-outline" size={18} color={c.textPrimary} />
-          <View style={styles.dot} />
-        </TouchableOpacity>
-      </View>
 
-      {isLoading ? (
-        <FeedSkeleton />
-      ) : (
-        <>
-          <Section title={t("home.yourCommunities")}>
+        {isLoading ? (
+          <FeedSkeleton />
+        ) : (
+          <>
+            <SectionHeader title={t("home.yourCommunities")} />
             {communities.length === 0 ? (
               <EmptyCard
                 icon="people-outline"
@@ -94,29 +99,29 @@ export default function Home() {
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.communityRow}
+                style={styles.bleed}
               >
                 {communities.map((community: Community) => (
-                  <TouchableOpacity
+                  <Pressable
                     key={community.id}
-                    style={styles.communityChip}
-                    activeOpacity={0.7}
+                    style={({ pressed }) => [styles.communityTile, pressed && styles.pressed]}
                     onPress={() => router.push(`/(community)/${community.slug}`)}
+                    accessibilityRole="button"
                   >
                     <Avatar
                       name={community.name}
                       source={community.avatar_url ? { uri: community.avatar_url } : null}
-                      size={56}
+                      size={48}
                     />
-                    <Text style={styles.communityName} numberOfLines={1}>
+                    <Text style={styles.communityName} numberOfLines={2}>
                       {community.name}
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 ))}
               </ScrollView>
             )}
-          </Section>
 
-          <Section title={t("home.upcomingEvents")}>
+            <SectionHeader title={t("home.upcomingEvents")} />
             {upcoming.length === 0 ? (
               <EmptyCard
                 icon="calendar-outline"
@@ -133,75 +138,69 @@ export default function Home() {
                 />
               ))
             )}
-          </Section>
 
-          {discover.length > 0 && (
-            <Section title={t("home.discover")}>
-              {discover.map((event) => (
-                <EventCard
-                  key={event.id}
-                  event={event}
-                  onPress={() => router.push(`/(event)/${event.slug}`)}
-                />
-              ))}
-            </Section>
-          )}
-        </>
-      )}
-    </ScrollView>
+            {discover.length > 0 && (
+              <>
+                <SectionHeader title={t("home.discover")} />
+                {discover.map((event) => (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    onPress={() => router.push(`/(event)/${event.slug}`)}
+                  />
+                ))}
+              </>
+            )}
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      {children}
-    </View>
-  );
-}
-
+/**
+ * Base's media card: a full-width image with soft corners, then the copy set
+ * directly on the page — no frame, no shadow.
+ */
 function EventCard({ event, onPress }: { event: EventDetail; onPress: () => void }) {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const registered = event.registration;
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
+    <Pressable
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      onPress={onPress}
+      accessibilityRole="button"
+    >
       {event.cover_image_url ? (
         <Image source={{ uri: event.cover_image_url }} style={styles.cardImage} />
       ) : (
         <View style={styles.cardImagePlaceholder}>
-          <Ionicons name="image-outline" size={32} color={c.border} />
+          <Ionicons name="image-outline" size={32} color={c.textMuted} />
         </View>
       )}
-      <View style={styles.cardOverlay}>
-        <Badge label={event.community?.name ?? t("home.eventFallback")} variant="purple" />
-      </View>
       {registered && (
         <View style={styles.cardRegisteredBadge}>
-          <Badge label={t("home.registered")} variant="success" />
+          <Badge label={t("home.registered")} variant="highlight" />
         </View>
       )}
       <View style={styles.cardBody}>
-        <Text style={styles.cardTitle} numberOfLines={1}>
+        <Text style={styles.cardEyebrow} numberOfLines={1}>
+          {event.community?.name ?? t("home.eventFallback")}
+        </Text>
+        <Text style={styles.cardTitle} numberOfLines={2}>
           {event.title}
         </Text>
-        <View style={styles.metaRow}>
-          <Ionicons name="calendar-outline" size={13} color={c.textSecondary} />
-          <Text style={styles.cardMeta}>{formatEventDate(event.starts_at)}</Text>
-        </View>
-        <View style={styles.metaRow}>
-          <Ionicons name="people-outline" size={13} color={c.textSecondary} />
-          <Text style={styles.cardMeta}>
-            {event.capacity
-              ? t("home.attendeesCapacity", { count: event.attendee_count, capacity: event.capacity })
-              : t("home.attendeesCount", { count: event.attendee_count })}
-          </Text>
-        </View>
+        <Text style={styles.cardMeta} numberOfLines={1}>
+          {formatEventDate(event.starts_at)}
+          {"  ·  "}
+          {event.capacity
+            ? t("home.attendeesCapacity", { count: event.attendee_count, capacity: event.capacity })
+            : t("home.attendeesCount", { count: event.attendee_count })}
+        </Text>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -219,11 +218,17 @@ function EmptyCard({
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
-    <View style={styles.emptyCard}>
-      <Ionicons name={icon} size={32} color={c.textSecondary} />
+    <Card variant="filled" style={styles.emptyCard}>
+      <Ionicons name={icon} size={28} color={c.textPrimary} />
       <Text style={styles.emptyText}>{text}</Text>
-      <Button title={ctaLabel} variant="secondary" onPress={onPress} style={styles.emptyCta} />
-    </View>
+      <Button
+        title={ctaLabel}
+        variant="primary"
+        size="small"
+        onPress={onPress}
+        style={styles.emptyCta}
+      />
+    </Card>
   );
 }
 
@@ -231,200 +236,171 @@ function FeedSkeleton() {
   const styles = useThemedStyles(makeStyles);
   return (
     <View>
-      <View style={styles.section}>
-        <View style={[styles.skeletonBox, styles.skeletonTitle]} />
-        <View style={styles.communityRow}>
-          {[0, 1, 2, 3].map((i) => (
-            <View key={i} style={styles.communitySkeleton}>
-              <View style={styles.skeletonAvatar} />
-              <View style={[styles.skeletonBox, styles.skeletonChipLabel]} />
-            </View>
-          ))}
-        </View>
-      </View>
-      <View style={styles.section}>
-        <View style={[styles.skeletonBox, styles.skeletonTitle]} />
-        {[0, 1].map((i) => (
-          <View key={i} style={styles.cardSkeleton} />
+      <View style={[styles.skeletonBox, styles.skeletonTitle]} />
+      <View style={styles.communityRow}>
+        {[0, 1, 2, 3].map((i) => (
+          <View key={i} style={[styles.skeletonBox, styles.communitySkeleton]} />
         ))}
       </View>
+      <View style={[styles.skeletonBox, styles.skeletonTitle]} />
+      {[0, 1].map((i) => (
+        <View key={i} style={styles.cardSkeletonGroup}>
+          <View style={[styles.skeletonBox, styles.cardSkeleton]} />
+          <View style={[styles.skeletonBox, styles.skeletonLine]} />
+          <View style={[styles.skeletonBox, styles.skeletonLineShort]} />
+        </View>
+      ))}
     </View>
   );
 }
 
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: c.background,
-  },
-  scrollContent: {
-    padding: spacing.lg,
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: spacing.xl,
-    paddingTop: spacing.md,
-  },
-  headerLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  headerText: {
-    gap: 2,
-  },
-  greeting: {
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.semibold,
-    color: c.textPrimary,
-  },
-  subtitle: {
-    fontSize: typography.sizes.xs,
-    color: c.textSecondary,
-  },
-  notificationBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: c.border,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  dot: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: c.brand,
-  },
-  section: {
-    marginBottom: spacing.xl,
-  },
-  sectionTitle: {
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.semibold,
-    color: c.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: spacing.md,
-  },
-  communityRow: {
-    flexDirection: "row",
-    gap: spacing.lg,
-    paddingVertical: spacing.xs,
-  },
-  communityChip: {
-    alignItems: "center",
-    width: 72,
-    gap: spacing.xs,
-  },
-  communityName: {
-    fontSize: typography.sizes.xs,
-    color: c.textPrimary,
-    fontWeight: typography.weights.medium,
-    textAlign: "center",
-  },
-  card: {
-    backgroundColor: c.surface,
-    borderRadius: 10,
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: c.border,
-    overflow: "hidden",
-  },
-  cardImage: {
-    width: "100%",
-    height: 160,
-    resizeMode: "cover",
-  },
-  cardImagePlaceholder: {
-    width: "100%",
-    height: 160,
-    backgroundColor: c.border,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  cardOverlay: {
-    position: "absolute",
-    top: spacing.md,
-    left: spacing.md,
-  },
-  cardRegisteredBadge: {
-    position: "absolute",
-    top: spacing.md,
-    right: spacing.md,
-  },
-  cardBody: {
-    padding: spacing.md,
-    gap: 4,
-  },
-  cardTitle: {
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.semibold,
-    color: c.textPrimary,
-    marginBottom: 2,
-  },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  cardMeta: {
-    color: c.textSecondary,
-    fontSize: typography.sizes.xs,
-  },
-  emptyCard: {
-    alignItems: "center",
-    gap: spacing.sm,
-    backgroundColor: c.surface,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: c.border,
-    paddingVertical: spacing.xl,
-    paddingHorizontal: spacing.lg,
-  },
-  emptyText: {
-    fontSize: typography.sizes.sm,
-    color: c.textSecondary,
-    fontWeight: typography.weights.medium,
-    textAlign: "center",
-  },
-  emptyCta: {
-    marginTop: spacing.sm,
-  },
-  skeletonBox: {
-    backgroundColor: c.border,
-    borderRadius: 6,
-  },
-  skeletonTitle: {
-    width: 120,
-    height: 12,
-    marginBottom: spacing.md,
-  },
-  communitySkeleton: {
-    alignItems: "center",
-    gap: spacing.xs,
-  },
-  skeletonAvatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: c.border,
-  },
-  skeletonChipLabel: {
-    width: 48,
-    height: 10,
-  },
-  cardSkeleton: {
-    height: 220,
-    borderRadius: 10,
-    backgroundColor: c.border,
-    marginBottom: spacing.md,
-  },
-});
+    container: {
+      flex: 1,
+      backgroundColor: c.background,
+    },
+    scrollContent: {
+      paddingHorizontal: spacing.screen,
+    },
+    pressed: {
+      opacity: 0.8,
+    },
+    header: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
+      gap: spacing.md,
+      paddingTop: spacing.lg,
+      marginBottom: spacing.sm,
+    },
+    headerText: {
+      flex: 1,
+      gap: spacing.xs,
+    },
+    greeting: {
+      ...textStyles.headingLarge,
+      color: c.textPrimary,
+    },
+    subtitle: {
+      ...textStyles.paragraphMedium,
+      color: c.textSecondary,
+    },
+    dot: {
+      position: "absolute",
+      top: 9,
+      right: 10,
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: c.highlight,
+      borderWidth: 1.5,
+      borderColor: c.surfaceMuted,
+    },
+    // Lets the horizontal row run to the screen edges while its first tile
+    // still lines up with the gutter.
+    bleed: {
+      marginHorizontal: -spacing.screen,
+    },
+    communityRow: {
+      flexDirection: "row",
+      gap: spacing.sm,
+      paddingHorizontal: spacing.screen,
+    },
+    // Base's shortcut tile: a gray square, artwork top-left, label beneath.
+    communityTile: {
+      width: 104,
+      minHeight: 104,
+      padding: spacing.md,
+      gap: spacing.sm,
+      borderRadius: radii.md,
+      backgroundColor: c.surfaceMuted,
+    },
+    communityName: {
+      ...textStyles.labelSmall,
+      color: c.textPrimary,
+    },
+    card: {
+      marginBottom: spacing.xl,
+    },
+    cardImage: {
+      width: "100%",
+      aspectRatio: 16 / 9,
+      borderRadius: radii.md,
+      resizeMode: "cover",
+      backgroundColor: c.surfaceMuted,
+    },
+    cardImagePlaceholder: {
+      width: "100%",
+      aspectRatio: 16 / 9,
+      borderRadius: radii.md,
+      backgroundColor: c.surfaceMuted,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    cardRegisteredBadge: {
+      position: "absolute",
+      top: spacing.md,
+      left: spacing.md,
+    },
+    cardBody: {
+      paddingTop: spacing.md,
+      gap: 2,
+    },
+    cardEyebrow: {
+      ...textStyles.labelXSmall,
+      color: c.brand,
+    },
+    cardTitle: {
+      ...textStyles.labelLarge,
+      color: c.textPrimary,
+    },
+    cardMeta: {
+      ...textStyles.paragraphSmall,
+      color: c.textSecondary,
+    },
+    emptyCard: {
+      alignItems: "flex-start",
+      gap: spacing.sm,
+      padding: spacing.xl,
+    },
+    emptyText: {
+      ...textStyles.paragraphMedium,
+      color: c.textPrimary,
+    },
+    emptyCta: {
+      marginTop: spacing.sm,
+    },
+    skeletonBox: {
+      backgroundColor: c.skeleton,
+      borderRadius: radii.sm,
+    },
+    skeletonTitle: {
+      width: 160,
+      height: 20,
+      marginTop: spacing.xl,
+      marginBottom: spacing.md,
+    },
+    communitySkeleton: {
+      width: 104,
+      height: 104,
+      borderRadius: radii.md,
+    },
+    cardSkeletonGroup: {
+      marginBottom: spacing.xl,
+      gap: spacing.sm,
+    },
+    cardSkeleton: {
+      width: "100%",
+      aspectRatio: 16 / 9,
+      borderRadius: radii.md,
+    },
+    skeletonLine: {
+      width: "70%",
+      height: 16,
+    },
+    skeletonLineShort: {
+      width: "45%",
+      height: 12,
+    },
+  });

@@ -15,9 +15,10 @@ import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { typography } from "../../../constants/typography";
+import { textStyles } from "../../../constants/typography";
+import { radii } from "../../../constants/radii";
 import { spacing } from "../../../constants/spacing";
-import { Avatar, Button, Sheet } from "../../../components/ui";
+import { Avatar, Button, ScreenHeader, Sheet } from "../../../components/ui";
 import { useEvent } from "../../../hooks/useEvent";
 import { useVehicles } from "../../../hooks/useProfile";
 import {
@@ -132,31 +133,21 @@ export default function TransportScreen() {
   if (!event) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <Ionicons name="alert-circle-outline" size={48} color={c.textSecondary} />
+        <Ionicons name="alert-circle-outline" size={40} color={c.textPrimary} />
         <Text style={styles.gateText}>{t("transport.loadError")}</Text>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.link}>{t("common.back")}</Text>
-        </TouchableOpacity>
+        <Button title={t("common.back")} variant="secondary" size="medium" onPress={() => router.back()} />
       </SafeAreaView>
     );
   }
 
-  const header = (
-    <View style={styles.header}>
-      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-        <Ionicons name="chevron-back" size={22} color={c.textPrimary} />
-      </TouchableOpacity>
-      <Text style={styles.headerTitle}>{t("transport.title")}</Text>
-      <View style={styles.backButton} />
-    </View>
-  );
+  const header = <ScreenHeader back title={t("transport.title")} size="compact" />;
 
   if (!event.requires_transport) {
     return (
       <SafeAreaView style={styles.container} edges={["top"]}>
         {header}
         <View style={styles.centered}>
-          <Ionicons name="car-outline" size={44} color={c.textSecondary} />
+          <Ionicons name="car-outline" size={40} color={c.textPrimary} />
           <Text style={styles.gateText}>{t("transport.noTransport")}</Text>
         </View>
       </SafeAreaView>
@@ -168,7 +159,7 @@ export default function TransportScreen() {
       <SafeAreaView style={styles.container} edges={["top"]}>
         {header}
         <View style={styles.centered}>
-          <Ionicons name="ticket-outline" size={44} color={c.textSecondary} />
+          <Ionicons name="ticket-outline" size={40} color={c.textPrimary} />
           <Text style={styles.gateText}>{t("transport.mustConfirm")}</Text>
           <Button title={t("transport.viewEvent")} variant="primary" onPress={() => router.back()} />
         </View>
@@ -192,13 +183,10 @@ export default function TransportScreen() {
       >
         {/* Summary */}
         <View style={styles.summaryCard}>
-          <Ionicons name="people-outline" size={20} color={c.brand} />
-          <Text style={styles.summaryText}>
-            <Text style={styles.summaryStrong}>
-              {summary.withTransport} / {summary.total}
-            </Text>{" "}
-            {t("transport.goWithDrivers")}
+          <Text style={styles.summaryStrong}>
+            {summary.withTransport} / {summary.total}
           </Text>
+          <Text style={styles.summaryText}>{t("transport.goWithDrivers")}</Text>
         </View>
 
         {/* Role toggle */}
@@ -286,7 +274,7 @@ function PassengerView({
   if (offers.length === 0) {
     return (
       <View style={styles.empty}>
-        <Ionicons name="car-outline" size={32} color={c.textSecondary} />
+        <Ionicons name="car-outline" size={32} color={c.textPrimary} />
         <Text style={styles.emptyText}>{t("transport.noneOffer")}</Text>
       </View>
     );
@@ -297,7 +285,7 @@ function PassengerView({
       {groups.map(([location, groupOffers]) => (
         <View key={location} style={styles.group}>
           <View style={styles.groupHeader}>
-            <Ionicons name="location-outline" size={14} color={c.textSecondary} />
+            <Ionicons name="location-outline" size={18} color={c.textPrimary} />
             <Text style={styles.groupTitle}>{location}</Text>
           </View>
           {groupOffers.map((offer) => (
@@ -340,7 +328,7 @@ function VehicleOfferCard({
           <Avatar name={offer.driver.first_name ?? "?"} size={40} />
         ) : (
           <View style={styles.driverIcon}>
-            <Ionicons name="person-outline" size={18} color={c.brand} />
+            <Ionicons name="person-outline" size={20} color={c.textPrimary} />
           </View>
         )}
         <View style={styles.offerHeaderText}>
@@ -368,25 +356,24 @@ function VehicleOfferCard({
             <Ionicons
               name={confirmed ? "checkmark-circle" : "time-outline"}
               size={13}
-              color={confirmed ? c.success : c.highlight}
+              color={confirmed ? c.successText : c.warningText}
             />
             <Text
               style={[
                 styles.statusChipText,
-                { color: confirmed ? c.success : c.highlight },
+                { color: confirmed ? c.successText : c.warningText },
               ]}
             >
               {confirmed ? t("transport.confirmed") : t("transport.pendingApproval")}
             </Text>
           </View>
-          <TouchableOpacity onPress={onCancel}>
-            <Text style={styles.cancelLink}>{t("transport.cancelSeat")}</Text>
-          </TouchableOpacity>
+          <Button title={t("transport.cancelSeat")} variant="ghost" size="small" onPress={onCancel} />
         </View>
       ) : (
         <Button
           title={offer.is_full ? t("transport.full") : offer.requires_approval ? t("transport.requestSeat") : t("transport.takeSeat")}
-          variant={offer.is_full ? "ghost" : "primary"}
+          variant={offer.is_full ? "secondary" : "primary"}
+          size="medium"
           onPress={onTake}
           disabled={offer.is_full || taking}
           loading={taking}
@@ -408,7 +395,7 @@ function VehicleDetailCard({ offer }: { offer: EventVehicleOffer }) {
   return (
     <View style={styles.detailCard}>
       <View style={styles.detailRow}>
-        <Ionicons name="car" size={14} color={c.brand} />
+        <Ionicons name="car" size={16} color={c.textSecondary} />
         <Text style={styles.detailText}>
           {typeLabel}
           {descr ? ` · ${descr}` : ""}
@@ -416,7 +403,7 @@ function VehicleDetailCard({ offer }: { offer: EventVehicleOffer }) {
         </Text>
       </View>
       <View style={styles.detailRow}>
-        <Ionicons name="pricetag-outline" size={14} color={c.brand} />
+        <Ionicons name="pricetag-outline" size={16} color={c.textSecondary} />
         <Text style={styles.detailText}>
           {t("transport.plate", { plate: v.plate })}
           {v.color ? ` · ${v.color}` : ""} · {t("transport.seatsCount", { count: v.capacity })}
@@ -458,7 +445,7 @@ function DriverView({
     <View>
       {myOffers.length === 0 ? (
         <View style={styles.empty}>
-          <Ionicons name="car-sport-outline" size={32} color={c.textSecondary} />
+          <Ionicons name="car-sport-outline" size={32} color={c.textPrimary} />
           <Text style={styles.emptyText}>{t("transport.noOffersYet")}</Text>
         </View>
       ) : (
@@ -466,7 +453,7 @@ function DriverView({
           <View key={offer.id} style={styles.offerCard}>
             <View style={styles.offerHeader}>
               <View style={styles.driverIcon}>
-                <Ionicons name="car-sport" size={18} color={c.brand} />
+                <Ionicons name="car-sport" size={20} color={c.textPrimary} />
               </View>
               <View style={styles.offerHeaderText}>
                 <Text style={styles.offerDriver}>{t("transport.yourOffer")}</Text>
@@ -495,7 +482,7 @@ function DriverView({
                     <Text
                       style={[
                         styles.passengerStatus,
-                        { color: seat.status === "confirmed" ? c.success : c.highlight },
+                        { color: seat.status === "confirmed" ? c.successText : c.warningText },
                       ]}
                     >
                       {seat.status === "confirmed" ? t("transport.confirmed") : t("transport.pending")}
@@ -503,20 +490,21 @@ function DriverView({
                   </View>
                   {seat.status === "requested" ? (
                     <View style={styles.seatActions}>
-                      <TouchableOpacity
-                        style={[styles.seatActionButton, styles.seatRejectButton]}
+                      <Button
+                        title={t("transport.reject")}
+                        variant="secondary"
+                        size="small"
+                        style={styles.seatActionButton}
                         onPress={() => onRejectSeat(offer, seat)}
                         disabled={seatActionPending}
-                      >
-                        <Text style={styles.seatRejectText}>{t("transport.reject")}</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.seatActionButton, styles.seatApproveButton]}
+                      />
+                      <Button
+                        title={t("transport.approve")}
+                        size="small"
+                        style={styles.seatActionButton}
                         onPress={() => onApproveSeat(offer, seat)}
                         disabled={seatActionPending}
-                      >
-                        <Text style={styles.seatApproveText}>{t("transport.approve")}</Text>
-                      </TouchableOpacity>
+                      />
                     </View>
                   ) : null}
                 </View>
@@ -525,10 +513,14 @@ function DriverView({
               <Text style={styles.noPassengers}>{t("transport.noPassengers")}</Text>
             )}
 
-            <TouchableOpacity onPress={() => onDeactivate(offer)} style={styles.deactivateButton}>
-              <Ionicons name="close-circle-outline" size={16} color={c.dangerText} />
-              <Text style={styles.deactivateText}>{t("transport.deactivateTitle")}</Text>
-            </TouchableOpacity>
+            <Button
+              title={t("transport.deactivateTitle")}
+              icon="close-circle-outline"
+              variant="danger"
+              size="small"
+              onPress={() => onDeactivate(offer)}
+              style={styles.deactivateButton}
+            />
           </View>
         ))
       )}
@@ -537,7 +529,7 @@ function DriverView({
         title={t("transport.offerASeat")}
         variant="primary"
         onPress={onAdd}
-        style={{ marginTop: spacing.md }}
+        style={{ marginTop: spacing.xl }}
       />
     </View>
   );
@@ -638,7 +630,7 @@ function OfferSheet({
       <View style={styles.sheetBody}>
         {vehicles.length === 0 ? (
           <View style={styles.noVehicles}>
-            <Ionicons name="car-outline" size={28} color={c.textSecondary} />
+            <Ionicons name="car-outline" size={28} color={c.textPrimary} />
             <Text style={styles.noVehiclesText}>{t("transport.noVehicles")}</Text>
             <Button
               title={t("transport.goToProfile")}
@@ -663,8 +655,8 @@ function OfferSheet({
                 >
                   <Ionicons
                     name={selected ? "radio-button-on" : "radio-button-off"}
-                    size={18}
-                    color={selected ? c.brand : c.textSecondary}
+                    size={22}
+                    color={selected ? c.brand : c.borderStrong}
                   />
                   <Text style={styles.vehicleOptionText}>
                     {vehicleTypeLabel(v.vehicle_type)} · {v.plate} ·{" "}
@@ -681,7 +673,7 @@ function OfferSheet({
               onChangeText={setSeats}
               keyboardType="number-pad"
               placeholder={selectedVehicle ? t("transport.maxN", { n: selectedVehicle.capacity }) : t("transport.seatsExample")}
-              placeholderTextColor={c.textSecondary}
+              placeholderTextColor={c.inputPlaceholder}
             />
 
             <Text style={styles.sheetLabel}>{t("transport.pickupPoint")}</Text>
@@ -690,7 +682,7 @@ function OfferSheet({
               value={pickupLocation}
               onChangeText={setPickupLocation}
               placeholder={t("transport.pickupPlaceholder")}
-              placeholderTextColor={c.textSecondary}
+              placeholderTextColor={c.inputPlaceholder}
             />
 
             <Text style={styles.sheetLabel}>{t("transport.departureTime")}</Text>
@@ -700,7 +692,7 @@ function OfferSheet({
               onChangeText={setPickupTime}
               keyboardType="numbers-and-punctuation"
               placeholder="06:30"
-              placeholderTextColor={c.textSecondary}
+              placeholderTextColor={c.inputPlaceholder}
               maxLength={5}
             />
 
@@ -710,7 +702,7 @@ function OfferSheet({
               value={notes}
               onChangeText={setNotes}
               placeholder={t("transport.notesPlaceholder")}
-              placeholderTextColor={c.textSecondary}
+              placeholderTextColor={c.inputPlaceholder}
               multiline
             />
 
@@ -722,7 +714,7 @@ function OfferSheet({
               <Switch
                 value={requiresApproval}
                 onValueChange={setRequiresApproval}
-                trackColor={{ true: c.brand, false: c.border }}
+                trackColor={{ true: c.brand, false: c.borderStrong }}
                 thumbColor={c.surface}
               />
             </View>
@@ -759,8 +751,10 @@ function RoleButton({
       style={[styles.roleButton, active && styles.roleButtonActive]}
       onPress={onPress}
       activeOpacity={0.85}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
     >
-      <Ionicons name={icon} size={18} color={active ? c.onBrand : c.brand} />
+      <Ionicons name={icon} size={18} color={active ? c.textPrimary : c.textSecondary} />
       <Text style={[styles.roleButtonText, active && styles.roleButtonTextActive]}>{label}</Text>
     </TouchableOpacity>
   );
@@ -768,151 +762,276 @@ function RoleButton({
 
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
-  container: { flex: 1, backgroundColor: c.background },
+  container: {
+    flex: 1,
+    backgroundColor: c.background,
+  },
   centered: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     gap: spacing.md,
     padding: spacing.xl,
+    backgroundColor: c.background,
   },
-  gateText: { fontSize: typography.sizes.sm, color: c.textSecondary, textAlign: "center", lineHeight: 20 },
-  link: { color: c.brand, fontWeight: typography.weights.semibold },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
-    backgroundColor: c.surface,
+  gateText: {
+    ...textStyles.paragraphMedium,
+    color: c.textSecondary,
+    textAlign: "center",
   },
-  backButton: { width: 36, height: 36, justifyContent: "center", alignItems: "center" },
-  headerTitle: { fontSize: typography.sizes.sm, fontWeight: typography.weights.semibold, color: c.textPrimary },
-  content: { padding: spacing.lg },
+  content: {
+    paddingHorizontal: spacing.screen,
+    paddingBottom: spacing["4xl"],
+  },
+  // A stat tile, Base-style: the number set large, the caption beneath.
   summaryCard: {
+    backgroundColor: c.surfaceMuted,
+    padding: spacing.lg,
+    borderRadius: radii.md,
+    marginBottom: spacing.lg,
+    gap: 2,
+  },
+  summaryText: {
+    ...textStyles.paragraphSmall,
+    color: c.textSecondary,
+  },
+  summaryStrong: {
+    ...textStyles.headingMedium,
+    color: c.textPrimary,
+  },
+  // Segmented control: gray track, the chosen side lifted to the surface.
+  roleRow: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: c.brandSubtle,
-    padding: spacing.md,
-    borderRadius: 12,
+    backgroundColor: c.surfaceMuted,
+    borderRadius: radii.sm,
+    padding: 4,
     marginBottom: spacing.lg,
   },
-  summaryText: { flex: 1, fontSize: typography.sizes.sm, color: c.textPrimary },
-  summaryStrong: { fontWeight: typography.weights.bold, color: c.brand },
-  roleRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.lg },
   roleButton: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.brand,
-    backgroundColor: c.surface,
+    gap: spacing.sm,
+    minHeight: 44,
+    borderRadius: radii.sm - 2,
   },
-  roleButtonActive: { backgroundColor: c.brand },
-  roleButtonText: { fontSize: typography.sizes.sm, fontWeight: typography.weights.semibold, color: c.brand },
-  roleButtonTextActive: { color: c.onBrand },
-  empty: { alignItems: "center", paddingVertical: spacing["2xl"], gap: spacing.sm },
-  emptyText: { fontSize: typography.sizes.sm, color: c.textSecondary, textAlign: "center" },
-  group: { marginBottom: spacing.lg },
-  groupHeader: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.sm },
-  groupTitle: { fontSize: typography.sizes.xs, color: c.textSecondary, fontWeight: typography.weights.semibold, textTransform: "uppercase", letterSpacing: 0.5 },
+  roleButtonActive: {
+    backgroundColor: c.surface,
+    shadowColor: c.shadow,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  roleButtonText: {
+    ...textStyles.labelSmall,
+    color: c.textSecondary,
+  },
+  roleButtonTextActive: {
+    color: c.textPrimary,
+  },
+  empty: {
+    alignItems: "center",
+    paddingVertical: spacing["3xl"],
+    gap: spacing.md,
+  },
+  emptyText: {
+    ...textStyles.paragraphMedium,
+    color: c.textSecondary,
+    textAlign: "center",
+  },
+  group: {
+    marginBottom: spacing.lg,
+  },
+  groupHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
+  },
+  groupTitle: {
+    ...textStyles.headingXSmall,
+    color: c.textPrimary,
+    flexShrink: 1,
+  },
   offerCard: {
-    backgroundColor: c.surface,
-    borderRadius: 14,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: c.border,
+    paddingVertical: spacing.lg,
+    gap: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.border,
   },
-  offerHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  offerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
   driverIcon: {
     width: 40,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: c.brandSubtleStrong,
+    borderRadius: radii.pill,
+    backgroundColor: c.surfaceMuted,
     alignItems: "center",
     justifyContent: "center",
   },
-  offerHeaderText: { flex: 1 },
-  offerDriver: { fontSize: typography.sizes.base, fontWeight: typography.weights.semibold, color: c.textPrimary },
-  offerMeta: { fontSize: typography.sizes.xs, color: c.textSecondary, marginTop: 2 },
-  offerNotes: { fontSize: typography.sizes.sm, color: c.textSecondary, fontStyle: "italic", marginTop: spacing.sm },
-  detailCard: {
-    backgroundColor: c.background,
-    borderRadius: 10,
-    padding: spacing.sm,
-    marginTop: spacing.sm,
-    gap: 4,
+  offerHeaderText: {
+    flex: 1,
+    gap: 2,
   },
-  detailRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  detailText: { fontSize: typography.sizes.xs, color: c.textPrimary },
+  offerDriver: {
+    ...textStyles.labelMedium,
+    color: c.textPrimary,
+  },
+  offerMeta: {
+    ...textStyles.paragraphSmall,
+    color: c.textSecondary,
+  },
+  offerNotes: {
+    ...textStyles.paragraphSmall,
+    color: c.textPrimary,
+  },
+  detailCard: {
+    backgroundColor: c.surfaceMuted,
+    borderRadius: radii.sm,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  detailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  detailText: {
+    ...textStyles.paragraphSmall,
+    color: c.textPrimary,
+    flex: 1,
+  },
   seatRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: spacing.md,
+    gap: spacing.sm,
   },
-  statusChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
-  statusConfirmed: { backgroundColor: c.successSubtle },
-  statusPending: { backgroundColor: c.warningSubtle },
-  statusChipText: { fontSize: 11, fontWeight: typography.weights.semibold },
-  cancelLink: { fontSize: typography.sizes.sm, color: c.dangerText, fontWeight: typography.weights.medium },
-  passengersLabel: { fontSize: typography.sizes.xs, color: c.textSecondary, fontWeight: typography.weights.semibold, marginTop: spacing.md, marginBottom: spacing.sm, textTransform: "uppercase" },
-  passengerBlock: { paddingVertical: 4 },
-  passengerRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 4 },
-  passengerName: { flex: 1, fontSize: typography.sizes.sm, color: c.textPrimary },
-  passengerStatus: { fontSize: typography.sizes.xs, fontWeight: typography.weights.semibold },
-  noPassengers: { fontSize: typography.sizes.xs, color: c.textSecondary },
-  seatActions: { flexDirection: "row", gap: spacing.sm, marginTop: 6, marginLeft: 38 },
+  statusChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.xs,
+  },
+  statusConfirmed: {
+    backgroundColor: c.successSubtle,
+  },
+  statusPending: {
+    backgroundColor: c.warningSubtle,
+  },
+  statusChipText: {
+    ...textStyles.labelXSmall,
+  },
+  passengersLabel: {
+    ...textStyles.labelSmall,
+    color: c.textPrimary,
+    marginTop: spacing.sm,
+  },
+  passengerBlock: {
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  passengerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  passengerName: {
+    ...textStyles.labelMedium,
+    color: c.textPrimary,
+    flex: 1,
+  },
+  passengerStatus: {
+    ...textStyles.labelXSmall,
+  },
+  noPassengers: {
+    ...textStyles.paragraphSmall,
+    color: c.textMuted,
+  },
+  seatActions: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
   seatActionButton: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 8,
-    borderRadius: 8,
   },
-  seatApproveButton: { backgroundColor: c.brand },
-  seatApproveText: { fontSize: typography.sizes.xs, color: c.onBrand, fontWeight: typography.weights.semibold },
-  seatRejectButton: { backgroundColor: c.dangerSubtle },
-  seatRejectText: { fontSize: typography.sizes.xs, color: c.dangerText, fontWeight: typography.weights.semibold },
-  deactivateButton: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.md, alignSelf: "flex-start" },
-  deactivateText: { fontSize: typography.sizes.sm, color: c.dangerText, fontWeight: typography.weights.medium },
-  sheetBody: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  sheetLabel: { fontSize: typography.sizes.xs, color: c.textSecondary, fontWeight: typography.weights.semibold, textTransform: "uppercase", letterSpacing: 0.5, marginTop: spacing.md, marginBottom: 6 },
+  deactivateButton: {
+    alignSelf: "flex-start",
+    marginTop: spacing.xs,
+  },
+  sheetBody: {
+    paddingBottom: spacing.md,
+  },
+  sheetLabel: {
+    ...textStyles.labelSmall,
+    color: c.textPrimary,
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
+  },
   input: {
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    fontSize: typography.sizes.sm,
+    ...textStyles.paragraphMedium,
+    lineHeight: undefined,
+    minHeight: 48,
+    backgroundColor: c.inputBackground,
+    borderRadius: radii.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     color: c.textPrimary,
   },
-  inputMultiline: { minHeight: 70, textAlignVertical: "top" },
+  inputMultiline: {
+    minHeight: 96,
+    textAlignVertical: "top",
+  },
   vehicleOption: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: c.border,
+    gap: spacing.md,
+    minHeight: 56,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.sm,
+    borderWidth: 2,
+    borderColor: c.surfaceMuted,
+    backgroundColor: c.surfaceMuted,
     marginBottom: spacing.sm,
   },
-  vehicleOptionSelected: { borderColor: c.brand, backgroundColor: c.brandSubtle },
-  vehicleOptionText: { flex: 1, fontSize: typography.sizes.sm, color: c.textPrimary },
-  approvalRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.lg },
-  approvalLabel: { fontSize: typography.sizes.sm, fontWeight: typography.weights.semibold, color: c.textPrimary },
-  approvalHint: { fontSize: typography.sizes.xs, color: c.textSecondary, lineHeight: 16, marginTop: 2 },
-  noVehicles: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.lg },
-  noVehiclesText: { fontSize: typography.sizes.sm, color: c.textSecondary, textAlign: "center", lineHeight: 20 },
+  vehicleOptionSelected: {
+    borderColor: c.brand,
+    backgroundColor: c.surface,
+  },
+  vehicleOptionText: {
+    ...textStyles.labelSmall,
+    color: c.textPrimary,
+    flex: 1,
+  },
+  approvalRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    marginTop: spacing.xl,
+  },
+  approvalLabel: {
+    ...textStyles.labelMedium,
+    color: c.textPrimary,
+  },
+  approvalHint: {
+    ...textStyles.paragraphSmall,
+    color: c.textSecondary,
+  },
+  noVehicles: {
+    alignItems: "flex-start",
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  noVehiclesText: {
+    ...textStyles.paragraphMedium,
+    color: c.textSecondary,
+  },
 });

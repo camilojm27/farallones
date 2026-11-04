@@ -15,7 +15,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../../i18n';
-import { Sheet } from '../../../components/ui';
+import { Badge, Button, Card, ListItem, ScreenHeader, Sheet } from '../../../components/ui';
+import { textStyles } from '../../../constants/typography';
+import { spacing } from '../../../constants/spacing';
+import { radii } from '../../../constants/radii';
 import { useCommunity } from '../../../hooks/useCommunity';
 import {
     useJoinRequests,
@@ -73,7 +76,7 @@ export default function CommunityAdminScreen() {
             <SafeAreaView style={styles.container} edges={['top']}>
                 <Header title={t('admin.manage')} onBack={() => router.back()} />
                 <View style={styles.centered}>
-                    <Ionicons name="lock-closed-outline" size={40} color={c.textSecondary} />
+                    <Ionicons name="lock-closed-outline" size={40} color={c.textPrimary} />
                     <Text style={styles.gateText}>{t('admin.gateNoPermission')}</Text>
                 </View>
             </SafeAreaView>
@@ -135,7 +138,7 @@ function RequestsTab({ slug }: { slug: string }) {
             {requests.map((req) => (
                 <View key={req.id} style={styles.card}>
                     <View style={styles.cardHeaderRow}>
-                        <Ionicons name="person-add-outline" size={18} color={c.brand} />
+                        <Ionicons name="person-add-outline" size={20} color={c.textPrimary} />
                         <Text style={styles.cardTitle}>{t('verifications.userFallback', { id: req.user_id })}</Text>
                         <Text style={styles.cardDate}>{adminDate(req.created_at)}</Text>
                     </View>
@@ -146,20 +149,21 @@ function RequestsTab({ slug }: { slug: string }) {
                         </Text>
                     ) : null}
                     <View style={styles.actionRow}>
-                        <TouchableOpacity
-                            style={[styles.actionButton, styles.rejectButton]}
+                        <Button
+                            title={t('admin.reject')}
+                            variant="secondary"
+                            size="small"
+                            style={styles.actionButton}
                             onPress={() => handleReject(req)}
                             disabled={review.isPending}
-                        >
-                            <Text style={styles.rejectButtonText}>{t('admin.reject')}</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            style={[styles.actionButton, styles.approveButton]}
+                        />
+                        <Button
+                            title={t('admin.approve')}
+                            size="small"
+                            style={styles.actionButton}
                             onPress={() => review.mutate({ id: req.id, action: 'approve' })}
                             disabled={review.isPending}
-                        >
-                            <Text style={styles.approveButtonText}>{t('admin.approve')}</Text>
-                        </TouchableOpacity>
+                        />
                     </View>
                 </View>
             ))}
@@ -205,11 +209,7 @@ function InvitesTab({ slug, communityName }: { slug: string; communityName: stri
                         <View key={invite.id} style={styles.card}>
                             <View style={styles.cardHeaderRow}>
                                 <Text style={styles.inviteCode}>{invite.code}</Text>
-                                <View style={styles.rolePill}>
-                                    <Text style={styles.rolePillText}>
-                                        {roleLabel(invite.role_on_join)}
-                                    </Text>
-                                </View>
+                                <Badge label={roleLabel(invite.role_on_join)} variant="info" />
                             </View>
                             <Text style={styles.cardMeta}>
                                 {invite.max_uses
@@ -220,29 +220,30 @@ function InvitesTab({ slug, communityName }: { slug: string; communityName: stri
                                     : t('admin.noExpiry')}
                             </Text>
                             <View style={styles.actionRow}>
-                                <TouchableOpacity
-                                    style={[styles.actionButton, styles.shareButton]}
+                                <Button
+                                    title={t('admin.share')}
+                                    icon="share-outline"
+                                    variant="secondary"
+                                    size="small"
+                                    style={styles.actionButton}
                                     onPress={() => shareInvite(invite)}
-                                >
-                                    <Ionicons name="share-outline" size={16} color={c.brand} />
-                                    <Text style={styles.shareButtonText}>{t('admin.share')}</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                    style={[styles.actionButton, styles.rejectButton]}
+                                />
+                                <Button
+                                    title={t('admin.revoke')}
+                                    variant="danger"
+                                    size="small"
+                                    style={styles.actionButton}
                                     onPress={() => handleRevoke(invite)}
-                                >
-                                    <Text style={styles.rejectButtonText}>{t('admin.revoke')}</Text>
-                                </TouchableOpacity>
+                                />
                             </View>
                         </View>
                     ))}
                 </ScrollView>
             )}
 
-            <TouchableOpacity style={styles.fab} onPress={() => setCreateOpen(true)} activeOpacity={0.85}>
-                <Ionicons name="add" size={22} color={c.onHighlight} />
-                <Text style={styles.fabText}>{t('admin.createInvite')}</Text>
-            </TouchableOpacity>
+            <View style={styles.fab}>
+                <Button title={t('admin.createInvite')} icon="add" onPress={() => setCreateOpen(true)} />
+            </View>
 
             <CreateInviteSheet visible={createOpen} onClose={() => setCreateOpen(false)} slug={slug} />
         </View>
@@ -311,7 +312,7 @@ function CreateInviteSheet({ visible, onClose, slug }: { visible: boolean; onClo
                     onChangeText={setMaxUses}
                     keyboardType="number-pad"
                     placeholder={t('admin.unlimited')}
-                    placeholderTextColor={c.textSecondary}
+                    placeholderTextColor={c.inputPlaceholder}
                 />
 
                 <Text style={styles.sheetLabel}>{t('admin.expiresIn')}</Text>
@@ -334,18 +335,12 @@ function CreateInviteSheet({ visible, onClose, slug }: { visible: boolean; onClo
                     ))}
                 </View>
 
-                <TouchableOpacity
-                    style={styles.createButton}
+                <Button
+                    title={t('admin.createInvite')}
                     onPress={handleCreate}
-                    disabled={create.isPending}
-                    activeOpacity={0.85}
-                >
-                    {create.isPending ? (
-                        <ActivityIndicator color={c.onBrand} />
-                    ) : (
-                        <Text style={styles.createButtonText}>{t('admin.createInvite')}</Text>
-                    )}
-                </TouchableOpacity>
+                    loading={create.isPending}
+                    style={styles.createButton}
+                />
             </View>
         </Sheet>
     );
@@ -378,10 +373,10 @@ function MoreTab({ slug, viewer }: { slug: string; viewer: Community['viewer'] }
                 label={t('admin.requiredFields')}
                 onPress={() => router.push(`/(community)/${slug}/admin/field-requirements` as any)}
             />
-            <View style={styles.soonCard}>
+            <Card variant="filled" style={styles.soonCard}>
                 <Text style={styles.soonTitle}>{t('admin.soonTitle')}</Text>
                 <Text style={styles.soonText}>{t('admin.soonText')}</Text>
-            </View>
+            </Card>
         </ScrollView>
     );
 }
@@ -395,15 +390,7 @@ function LinkRow({
     label: string;
     onPress: () => void;
 }) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-    return (
-        <TouchableOpacity style={styles.linkRow} onPress={onPress} activeOpacity={0.7}>
-            <Ionicons name={icon} size={20} color={c.brand} />
-            <Text style={styles.linkRowText}>{label}</Text>
-            <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
-        </TouchableOpacity>
-    );
+    return <ListItem leading={icon} title={label} onPress={onPress} divider />;
 }
 
 // ---------------------------------------------------------------------------
@@ -411,19 +398,7 @@ function LinkRow({
 // ---------------------------------------------------------------------------
 
 function Header({ title, onBack }: { title: string; onBack: () => void }) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-    return (
-        <View style={styles.header}>
-            <TouchableOpacity style={styles.backButton} onPress={onBack} accessibilityLabel={i18n.t('common.back')}>
-                <Ionicons name="arrow-back" size={22} color={c.brand} />
-            </TouchableOpacity>
-            <Text style={styles.headerTitle} numberOfLines={1}>
-                {title}
-            </Text>
-            <View style={styles.headerSpacer} />
-        </View>
-    );
+    return <ScreenHeader back={onBack} title={title} size="compact" />;
 }
 
 function TabButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
@@ -440,7 +415,7 @@ function Empty({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: str
   const styles = useThemedStyles(makeStyles);
     return (
         <View style={styles.empty}>
-            <Ionicons name={icon} size={32} color={c.textSecondary} />
+            <Ionicons name={icon} size={32} color={c.textPrimary} />
             <Text style={styles.emptyText}>{text}</Text>
         </View>
     );
@@ -450,156 +425,92 @@ const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: c.background },
     flex: { flex: 1 },
-    centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 12 },
-    gateText: { fontSize: 15, color: c.textSecondary, textAlign: 'center', lineHeight: 21 },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-    },
-    backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 12,
-        backgroundColor: c.brandSubtleStrong,
+    centered: {
+        flex: 1,
+        backgroundColor: c.background,
         alignItems: 'center',
         justifyContent: 'center',
+        padding: spacing.xl,
+        gap: spacing.md,
     },
-    headerSpacer: { width: 40 },
-    headerTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: 'bold', color: c.textPrimary },
+    gateText: { ...textStyles.paragraphMedium, color: c.textSecondary, textAlign: 'center' },
+    // Base's tab strip: labels on a hairline, the open one underlined in ink.
     tabBar: {
         flexDirection: 'row',
-        paddingHorizontal: 4,
-        paddingVertical: 4,
-        backgroundColor: c.brandSubtle,
-        borderRadius: 14,
-        marginHorizontal: 16,
-        marginBottom: 16,
-        gap: 4,
+        paddingHorizontal: spacing.screen,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: c.border,
     },
     tab: {
         flex: 1,
-        paddingVertical: 10,
-        borderRadius: 10,
         alignItems: 'center',
+        paddingVertical: spacing.md,
+        borderBottomWidth: 2,
+        borderBottomColor: 'transparent',
+        marginBottom: -StyleSheet.hairlineWidth,
     },
-    tabActive: {
-        backgroundColor: c.surface,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 4,
-        elevation: 2,
-    },
-    tabText: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
-    tabTextActive: { color: c.brand, fontWeight: '700' },
-    tabContent: { padding: 16, paddingBottom: 120 },
+    tabActive: { borderBottomColor: c.textPrimary },
+    tabText: { ...textStyles.labelMedium, color: c.textSecondary },
+    tabTextActive: { color: c.textPrimary },
+    tabContent: { paddingHorizontal: spacing.screen, paddingBottom: 120 },
     card: {
-        backgroundColor: c.surface,
-        borderRadius: 14,
-        padding: 16,
-        marginBottom: 12,
-        borderWidth: 1,
-        borderColor: c.border,
+        paddingVertical: spacing.lg,
+        gap: spacing.sm,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: c.border,
     },
-    cardHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    cardTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: c.textPrimary },
-    cardDate: { fontSize: 12, color: c.textSecondary },
-    cardMessage: { fontSize: 14, color: c.textPrimary, fontStyle: 'italic', marginTop: 8 },
-    cardMeta: { fontSize: 13, color: c.textSecondary, marginTop: 6 },
-    actionRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
-    actionButton: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 6,
-        paddingVertical: 11,
-        borderRadius: 10,
-    },
-    approveButton: { backgroundColor: c.brand },
-    approveButtonText: { color: c.onBrand, fontWeight: '700', fontSize: 14 },
-    rejectButton: { backgroundColor: c.dangerSubtle },
-    rejectButtonText: { color: c.dangerText, fontWeight: '700', fontSize: 14 },
-    shareButton: { backgroundColor: c.brandSubtleStrong },
-    shareButtonText: { color: c.brand, fontWeight: '700', fontSize: 14 },
-    inviteCode: {
-        flex: 1,
-        fontSize: 18,
-        fontWeight: '800',
-        color: c.brand,
-        letterSpacing: 2,
-    },
-    rolePill: { backgroundColor: c.brandSubtleStrong, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-    rolePillText: { fontSize: 12, color: c.brand, fontWeight: '700' },
+    cardHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    cardTitle: { ...textStyles.labelMedium, color: c.textPrimary, flex: 1 },
+    cardDate: { ...textStyles.paragraphXSmall, color: c.textSecondary },
+    cardMessage: { ...textStyles.paragraphSmall, color: c.textPrimary },
+    cardMeta: { ...textStyles.paragraphSmall, color: c.textSecondary },
+    inviteCode: { ...textStyles.labelLarge, color: c.textPrimary, letterSpacing: 1, flex: 1 },
+    actionRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
+    actionButton: { flex: 1 },
+    // The one floating element on the screen, so it is the one with elevation.
     fab: {
         position: 'absolute',
-        bottom: 24,
-        alignSelf: 'center',
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        backgroundColor: c.highlight,
-        paddingVertical: 14,
-        paddingHorizontal: 22,
-        borderRadius: 999,
-        shadowColor: c.highlight,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.3,
-        shadowRadius: 10,
-        elevation: 6,
+        left: spacing.screen,
+        right: spacing.screen,
+        bottom: spacing.xl,
+        borderRadius: radii.sm,
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.16,
+        shadowRadius: 12,
+        elevation: 8,
     },
-    fabText: { color: c.onHighlight, fontWeight: 'bold', fontSize: 15 },
-    sheetBody: { paddingHorizontal: 20, paddingTop: 12 },
-    sheetLabel: { fontSize: 13, fontWeight: '700', color: c.textPrimary, marginTop: 14, marginBottom: 8 },
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    chip: {
-        paddingVertical: 9,
-        paddingHorizontal: 14,
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: c.border,
-        backgroundColor: c.surface,
-    },
-    chipActive: { borderColor: c.brand, backgroundColor: c.brandSubtle },
-    chipText: { fontSize: 13, color: c.textSecondary, fontWeight: '600' },
-    chipTextActive: { color: c.brand },
-    input: {
-        backgroundColor: c.surface,
-        borderWidth: 1,
-        borderColor: c.border,
-        borderRadius: 10,
-        paddingVertical: 12,
-        paddingHorizontal: 12,
-        fontSize: 14,
+    sheetBody: { paddingBottom: spacing.md },
+    sheetLabel: {
+        ...textStyles.labelSmall,
         color: c.textPrimary,
+        marginBottom: spacing.sm,
     },
-    createButton: {
-        marginTop: 22,
-        backgroundColor: c.highlight,
-        paddingVertical: 15,
-        borderRadius: 14,
-        alignItems: 'center',
+    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xl },
+    chip: {
+        minHeight: 36,
+        justifyContent: 'center',
+        paddingHorizontal: spacing.lg,
+        borderRadius: radii.pill,
+        backgroundColor: c.surfaceMuted,
     },
-    createButtonText: { color: c.onHighlight, fontSize: 16, fontWeight: 'bold' },
-    linkRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        backgroundColor: c.surface,
-        borderWidth: 1,
-        borderColor: c.border,
-        borderRadius: 14,
-        paddingHorizontal: 16,
-        paddingVertical: 16,
-        marginBottom: 12,
+    chipActive: { backgroundColor: c.textPrimary },
+    chipText: { ...textStyles.labelSmall, color: c.textPrimary },
+    chipTextActive: { color: c.textInverse },
+    input: {
+        ...textStyles.paragraphMedium,
+        lineHeight: undefined,
+        minHeight: 48,
+        backgroundColor: c.inputBackground,
+        borderRadius: radii.sm,
+        paddingHorizontal: spacing.md,
+        color: c.textPrimary,
+        marginBottom: spacing.xl,
     },
-    linkRowText: { flex: 1, fontSize: 15, fontWeight: '600', color: c.textPrimary },
-    soonCard: { backgroundColor: c.surfaceMuted, borderRadius: 14, padding: 16, marginTop: 4 },
-    soonTitle: { fontSize: 13, fontWeight: '700', color: c.textPrimary, marginBottom: 4 },
-    soonText: { fontSize: 13, color: c.textSecondary, lineHeight: 19 },
-    empty: { alignItems: 'center', paddingVertical: 48, gap: 10 },
-    emptyText: { fontSize: 14, color: c.textSecondary },
+    createButton: { marginTop: spacing.sm },
+    soonCard: { marginTop: spacing.xl, gap: spacing.xs },
+    soonTitle: { ...textStyles.labelMedium, color: c.textPrimary },
+    soonText: { ...textStyles.paragraphSmall, color: c.textSecondary },
+    empty: { alignItems: 'center', paddingVertical: spacing['4xl'], gap: spacing.md, paddingHorizontal: spacing.xl },
+    emptyText: { ...textStyles.paragraphMedium, color: c.textSecondary, textAlign: 'center' },
 });

@@ -12,17 +12,16 @@ import React, { useMemo, useState, useContext } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import FormTextField from "../components/FormTextField";
-import { Button } from "../components/ui";
+import { Button, Notice } from "../components/ui";
+import { AuthHeader } from "../components/AuthHeader";
 import { register, loadUser } from "../services/AuthService";
 import { AuthContext } from "../context/AuthContext";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Ionicons } from "@expo/vector-icons";
 import { spacing } from "../constants/spacing";
-import { typography } from "../constants/typography";
+import { textStyles } from "../constants/typography";
 import { useThemedStyles } from "../hooks/useThemedStyles";
-import { useTheme } from "../hooks/useTheme";
 import type { ThemeTokens } from "../theme";
 import { sanitizeReturnTo } from "../utils/deepLinks";
 
@@ -35,7 +34,6 @@ type RegisterFormData = {
 };
 
 export default function Register() {
-  const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const { setUser } = useContext(AuthContext);
@@ -109,18 +107,14 @@ export default function Register() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.header}>
-            <View style={styles.iconContainer}>
-              <Ionicons name="trail-sign-outline" size={40} color={c.onBrand} />
-            </View>
-            <Text style={styles.title}>{t("auth.register.title")}</Text>
-            <Text style={styles.subtitle}>{t("auth.register.subtitle")}</Text>
-          </View>
+          <AuthHeader
+            icon="trail-sign"
+            title={t("auth.register.title")}
+            subtitle={t("auth.register.subtitle")}
+          />
 
           {generalError ? (
-            <View style={styles.errorContainer}>
-              <Text style={styles.generalError}>{generalError}</Text>
-            </View>
+            <Notice kind="negative" message={generalError} style={styles.notice} />
           ) : null}
 
           <Controller
@@ -201,13 +195,13 @@ export default function Register() {
             onPress={handleSubmit(handleRegister)}
             variant="primary"
             loading={isLoading}
-            style={{ marginTop: spacing.xl }}
+            style={styles.submit}
           />
 
-          <View style={styles.loginLinkContainer}>
-            <Text style={styles.loginText}>{t("auth.register.haveAccount")}</Text>
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>{t("auth.register.haveAccount")}</Text>
             <TouchableOpacity onPress={() => router.push({ pathname: "/login", params: returnTo ? { returnTo } : {} })}>
-              <Text style={styles.loginLink}>{t("auth.register.loginLink")}</Text>
+              <Text style={styles.footerLink}>{t("auth.register.loginLink")}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -227,66 +221,30 @@ const makeStyles = (c: ThemeTokens) =>
   },
   container: {
     flexGrow: 1,
-    justifyContent: "center",
-    paddingHorizontal: spacing["2xl"],
-    paddingVertical: spacing["3xl"],
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing["2xl"],
+    paddingBottom: spacing.xl,
   },
-  header: {
-    alignItems: "center",
-    marginBottom: spacing["3xl"],
-  },
-  iconContainer: {
-    width: 80,
-    height: 80,
-    backgroundColor: c.brand,
-    borderRadius: 40,
-    justifyContent: "center",
-    alignItems: "center",
+  notice: {
     marginBottom: spacing.xl,
-    shadowColor: c.brand,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    elevation: 8,
   },
-  title: {
-    fontSize: typography.sizes["3xl"],
-    fontWeight: typography.weights.bold,
-    color: c.textPrimary,
-    marginTop: spacing.sm,
-  },
-  subtitle: {
-    fontSize: typography.sizes.base,
-    color: c.textSecondary,
-    marginTop: spacing.sm,
-  },
-  errorContainer: {
-    backgroundColor: c.dangerSubtle,
-    padding: 14,
-    borderRadius: 12,
-    marginBottom: spacing.xl,
-    borderWidth: 1,
-    borderColor: c.danger,
-  },
-  generalError: {
-    color: c.dangerText,
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.semibold,
-    textAlign: "center",
-  },
-  loginLinkContainer: {
+  footer: {
     flexDirection: "row",
     justifyContent: "center",
-    marginTop: spacing["2xl"],
+    alignItems: "center",
+    flexWrap: "wrap",
+    marginTop: spacing.xl,
   },
-  loginText: {
+  footerText: {
+    ...textStyles.paragraphMedium,
     color: c.textSecondary,
-    fontSize: 15,
   },
-  loginLink: {
+  footerLink: {
+    ...textStyles.labelMedium,
     color: c.brand,
-    fontSize: 15,
-    fontWeight: typography.weights.bold,
     marginLeft: spacing.xs,
+  },
+  submit: {
+    marginTop: spacing.sm,
   },
 });

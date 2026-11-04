@@ -334,7 +334,9 @@
     "allAdded": "Ya agregaste todos los campos del catálogo.",
     "private": "Privado",
     "customFieldSection": "Campo personalizado",
-    "customSoon": "La creación de campos personalizados llegará pronto."
+    "customSoon": "La creación de campos personalizados llegará pronto.",
+    "moveUp": "Subir",
+    "moveDown": "Bajar"
   },
   "eventForm": {
     "editTitle": "Editar evento",
@@ -491,7 +493,6 @@
     "vTooLong": "Demasiado largo"
   },
   "join": {
-    "title": "Solicitud de ingreso",
     "loadError": "No pudimos cargar el formulario",
     "kicker": "Comunidad",
     "intro": "Envía tu solicitud con los datos que la comunidad necesita revisar.",
@@ -559,7 +560,9 @@
     "eventFallback": "Evento",
     "registered": "Inscrito",
     "attendeesCount": "{{count}} asistentes",
-    "attendeesCapacity": "{{count}} / {{capacity}} asistentes"
+    "attendeesCapacity": "{{count}} / {{capacity}} asistentes",
+    "greeting": "Hola, {{name}}",
+    "notifications": "Notificaciones"
   },
   "event": {
     "loadError": "No se pudo cargar el evento",

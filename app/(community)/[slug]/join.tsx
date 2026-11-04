@@ -7,7 +7,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -15,8 +14,9 @@ import { useLocalSearchParams, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { spacing } from "../../../constants/spacing";
-import { typography } from "../../../constants/typography";
-import { Button } from "../../../components/ui";
+import { textStyles } from "../../../constants/typography";
+import { radii } from "../../../constants/radii";
+import { Button, Notice, ScreenHeader } from "../../../components/ui";
 import { DynamicProfileField } from "../../../components/DynamicProfileField";
 import { useCommunityJoinForm, useRequestJoinCommunity } from "../../../hooks/useCommunity";
 import type { RegistrationRequirement } from "../../../types";
@@ -158,7 +158,7 @@ export default function CommunityJoinScreen() {
   if (!form) {
     return (
       <SafeAreaView style={styles.centered} edges={["top"]}>
-        <Ionicons name="alert-circle-outline" size={42} color={c.textSecondary} />
+        <Ionicons name="alert-circle-outline" size={40} color={c.textPrimary} />
         <Text style={styles.emptyTitle}>{t("join.loadError")}</Text>
         <Button title={t("common.back")} variant="secondary" onPress={() => router.back()} style={styles.centerButton} />
       </SafeAreaView>
@@ -167,13 +167,7 @@ export default function CommunityJoinScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.headerButton} onPress={() => router.back()} accessibilityLabel={t("common.back")}>
-          <Ionicons name="chevron-back" size={22} color={c.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t("join.title")}</Text>
-        <View style={styles.headerButton} />
-      </View>
+      <ScreenHeader back />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -184,29 +178,26 @@ export default function CommunityJoinScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.introCard}>
+          <View style={styles.intro}>
             <Text style={styles.kicker}>{t("join.kicker")}</Text>
-            <Text style={styles.communityName}>{form.community.name}</Text>
+            <Text style={styles.communityName} accessibilityRole="header">{form.community.name}</Text>
             <Text style={styles.introText}>{t("join.intro")}</Text>
           </View>
 
           {requirements.length > 0 && (
-            <View style={styles.summaryBox}>
-              <Ionicons name="checkmark-circle-outline" size={20} color={c.successText} />
-              <Text style={styles.summaryText}>
-                {t("join.progress", {
-                  satisfied: satisfiedCount,
-                  total: requirements.length,
-                  pending: pendingFields.length,
-                })}
-              </Text>
-            </View>
+            <Notice
+              kind="positive"
+              message={t("join.progress", {
+                satisfied: satisfiedCount,
+                total: requirements.length,
+                pending: pendingFields.length,
+              })}
+              style={styles.notice}
+            />
           )}
 
           {generalError ? (
-            <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{generalError}</Text>
-            </View>
+            <Notice kind="negative" message={generalError} style={styles.notice} />
           ) : null}
 
           {pendingFields.map((field) => {
@@ -229,7 +220,7 @@ export default function CommunityJoinScreen() {
               value={message}
               onChangeText={setMessage}
               placeholder={t("join.messagePlaceholder")}
-              placeholderTextColor={c.textSecondary}
+              placeholderTextColor={c.inputPlaceholder}
               multiline
               textAlignVertical="top"
             />
@@ -266,93 +257,35 @@ const makeStyles = (c: ThemeTokens) =>
     backgroundColor: c.background,
   },
   centerButton: {
-    minWidth: 140,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
-    backgroundColor: c.surface,
-  },
-  headerButton: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerTitle: {
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.bold,
-    color: c.textPrimary,
+    minWidth: 160,
   },
   scrollContent: {
-    padding: spacing.lg,
+    paddingHorizontal: spacing.screen,
     paddingBottom: spacing["3xl"],
   },
-  introCard: {
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 12,
-    padding: spacing.lg,
-    marginBottom: spacing.lg,
+  intro: {
+    marginBottom: spacing.xl,
   },
   kicker: {
-    fontSize: typography.sizes.xs,
-    color: c.textSecondary,
-    fontWeight: typography.weights.medium,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 4,
+    ...textStyles.labelSmall,
+    color: c.brand,
+    marginBottom: spacing.xs,
   },
   communityName: {
-    fontSize: typography.sizes.xl,
-    fontWeight: typography.weights.bold,
+    ...textStyles.headingLarge,
     color: c.textPrimary,
     marginBottom: spacing.sm,
   },
   introText: {
-    fontSize: typography.sizes.sm,
+    ...textStyles.paragraphMedium,
     color: c.textSecondary,
-    lineHeight: 20,
   },
-  summaryBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: 8,
-    backgroundColor: c.successSubtle,
+  notice: {
     marginBottom: spacing.lg,
-  },
-  summaryText: {
-    flex: 1,
-    fontSize: typography.sizes.sm,
-    color: c.textPrimary,
-    lineHeight: 20,
-  },
-  errorBox: {
-    backgroundColor: c.dangerSubtle,
-    borderLeftWidth: 3,
-    borderLeftColor: c.danger,
-    borderRadius: 8,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  errorText: {
-    color: c.dangerText,
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.medium,
-    lineHeight: 20,
   },
   emptyTitle: {
-    fontSize: typography.sizes.base,
+    ...textStyles.labelLarge,
     color: c.textPrimary,
-    fontWeight: typography.weights.semibold,
     textAlign: "center",
   },
   messageBlock: {
@@ -360,24 +293,17 @@ const makeStyles = (c: ThemeTokens) =>
     marginBottom: spacing.lg,
   },
   messageLabel: {
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.medium,
-    color: c.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 6,
+    ...textStyles.labelSmall,
+    color: c.textPrimary,
+    marginBottom: spacing.sm,
   },
   messageInput: {
-    minHeight: 96,
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
+    ...textStyles.paragraphMedium,
+    minHeight: 112,
+    backgroundColor: c.inputBackground,
+    borderRadius: radii.sm,
+    padding: spacing.md,
     color: c.textPrimary,
-    fontSize: typography.sizes.sm,
-    lineHeight: 20,
   },
   submitButton: {
     marginTop: spacing.sm,

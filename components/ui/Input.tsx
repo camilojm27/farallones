@@ -4,12 +4,13 @@ import {
   TextInput,
   StyleSheet,
   TextInputProps,
-  TouchableOpacity,
+  Pressable,
 } from "react-native";
 import { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { typography } from "../../constants/typography";
+import { textStyles } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
+import { radii } from "../../constants/radii";
 import { useTheme } from "../../hooks/useTheme";
 import { useThemedStyles } from "../../hooks/useThemedStyles";
 import type { ThemeTokens } from "../../theme";
@@ -17,10 +18,26 @@ import type { ThemeTokens } from "../../theme";
 interface InputProps extends TextInputProps {
   label?: string;
   error?: string;
+  /** Helper text under the field when there is no error. */
+  hint?: string;
   isPassword?: boolean;
 }
 
-export function Input({ label, error, isPassword = false, ...rest }: InputProps) {
+/**
+ * Base's text field: a flat gray fill with no resting border. Focus and error
+ * draw a 2px rule; the rule is always there in the fill color so nothing
+ * shifts when it lights up.
+ */
+export function Input({
+  label,
+  error,
+  hint,
+  isPassword = false,
+  onFocus,
+  onBlur,
+  style,
+  ...rest
+}: InputProps) {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const { tokens } = useTheme();
@@ -33,29 +50,47 @@ export function Input({ label, error, isPassword = false, ...rest }: InputProps)
         style={[
           styles.inputContainer,
           isFocused && styles.inputFocused,
-          error && styles.inputError,
+          !!error && styles.inputError,
         ]}
       >
         <TextInput
-          style={styles.textInput}
+          style={[styles.textInput, style]}
           autoCapitalize="none"
           secureTextEntry={isPassword && !isPasswordVisible}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          onFocus={(e) => {
+            setIsFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setIsFocused(false);
+            onBlur?.(e);
+          }}
           placeholderTextColor={tokens.inputPlaceholder}
           {...rest}
         />
         {isPassword && (
-          <TouchableOpacity onPress={() => setIsPasswordVisible((prev) => !prev)} style={styles.icon}>
+          <Pressable
+            onPress={() => setIsPasswordVisible((prev) => !prev)}
+            style={styles.icon}
+            accessibilityRole="button"
+            hitSlop={8}
+          >
             <Ionicons
-              name={isPasswordVisible ? "eye-off" : "eye"}
+              name={isPasswordVisible ? "eye-off-outline" : "eye-outline"}
               size={20}
-              color={tokens.inputPlaceholder}
+              color={tokens.textSecondary}
             />
-          </TouchableOpacity>
+          </Pressable>
         )}
       </View>
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error ? (
+        <View style={styles.messageRow}>
+          <Ionicons name="alert-circle" size={14} color={tokens.dangerText} />
+          <Text style={styles.error}>{error}</Text>
+        </View>
+      ) : hint ? (
+        <Text style={styles.hint}>{hint}</Text>
+      ) : null}
     </View>
   );
 }
@@ -66,40 +101,49 @@ const makeStyles = (c: ThemeTokens) =>
       marginBottom: spacing.lg,
     },
     label: {
+      ...textStyles.labelSmall,
       color: c.textPrimary,
-      fontWeight: typography.weights.semibold,
-      marginBottom: spacing.xs,
-      fontSize: typography.sizes.sm,
+      marginBottom: spacing.sm,
     },
     inputContainer: {
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: c.inputBackground,
-      borderRadius: 12,
+      borderRadius: radii.sm,
       borderColor: c.inputBorder,
-      borderWidth: 1,
+      borderWidth: 2,
     },
     inputFocused: {
       borderColor: c.inputBorderFocused,
     },
     inputError: {
-      borderColor: c.danger,
+      borderColor: c.dangerText,
     },
     textInput: {
+      ...textStyles.paragraphMedium,
+      lineHeight: undefined,
       flex: 1,
-      height: 48,
-      paddingHorizontal: 14,
+      minHeight: 48,
+      paddingHorizontal: spacing.md,
       color: c.textPrimary,
-      fontSize: typography.sizes.base,
     },
     icon: {
-      padding: 10,
-      paddingRight: 14,
+      paddingHorizontal: spacing.md,
+    },
+    messageRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: spacing.xs,
+      marginTop: spacing.sm,
     },
     error: {
+      ...textStyles.paragraphXSmall,
       color: c.dangerText,
-      marginTop: spacing.xs,
-      fontSize: typography.sizes.xs,
-      fontWeight: typography.weights.medium,
+      flexShrink: 1,
+    },
+    hint: {
+      ...textStyles.paragraphXSmall,
+      color: c.textSecondary,
+      marginTop: spacing.sm,
     },
   });

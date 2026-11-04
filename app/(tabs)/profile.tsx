@@ -15,10 +15,12 @@ import { useTranslation } from "react-i18next";
 import { AuthContext, User } from "../../context/AuthContext";
 import { logout, loadUser, updateUser } from "../../services/AuthService";
 import { router } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { spacing } from "../../constants/spacing";
-import { typography } from "../../constants/typography";
-import { Button, Avatar, Badge, Sheet } from "../../components/ui";
+import { textStyles } from "../../constants/typography";
+import { radii } from "../../constants/radii";
+import { Button, Avatar, Badge, Divider, IconButton, ListItem, Notice, SectionHeader, Sheet } from "../../components/ui";
 import { DynamicProfileField } from "../../components/DynamicProfileField";
 import { CountrySelector } from "../../components/CountrySelector";
 import { flagEmoji, findCountry } from "../../constants/countries";
@@ -132,6 +134,7 @@ export default function Profile() {
   }
 
   return (
+    <SafeAreaView style={styles.container} edges={["top"]}>
     <ScrollView
       style={styles.container}
       contentContainerStyle={[styles.scrollContent, { paddingBottom: tabBarClearance }]}
@@ -166,11 +169,12 @@ export default function Profile() {
         </>
       )}
 
+      <Divider variant="thick" style={styles.band} />
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>{t("profile.account")}</Text>
+        <SectionHeader title={t("profile.account")} />
         <View style={styles.card}>
-          <AccountRow icon="create-outline" label={t("profile.editProfile")} onPress={() => { setIsEditModalVisible(true); setEditModalKey((k) => k + 1); }} />
-          <AccountRow icon="log-out-outline" label={t("profile.logout")} onPress={handleLogout} destructive />
+          <ListItem leading="create-outline" title={t("profile.editProfile")} divider onPress={() => { setIsEditModalVisible(true); setEditModalKey((k) => k + 1); }} />
+          <ListItem leading="log-out-outline" title={t("profile.logout")} onPress={handleLogout} destructive />
         </View>
         <Text style={styles.deleteHint}>{t("profile.deleteHint")}</Text>
       </View>
@@ -204,23 +208,29 @@ export default function Profile() {
         user={user}
       />
     </ScrollView>
+    </SafeAreaView>
   );
 }
 
+/** Base's account header: the name set large on the left, the avatar on the right. */
 function ProfileHeader({ user }: { user: User }) {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.header}>
-      <Avatar name={`${user.first_name} ${user.last_name}`} size={88} style={styles.avatar} />
-      <Text style={styles.userName}>
-        {user.first_name} {user.last_name}
-      </Text>
-      {user.username ? <Text style={styles.userUsername}>@{user.username}</Text> : null}
+      <View style={styles.headerTop}>
+        <View style={styles.headerName}>
+          <Text style={styles.userName} accessibilityRole="header">
+            {user.first_name} {user.last_name}
+          </Text>
+          {user.username ? <Text style={styles.userUsername}>@{user.username}</Text> : null}
+        </View>
+        <Avatar name={`${user.first_name} ${user.last_name}`} size={64} />
+      </View>
       <View style={styles.headerMeta}>
         {user.phone_number ? (
           <View style={styles.metaChip}>
-            <Ionicons name="call-outline" size={12} color={c.onBrand} />
+            <Ionicons name="call-outline" size={14} color={c.textPrimary} />
             <Text style={styles.metaChipText}>{user.phone_number}</Text>
           </View>
         ) : null}
@@ -256,7 +266,7 @@ function PersonalDataSection({
   if (definitions.length === 0) {
     return (
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>{t("profile.personalData")}</Text>
+        <SectionHeader title={t("profile.personalData")} />
         <View style={styles.emptyCard}>
           <Text style={styles.emptyText}>{t("profile.noCatalog")}</Text>
         </View>
@@ -266,7 +276,7 @@ function PersonalDataSection({
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{t("profile.personalData")}</Text>
+      <SectionHeader title={t("profile.personalData")} />
       <View style={styles.card}>
         {sorted.map((def, idx) => {
           const value = values[def.field_key];
@@ -282,14 +292,14 @@ function PersonalDataSection({
                 <View style={styles.rowLabelLine}>
                   <Text style={styles.rowLabel}>{fieldLabel(def.i18n_label_key, def.field_key)}</Text>
                   {def.is_pii ? (
-                    <Ionicons name="lock-closed" size={11} color={c.brand} />
+                    <Ionicons name="lock-closed" size={12} color={c.textSecondary} />
                   ) : null}
                 </View>
                 <Text style={[styles.rowValue, !hasValue && styles.rowValueMuted]} numberOfLines={2}>
                   {hasValue ? formatValue(value) : t("profile.undefined")}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={16} color={c.textSecondary} />
+              <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
             </TouchableOpacity>
           );
         })}
@@ -326,15 +336,10 @@ function IdentityDocumentsSection({
 
   return (
     <View style={styles.section}>
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>{t("profile.identityDocs")}</Text>
-        <TouchableOpacity onPress={onAdd}>
-          <Text style={styles.addLink}>{t("profile.add")}</Text>
-        </TouchableOpacity>
-      </View>
+      <SectionHeader title={t("profile.identityDocs")} actionLabel={t("profile.add")} onAction={onAdd} />
       {documents.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Ionicons name="card-outline" size={24} color={c.textSecondary} />
+          <Ionicons name="card-outline" size={24} color={c.textPrimary} />
           <Text style={styles.emptyText}>{t("profile.noDocs")}</Text>
         </View>
       ) : (
@@ -346,20 +351,26 @@ function IdentityDocumentsSection({
                   <Text style={styles.rowLabel}>
                     {doc.country_code} · {doc.document_type}
                   </Text>
-                  {doc.is_primary ? <Badge label={t("profile.primary")} variant="success" /> : null}
+                  {doc.is_primary ? <Badge label={t("profile.primary")} variant="highlight" /> : null}
                   {doc.verified_at ? <Badge label={t("profile.verified")} variant="info" /> : null}
                 </View>
                 <Text style={styles.rowValue}>{doc.document_number}</Text>
               </View>
               <View style={styles.rowActions}>
                 {!doc.is_primary ? (
-                  <TouchableOpacity onPress={() => setPrimary.mutate(doc.id)} style={styles.iconButton}>
-                    <Ionicons name="star-outline" size={18} color={c.highlight} />
-                  </TouchableOpacity>
+                  <IconButton
+                    icon="star-outline"
+                    accessibilityLabel={t("profile.markPrimary")}
+                    onPress={() => setPrimary.mutate(doc.id)}
+                    size={36}
+                  />
                 ) : null}
-                <TouchableOpacity onPress={() => handleDelete(doc)} style={styles.iconButton}>
-                  <Ionicons name="trash-outline" size={18} color={c.dangerText} />
-                </TouchableOpacity>
+                <IconButton
+                  icon="trash-outline"
+                  accessibilityLabel={t("profile.delete")}
+                  onPress={() => handleDelete(doc)}
+                  size={36}
+                />
               </View>
             </View>
           ))}
@@ -394,15 +405,10 @@ function VehiclesSection({
 
   return (
     <View style={styles.section}>
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>{t("profile.vehicles")}</Text>
-        <TouchableOpacity onPress={onAdd}>
-          <Text style={styles.addLink}>{t("profile.add")}</Text>
-        </TouchableOpacity>
-      </View>
+      <SectionHeader title={t("profile.vehicles")} actionLabel={t("profile.add")} onAction={onAdd} />
       {vehicles.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Ionicons name="car-outline" size={24} color={c.textSecondary} />
+          <Ionicons name="car-outline" size={24} color={c.textPrimary} />
           <Text style={styles.emptyText}>{t("profile.noVehicles")}</Text>
         </View>
       ) : (
@@ -414,15 +420,18 @@ function VehiclesSection({
                 <View style={styles.rowText}>
                   <View style={styles.rowLabelLine}>
                     <Text style={styles.rowLabel}>{vehicle.plate}</Text>
-                    <Badge label={typeLabel} variant="info" />
+                    <Badge label={typeLabel} />
                   </View>
                   <Text style={styles.rowValue}>
                     {[vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(" · ") || t("profile.seatsCount", { count: vehicle.capacity })}
                   </Text>
                 </View>
-                <TouchableOpacity onPress={() => handleDelete(vehicle)} style={styles.iconButton}>
-                  <Ionicons name="trash-outline" size={18} color={c.dangerText} />
-                </TouchableOpacity>
+                <IconButton
+                  icon="trash-outline"
+                  accessibilityLabel={t("profile.delete")}
+                  onPress={() => handleDelete(vehicle)}
+                  size={36}
+                />
               </View>
             );
           })}
@@ -480,7 +489,7 @@ function ProfileFieldEditor({
           value={value as never}
           onChange={(next) => setValue(next)}
         />
-        <Button title={t("profile.save")} variant="secondary" onPress={handleSave} loading={update.isPending} />
+        <Button title={t("profile.save")} onPress={handleSave} loading={update.isPending} />
         {currentValue !== null && currentValue !== undefined && currentValue !== "" ? (
           <Button
             title={t("profile.clearTitle")}
@@ -565,7 +574,7 @@ function AddIdentityDocumentSheet({
           />
           <Text style={styles.checkboxLabel}>{t("profile.markPrimary")}</Text>
         </TouchableOpacity>
-        <Button title={t("profile.saveDoc")} variant="secondary" onPress={handleSubmit} loading={create.isPending} />
+        <Button title={t("profile.saveDoc")} onPress={handleSubmit} loading={create.isPending} />
       </View>
     </Sheet>
   );
@@ -643,7 +652,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
             onChangeText={setPlate}
             autoCapitalize="characters"
             placeholder="ABC12D"
-            placeholderTextColor={c.textSecondary}
+            placeholderTextColor={c.inputPlaceholder}
             maxLength={16}
           />
         </FormField>
@@ -654,7 +663,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
             style={[styles.input, styles.pickerRow]}
           >
             <Text style={styles.pickerText}>{typeLabel}</Text>
-            <Ionicons name="chevron-down" size={16} color={c.textSecondary} />
+            <Ionicons name="chevron-down" size={18} color={c.textPrimary} />
           </TouchableOpacity>
         </FormField>
         <FormField label={t("profile.capacityPassengers")}>
@@ -683,10 +692,10 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
             <Text style={[styles.pickerText, !year && styles.pickerPlaceholder]}>
               {year || t("profile.selectYear")}
             </Text>
-            <Ionicons name="chevron-down" size={16} color={c.textSecondary} />
+            <Ionicons name="chevron-down" size={18} color={c.textPrimary} />
           </TouchableOpacity>
         </FormField>
-        <Button title={t("profile.saveVehicle")} variant="secondary" onPress={handleSubmit} loading={create.isPending} />
+        <Button title={t("profile.saveVehicle")} onPress={handleSubmit} loading={create.isPending} />
       </View>
 
       <Sheet visible={typePickerOpen} onClose={() => setTypePickerOpen(false)} title={t("profile.vehicleType")}>
@@ -702,7 +711,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
             >
               <Text style={styles.optionText}>{vehicleTypeLabel(value)}</Text>
               {vehicleType === value ? (
-                <Ionicons name="checkmark" size={18} color={c.brand} />
+                <Ionicons name="checkmark" size={20} color={c.brand} />
               ) : null}
             </TouchableOpacity>
           ))}
@@ -724,7 +733,7 @@ function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () =
               >
                 <Text style={styles.optionText}>{label}</Text>
                 {year === label ? (
-                  <Ionicons name="checkmark" size={18} color={c.brand} />
+                  <Ionicons name="checkmark" size={20} color={c.brand} />
                 ) : null}
               </TouchableOpacity>
             );
@@ -742,33 +751,6 @@ function FormField({ label, children }: { label: string; children: React.ReactNo
       <Text style={styles.formLabel}>{label}</Text>
       {children}
     </View>
-  );
-}
-
-function AccountRow({
-  icon,
-  label,
-  onPress,
-  destructive,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
-  label: string;
-  onPress: () => void;
-  destructive?: boolean;
-}) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={styles.row}>
-      <Ionicons
-        name={icon}
-        size={18}
-        color={destructive ? c.danger : c.textPrimary}
-        style={{ marginRight: spacing.md }}
-      />
-      <Text style={[styles.rowLabel, destructive && { color: c.dangerText }]}>{label}</Text>
-      <Ionicons name="chevron-forward" size={16} color={c.textSecondary} />
-    </TouchableOpacity>
   );
 }
 
@@ -854,15 +836,11 @@ function EditProfileModal({
         <View style={styles.modalContent}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>{t("profile.editProfile")}</Text>
-            <TouchableOpacity onPress={onClose}>
-              <Ionicons name="close" size={26} color={c.textPrimary} />
-            </TouchableOpacity>
+            <IconButton icon="close" accessibilityLabel={t("common.close")} onPress={onClose} />
           </View>
-          <ScrollView style={styles.modalBody}>
+          <ScrollView style={styles.modalBody} keyboardShouldPersistTaps="handled">
             {editError ? (
-              <View style={styles.errorContainer}>
-                <Text style={styles.errorText}>{editError}</Text>
-              </View>
+              <Notice kind="negative" message={editError} style={styles.modalNotice} />
             ) : null}
             <FormField label={t("profile.firstName")}>
               <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} />
@@ -889,10 +867,10 @@ function EditProfileModal({
                 onChangeText={setPhoneNumber}
                 keyboardType="phone-pad"
                 placeholder="+573000000000"
-                placeholderTextColor={c.textSecondary}
+                placeholderTextColor={c.inputPlaceholder}
               />
             </FormField>
-            <Text style={styles.modalSection}>{t("profile.changePassword")}</Text>
+            <SectionHeader title={t("profile.changePassword")} />
             <FormField label={t("profile.currentPassword")}>
               <TextInput style={styles.input} value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry />
             </FormField>
@@ -902,7 +880,7 @@ function EditProfileModal({
             <FormField label={t("profile.confirmPassword")}>
               <TextInput style={styles.input} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
             </FormField>
-            <Button title={t("profile.saveChanges")} variant="secondary" loading={isLoading} onPress={handleUpdate} />
+            <Button title={t("profile.saveChanges")} loading={isLoading} onPress={handleUpdate} />
             <Button title={t("common.cancel")} variant="ghost" onPress={onClose} style={{ marginTop: spacing.sm }} />
             <View style={{ height: spacing["2xl"] }} />
           </ScrollView>
@@ -922,95 +900,69 @@ const makeStyles = (c: ThemeTokens) =>
     justifyContent: "center",
     alignItems: "center",
   },
-  scrollContent: {
-  },
+  scrollContent: {},
   loading: {
     paddingVertical: spacing.xl,
     alignItems: "center",
   },
   header: {
-    backgroundColor: c.brand,
-    paddingTop: spacing["3xl"] + 12,
-    paddingBottom: spacing["2xl"],
-    alignItems: "center",
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
+    paddingHorizontal: spacing.screen,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
   },
-  avatar: {
-    marginBottom: spacing.md,
-    borderWidth: 3,
-    borderColor: c.background,
+  headerTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+  },
+  headerName: {
+    flex: 1,
+    gap: spacing.xs,
   },
   userName: {
-    fontSize: typography.sizes["2xl"],
-    fontWeight: typography.weights.bold,
-    color: c.onBrand,
+    ...textStyles.headingLarge,
+    color: c.textPrimary,
   },
   userUsername: {
-    fontSize: typography.sizes.sm,
-    color: c.onImageMuted,
-    fontWeight: typography.weights.medium,
-    marginTop: 2,
+    ...textStyles.paragraphMedium,
+    color: c.textSecondary,
   },
   headerMeta: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: spacing.sm,
-    marginTop: spacing.md,
-    justifyContent: "center",
-    paddingHorizontal: spacing.xl,
+    marginTop: spacing.lg,
   },
   metaChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: c.borderOnBrand,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.pill,
+    backgroundColor: c.surfaceMuted,
   },
   metaChipText: {
-    color: c.onBrand,
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.medium,
+    ...textStyles.labelSmall,
+    color: c.textPrimary,
   },
   section: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.screen,
+  },
+  band: {
     marginTop: spacing.xl,
   },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: spacing.md,
-  },
-  sectionTitle: {
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.semibold,
-    color: c.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: spacing.md,
-  },
-  addLink: {
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.semibold,
-    color: c.brand,
-  },
-  card: {
-    backgroundColor: c.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
+  // Rows sit straight on the page, separated by hairlines — Base's list.
+  card: {},
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+    minHeight: 64,
     paddingVertical: spacing.md,
   },
   rowDivider: {
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: c.border,
   },
   rowText: {
@@ -1020,74 +972,62 @@ const makeStyles = (c: ThemeTokens) =>
   rowLabelLine: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.xs,
+    flexWrap: "wrap",
+    gap: spacing.sm,
   },
   rowLabel: {
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.semibold,
+    ...textStyles.labelMedium,
     color: c.textPrimary,
   },
   rowValue: {
-    fontSize: typography.sizes.xs,
+    ...textStyles.paragraphSmall,
     color: c.textSecondary,
-    marginTop: 2,
   },
   rowValueMuted: {
-    fontStyle: "italic",
+    color: c.textMuted,
   },
   rowActions: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
   },
-  iconButton: {
-    padding: spacing.xs,
-  },
   emptyCard: {
-    backgroundColor: c.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-    paddingVertical: spacing.xl,
-    paddingHorizontal: spacing.lg,
+    backgroundColor: c.surfaceMuted,
+    borderRadius: radii.md,
+    padding: spacing.lg,
+    flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-  },
-  emptyText: {
-    fontSize: typography.sizes.sm,
-    color: c.textSecondary,
-    textAlign: "center",
-  },
-  deleteHint: {
-    marginTop: spacing.md,
-    fontSize: typography.sizes.xs,
-    color: c.textSecondary,
-    textAlign: "center",
-  },
-  sheetBody: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
     gap: spacing.md,
   },
+  emptyText: {
+    ...textStyles.paragraphSmall,
+    color: c.textPrimary,
+    flex: 1,
+  },
+  deleteHint: {
+    ...textStyles.paragraphXSmall,
+    marginTop: spacing.md,
+    color: c.textSecondary,
+  },
+  sheetBody: {
+    paddingBottom: spacing.xl,
+    gap: spacing.lg,
+  },
   formField: {
-    gap: 6,
+    gap: spacing.sm,
   },
   formLabel: {
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.medium,
-    color: c.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    ...textStyles.labelSmall,
+    color: c.textPrimary,
   },
   input: {
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    fontSize: typography.sizes.sm,
+    ...textStyles.paragraphMedium,
+    lineHeight: undefined,
+    backgroundColor: c.inputBackground,
+    borderRadius: radii.sm,
+    minHeight: 48,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
     color: c.textPrimary,
   },
   checkboxRow: {
@@ -1097,7 +1037,7 @@ const makeStyles = (c: ThemeTokens) =>
     paddingVertical: spacing.xs,
   },
   checkboxLabel: {
-    fontSize: typography.sizes.sm,
+    ...textStyles.paragraphMedium,
     color: c.textPrimary,
   },
   pickerRow: {
@@ -1106,22 +1046,22 @@ const makeStyles = (c: ThemeTokens) =>
     justifyContent: "space-between",
   },
   pickerText: {
-    fontSize: typography.sizes.sm,
+    ...textStyles.paragraphMedium,
     color: c.textPrimary,
   },
   pickerPlaceholder: {
-    color: c.textSecondary,
+    color: c.inputPlaceholder,
   },
   option: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    borderRadius: 8,
+    minHeight: 56,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.border,
   },
   optionText: {
-    fontSize: typography.sizes.base,
+    ...textStyles.labelMedium,
     color: c.textPrimary,
   },
   modalOverlay: {
@@ -1130,46 +1070,28 @@ const makeStyles = (c: ThemeTokens) =>
     justifyContent: "flex-end",
   },
   modalContent: {
-    backgroundColor: c.background,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    maxHeight: "92%",
+    backgroundColor: c.surface,
+    borderTopLeftRadius: radii.lg,
+    borderTopRightRadius: radii.lg,
+    maxHeight: "94%",
     paddingTop: spacing.lg,
   },
   modalHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.sm,
   },
   modalTitle: {
-    fontSize: typography.sizes.lg,
-    fontWeight: typography.weights.bold,
+    ...textStyles.headingSmall,
     color: c.textPrimary,
   },
   modalBody: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
   },
-  modalSection: {
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.semibold,
-    color: c.brand,
-    marginTop: spacing.lg,
-    marginBottom: spacing.sm,
-  },
-  errorContainer: {
-    backgroundColor: c.dangerSubtle,
-    padding: spacing.md,
-    borderRadius: 8,
-    marginBottom: spacing.md,
-  },
-  errorText: {
-    color: c.dangerText,
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.medium,
+  modalNotice: {
+    marginBottom: spacing.lg,
   },
 });
