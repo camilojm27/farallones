@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import React, { useMemo, useState, useContext } from "react";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import FormTextField from "../components/FormTextField";
 import { Button } from "../components/ui";
@@ -23,6 +23,7 @@ import { typography } from "../constants/typography";
 import { useThemedStyles } from "../hooks/useThemedStyles";
 import { useTheme } from "../hooks/useTheme";
 import type { ThemeTokens } from "../theme";
+import { sanitizeReturnTo } from "../utils/deepLinks";
 
 type LoginFormData = {
   email: string;
@@ -34,6 +35,8 @@ export default function Login() {
   const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const { setUser } = useContext(AuthContext);
+  // Set when a deep link needed a session first (FARA-24); only in-app paths.
+  const returnTo = sanitizeReturnTo(useLocalSearchParams<{ returnTo?: string }>().returnTo);
   const [generalError, setGeneralError] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -64,7 +67,7 @@ export default function Login() {
       });
       const user = await loadUser();
       setUser(user);
-      router.replace("/(tabs)");
+      router.replace((returnTo ?? "/(tabs)") as any);
     } catch (error: any) {
       if (error.response?.status === 422) {
         const errors = error.response.data?.errors;
@@ -147,7 +150,7 @@ export default function Login() {
 
         <View style={styles.registerLinkContainer}>
           <Text style={styles.registerText}>{t("auth.login.noAccount")}</Text>
-          <TouchableOpacity onPress={() => router.push("/register")}>
+          <TouchableOpacity onPress={() => router.push({ pathname: "/register", params: returnTo ? { returnTo } : {} })}>
             <Text style={styles.registerLink}>{t("auth.login.registerLink")}</Text>
           </TouchableOpacity>
         </View>

@@ -29,6 +29,7 @@ import type { Community, CommunityInvite, CommunityRoleKey, CreateInvitePayload,
 import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { useTheme } from '../../../hooks/useTheme';
 import type { ThemeTokens } from '../../../theme';
+import { inviteUrl } from '../../../utils/deepLinks';
 
 type Tab = 'requests' | 'invites' | 'more';
 
@@ -181,7 +182,7 @@ function InvitesTab({ slug, communityName }: { slug: string; communityName: stri
 
     const shareInvite = async (invite: CommunityInvite) => {
         await Share.share({
-            message: t('admin.shareMessage', { name: communityName, code: invite.code }),
+            message: t('admin.shareMessage', { name: communityName, url: inviteUrl(invite.code), code: invite.code }),
         });
     };
 
