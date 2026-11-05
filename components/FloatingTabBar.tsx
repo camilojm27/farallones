@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
   Keyboard,
@@ -9,7 +9,13 @@ import {
   View,
   type LayoutChangeEvent,
 } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from "expo-glass-effect";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { textStyles } from "../constants/typography";
@@ -24,6 +30,13 @@ import type { ThemeTokens } from "../theme";
 const INSET = 6;
 
 const SPRING = { damping: 20, stiffness: 240, mass: 0.7 } as const;
+
+/**
+ * iOS gets Apple's capsule with a pill sliding under the open tab. Android
+ * (and web) gets Material 3's bar, where each tab's own indicator grows
+ * out from behind its icon.
+ */
+const MATERIAL = Platform.OS !== "ios";
 
 /**
  * True when the user asked iOS to reduce transparency. Glass then gives way to
@@ -65,10 +78,36 @@ function useKeyboardVisible(): boolean {
 }
 
 /**
+ * Material 3's active indicator: a pill behind the icon that widens from its
+ * center when the tab opens and shrinks back when it closes.
+ */
+function MaterialIndicator({ focused, children }: { focused: boolean; children: ReactNode }) {
+  const styles = useThemedStyles(makeStyles);
+  const progress = useSharedValue(focused ? 1 : 0);
+
+  useEffect(() => {
+    progress.value = withTiming(focused ? 1 : 0, { duration: 220 });
+  }, [focused, progress]);
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ scaleX: interpolate(progress.value, [0, 1], [0.5, 1]) }],
+  }));
+
+  return (
+    <View style={styles.indicatorSlot}>
+      <Animated.View pointerEvents="none" style={[styles.indicator, indicatorStyle]} />
+      {children}
+    </View>
+  );
+}
+
+/**
  * A floating, rounded tab bar. On iOS 26+ the capsule is native Liquid Glass,
- * so the content scrolling beneath it refracts through. Everywhere else
- * (Android, older iOS, Reduce Transparency) it is a solid capsule lifted by a
- * soft shadow. A pill slides under the open tab on a spring.
+ * so the content scrolling beneath it refracts through, and a pill slides
+ * under the open tab on a spring. Older iOS and Reduce Transparency fall back
+ * to a solid capsule. Android floats a Material 3 bar: solid surface, rounded
+ * corners, and an indicator behind the active icon.
  */
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const { tokens: c, isDark } = useTheme();
@@ -89,7 +128,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
   const placed = useRef(false);
 
   useEffect(() => {
-    if (itemWidth === 0) return;
+    if (MATERIAL || itemWidth === 0) return;
     const target = state.index * itemWidth;
     // The first placement snaps; only later changes travel.
     translateX.value = placed.current ? withSpring(target, SPRING) : target;
@@ -101,6 +140,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
   }));
 
   const onLayout = (e: LayoutChangeEvent) => {
+    if (MATERIAL) return;
     const width = e.nativeEvent.layout.width - INSET * 2;
     setItemWidth(width / state.routes.length);
   };
@@ -112,7 +152,10 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
       style={[styles.wrapper, { bottom: tabBarBottomOffset(insets) }]}
       pointerEvents="box-none"
     >
-      <View style={[styles.bar, !glass && styles.solidBar]} onLayout={onLayout}>
+      <View
+        style={[styles.bar, MATERIAL ? styles.materialBar : !glass && styles.solidBar]}
+        onLayout={onLayout}
+      >
         {glass && (
           <GlassView
             style={[StyleSheet.absoluteFill, styles.glass]}
@@ -122,7 +165,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
           />
         )}
 
-        {itemWidth > 0 && (
+        {!MATERIAL && itemWidth > 0 && (
           <Animated.View
             pointerEvents="none"
             style={[
@@ -149,6 +192,8 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
               emitter.emit({ type: "tabLongPress", target: route.key });
             };
 
+            const icon = options.tabBarIcon?.({ focused, color, size: 24 });
+
             return (
               <Pressable
                 key={route.key}
@@ -158,10 +203,26 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
                 accessibilityState={{ selected: focused }}
                 accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
                 testID={options.tabBarButtonTestID}
-                style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}
+                android_ripple={MATERIAL ? { color: c.brandSubtle, borderless: true, radius: 36 } : undefined}
+                style={({ pressed }) => [
+                  styles.item,
+                  MATERIAL && styles.materialItem,
+                  !MATERIAL && pressed && styles.itemPressed,
+                ]}
               >
-                {options.tabBarIcon?.({ focused, color, size: 24 })}
-                <Text style={[styles.label, { color }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+                {MATERIAL ? <MaterialIndicator focused={focused}>{icon}</MaterialIndicator> : icon}
+                <Text
+                  style={[
+                    styles.label,
+                    MATERIAL && styles.materialLabel,
+                    { color: MATERIAL && focused ? c.textPrimary : color },
+                    MATERIAL && focused && styles.materialLabelActive,
+                  ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
+                  maxFontSizeMultiplier={1.3}
+                >
                   {label}
                 </Text>
               </Pressable>
@@ -204,6 +265,18 @@ const makeStyles = (c: ThemeTokens) =>
       shadowOffset: { width: 0, height: 8 },
       elevation: 12,
     },
+    // Material's bar: a rounded slab rather than a capsule, so the labels
+    // under the indicators have room to breathe.
+    materialBar: {
+      borderRadius: radii.lg + spacing.sm,
+      paddingHorizontal: spacing.xs,
+      paddingVertical: 0,
+      backgroundColor: c.tabBarBackground,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: c.border,
+      shadowColor: c.shadow,
+      elevation: 10,
+    },
     pill: {
       position: "absolute",
       top: INSET,
@@ -221,13 +294,38 @@ const makeStyles = (c: ThemeTokens) =>
       justifyContent: "center",
       gap: 2,
     },
+    materialItem: {
+      gap: spacing.xs,
+    },
     itemPressed: {
       transform: [{ scale: 0.92 }],
+    },
+    indicatorSlot: {
+      width: 56,
+      height: 32,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    indicator: {
+      position: "absolute",
+      top: 0,
+      bottom: 0,
+      left: 0,
+      right: 0,
+      borderRadius: radii.pill,
+      backgroundColor: c.brandSubtleStrong,
     },
     label: {
       ...textStyles.labelXSmall,
       fontSize: 10,
       lineHeight: 12,
-      paddingHorizontal: spacing.xs,
+    },
+    materialLabel: {
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: "500",
+    },
+    materialLabelActive: {
+      fontWeight: "700",
     },
   });

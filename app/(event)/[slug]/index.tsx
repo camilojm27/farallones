@@ -33,6 +33,8 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../../../i18n";
 import { attendanceLabel } from "../../../utils/labels";
+import { isOpenToAll, spotsLeft } from "../../../utils/events";
+import { AccessChip, imageScrim } from "../../../components/EventCards";
 
 import type { EventAttendee } from "../../../types";
 import { useThemedStyles } from "../../../hooks/useThemedStyles";
@@ -113,6 +115,7 @@ export default function EventDetailScreen() {
   const error = eventQuery.error;
 
   const isRegistered = !!event?.registration;
+  const spots = event ? spotsLeft(event) : null;
   const reg = event?.registration;
   const canChangeStatus = !!reg && ["going", "maybe", "not_going"].includes(reg.status);
 
@@ -257,6 +260,18 @@ export default function EventDetailScreen() {
           ) : (
             <View style={styles.heroPlaceholder} />
           )}
+          <View style={[StyleSheet.absoluteFill, imageScrim]} pointerEvents="none" />
+          <View style={styles.heroCaption}>
+            <AccessChip event={event} onImage />
+            {event.community && (
+              <Text style={styles.heroCommunity} numberOfLines={1}>
+                {event.community.name}
+              </Text>
+            )}
+            <Text style={styles.heroTitle} accessibilityRole="header">
+              {event.title}
+            </Text>
+          </View>
           <SafeAreaView style={styles.heroControls} edges={["top"]}>
             <IconButton
               icon="arrow-back"
@@ -276,11 +291,6 @@ export default function EventDetailScreen() {
         </View>
 
         <View style={styles.body}>
-          {event.community && (
-            <Text style={styles.heroCommunity}>{event.community.name}</Text>
-          )}
-          <Text style={styles.heroTitle} accessibilityRole="header">{event.title}</Text>
-
           {event.status === "cancelled" && (
             <Notice kind="negative" message={t("event.cancelledBanner")} style={styles.notice} />
           )}
@@ -411,16 +421,48 @@ export default function EventDetailScreen() {
           <Text style={styles.bottomNote}>{t("event.cancelledBanner")}</Text>
         ) : event.status === "draft" ? (
           <Button title={t("event.editPublish")} onPress={handleEdit} variant="primary" style={styles.attendButton} />
+        ) : !isRegistered && event.viewer?.can_register === false ? (
+          // Only members can register: say so, and offer the way in.
+          <View style={styles.ctaRow}>
+            <View style={styles.ctaInfo}>
+              <Text style={styles.ctaTitle}>{t("events.membersOnly")}</Text>
+              <Text style={styles.ctaHint} numberOfLines={2}>
+                {t("events.joinToAttendHint")}
+              </Text>
+            </View>
+            {communitySlug && (
+              <Button
+                title={t("events.joinCommunity")}
+                size="medium"
+                onPress={() => router.push(`/(community)/${communitySlug}/join`)}
+              />
+            )}
+          </View>
         ) : !isRegistered ? (
-          <Animated.View style={heartbeat.animatedStyle}>
-            <Button
-              title={t("event.attend")}
-              onPress={handleAttend}
-              variant="primary"
-              loading={registerMutation.isPending}
-              style={styles.attendButton}
-            />
-          </Animated.View>
+          <View style={styles.ctaRow}>
+            <View style={styles.ctaInfo}>
+              <Text style={styles.ctaTitle} numberOfLines={1}>
+                {spots === 0
+                  ? t("events.full")
+                  : spots !== null
+                    ? t("events.spotsLeft", { count: spots })
+                    : t("events.going", { count: event.attendee_count })}
+              </Text>
+              <Text style={styles.ctaHint} numberOfLines={2}>
+                {isOpenToAll(event) ? t("events.noMembershipNeeded") : event.community?.name}
+              </Text>
+            </View>
+            <Animated.View style={heartbeat.animatedStyle}>
+              <Button
+                title={t("event.attend")}
+                onPress={handleAttend}
+                variant="primary"
+                size="medium"
+                loading={registerMutation.isPending}
+                style={styles.attendButton}
+              />
+            </Animated.View>
+          </View>
         ) : canChangeStatus ? (
           <>
             <Text style={styles.bottomBarLabel}>{t("event.goingQuestion")}</Text>
@@ -611,9 +653,17 @@ const makeStyles = (c: ThemeTokens) =>
   scrollContent: {
     paddingBottom: 0,
   },
+  // Tall enough that the photo sets the mood before any fact does.
   hero: {
-    height: 240,
+    height: 420,
     backgroundColor: c.surfaceMuted,
+  },
+  heroCaption: {
+    position: "absolute",
+    left: spacing.screen,
+    right: spacing.screen,
+    bottom: spacing.xl,
+    gap: spacing.xs,
   },
   heroImage: {
     width: "100%",
@@ -637,17 +687,18 @@ const makeStyles = (c: ThemeTokens) =>
   },
   body: {
     paddingHorizontal: spacing.screen,
-    paddingTop: spacing.xl,
+    paddingTop: spacing.lg,
   },
   heroCommunity: {
     ...textStyles.labelSmall,
-    color: c.brand,
-    marginBottom: spacing.xs,
+    color: c.onImageMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+    marginTop: spacing.sm,
   },
   heroTitle: {
     ...textStyles.headingLarge,
-    color: c.textPrimary,
-    marginBottom: spacing.lg,
+    color: c.onImage,
   },
   notice: {
     marginBottom: spacing.md,
@@ -743,7 +794,27 @@ const makeStyles = (c: ThemeTokens) =>
     textAlign: "center",
     paddingVertical: spacing.sm,
   },
-  attendButton: {},
+  attendButton: {
+    minWidth: 140,
+  },
+  // The action bar: what you get on the left, the action on the right.
+  ctaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+  },
+  ctaInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  ctaTitle: {
+    ...textStyles.labelLarge,
+    color: c.textPrimary,
+  },
+  ctaHint: {
+    ...textStyles.paragraphXSmall,
+    color: c.textSecondary,
+  },
   // Base's segmented control: a gray track, the chosen segment lifted to the surface.
   segment: {
     flexDirection: "row",
