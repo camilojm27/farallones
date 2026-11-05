@@ -525,3 +525,28 @@ export interface NotificationPage {
         unread_count: number;
     };
 }
+
+/** FARA-26 — categories the user can mute per channel. The inbox always keeps history. */
+export type NotificationCategory = 'requests' | 'reminders' | 'transport' | 'event_changes' | 'community_news';
+
+export interface NotificationChannels {
+    push: boolean;
+    email?: boolean;
+}
+
+export interface CommunityNewsPreference {
+    id: number;
+    slug: string;
+    name: string;
+    news: boolean;
+}
+
+export interface NotificationPreferences {
+    categories: Record<NotificationCategory, NotificationChannels>;
+    communities: CommunityNewsPreference[];
+}
+
+export interface NotificationPreferencesUpdate {
+    categories?: Partial<Record<NotificationCategory, Partial<NotificationChannels>>>;
+    communities?: { id: number; news: boolean }[];
+}

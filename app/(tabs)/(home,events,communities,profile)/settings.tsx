@@ -161,9 +161,14 @@ const Settings = () => {
             "mode",
             "contrast-outline",
             t("settings.appearance.mode"),
-            labelFor(modeOptions, mode),
-            false
+            labelFor(modeOptions, mode)
           )}
+          <ListItem
+            leading="notifications-outline"
+            title={t("notifications.settings.title")}
+            description={t("notifications.settings.rowHint")}
+            onPress={() => router.push("/notification-settings")}
+          />
         </View>
 
         <Divider variant="thick" style={styles.band} />

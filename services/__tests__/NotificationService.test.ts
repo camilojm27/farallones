@@ -37,11 +37,22 @@ describe('NotificationService', () => {
         expect(mockedAxios.patch).toHaveBeenCalledWith('/me/notifications/n1/read');
     });
 
-    it('markAllRead sends up_to only when given', async () => {
+    it('markAllRead sends up_to_id only when given', async () => {
         mockedAxios.patch.mockResolvedValue({ data: { meta: { unread_count: 0 } } } as any);
-        await NotificationService.markAllRead('2026-11-05T10:00:00Z');
-        expect(mockedAxios.patch).toHaveBeenCalledWith('/me/notifications/read-all', { up_to: '2026-11-05T10:00:00Z' });
+        await NotificationService.markAllRead('n9');
+        expect(mockedAxios.patch).toHaveBeenCalledWith('/me/notifications/read-all', { up_to_id: 'n9' });
         await NotificationService.markAllRead();
         expect(mockedAxios.patch).toHaveBeenLastCalledWith('/me/notifications/read-all', {});
+    });
+
+    it('reads and patches preferences', async () => {
+        const prefs = { categories: {}, communities: [] };
+        mockedAxios.get.mockResolvedValue({ data: { data: prefs } } as any);
+        mockedAxios.patch.mockResolvedValue({ data: { data: prefs } } as any);
+        await expect(NotificationService.getPreferences()).resolves.toBe(prefs);
+        expect(mockedAxios.get).toHaveBeenCalledWith('/me/notification-preferences');
+        const update = { categories: { reminders: { push: false } } };
+        await NotificationService.updatePreferences(update);
+        expect(mockedAxios.patch).toHaveBeenCalledWith('/me/notification-preferences', update);
     });
 });

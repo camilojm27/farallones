@@ -1,5 +1,10 @@
 import axios from '../utils/axios';
-import type { AppNotification, NotificationPage } from '../types';
+import type {
+    AppNotification,
+    NotificationPage,
+    NotificationPreferences,
+    NotificationPreferencesUpdate,
+} from '../types';
 
 export interface ListNotificationsParams {
     cursor?: string | null;
@@ -34,14 +39,24 @@ export const NotificationService = {
     },
 
     /**
-     * `upTo` is the `created_at` of the newest notification on screen, so one
-     * that arrived after the inbox loaded stays unread.
+     * `upToId` is the newest notification on screen, so one that arrived
+     * after the inbox loaded stays unread.
      */
-    markAllRead: async (upTo?: string): Promise<number> => {
+    markAllRead: async (upToId?: string): Promise<number> => {
         const response = await axios.patch<{ meta: { unread_count: number } }>(
             '/me/notifications/read-all',
-            upTo ? { up_to: upTo } : {},
+            upToId ? { up_to_id: upToId } : {},
         );
         return response.data.meta.unread_count;
+    },
+
+    getPreferences: async (): Promise<NotificationPreferences> => {
+        const response = await axios.get<{ data: NotificationPreferences }>('/me/notification-preferences');
+        return response.data.data;
+    },
+
+    updatePreferences: async (update: NotificationPreferencesUpdate): Promise<NotificationPreferences> => {
+        const response = await axios.patch<{ data: NotificationPreferences }>('/me/notification-preferences', update);
+        return response.data.data;
     },
 };

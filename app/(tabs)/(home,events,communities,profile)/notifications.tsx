@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Button, ScreenHeader } from "../../../components/ui";
+import { Button, IconButton, ScreenHeader } from "../../../components/ui";
 import { Icon, type IconName } from "../../../components/ui/Icon";
 import {
   useMarkAllNotificationsRead,
@@ -64,15 +64,22 @@ export default function NotificationsScreen() {
       back
       size="compact"
       actions={
-        unreadCount > 0 ? (
+        <>
+          <IconButton
+            icon="settings-outline"
+            accessibilityLabel={t("notifications.settings.title")}
+            onPress={() => router.push("/notification-settings")}
+          />
+          {unreadCount > 0 && (
           <Button
             title={t("notifications.markAllRead")}
             variant="ghost"
             size="small"
             loading={markAllRead.isPending}
-            onPress={() => markAllRead.mutate(items[0]?.created_at)}
+            onPress={() => markAllRead.mutate(items[0]?.id)}
           />
-        ) : undefined
+          )}
+        </>
       }
     />
   );
