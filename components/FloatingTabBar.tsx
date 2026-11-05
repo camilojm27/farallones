@@ -32,6 +32,32 @@ const INSET = 6;
 const SPRING = { damping: 20, stiffness: 240, mass: 0.7 } as const;
 
 /**
+ * Screens inside a tab's stack where the bar stays. Browsing screens keep it,
+ * so the user can always jump elsewhere; task screens (forms, admin, the
+ * transport board) hide it, because they own the bottom edge with their own
+ * actions and the keyboard.
+ */
+const BAR_SCREENS = new Set([
+  "index",
+  "events",
+  "communities",
+  "profile",
+  "settings",
+  "community/[slug]/index",
+  "community/[slug]/members",
+  "event/[slug]/index",
+]);
+
+type NestedState = { index?: number; routes: { name: string }[] } | undefined;
+
+/** Name of the screen on top of the focused tab's stack, if it has pushed any. */
+function topScreen(state: BottomTabBarProps["state"]): string | undefined {
+  const nested = (state.routes[state.index] as { state?: NestedState }).state;
+  if (!nested) return undefined;
+  return nested.routes[nested.index ?? nested.routes.length - 1]?.name;
+}
+
+/**
  * iOS gets Apple's capsule with a pill sliding under the open tab. Android
  * (and web) gets Material 3's bar, where each tab's own indicator grows
  * out from behind its icon.
@@ -139,18 +165,30 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
     transform: [{ translateX: translateX.value }],
   }));
 
+  const top = topScreen(state);
+  const hidden = keyboardVisible || (top !== undefined && !BAR_SCREENS.has(top));
+  const offset = tabBarBottomOffset(insets);
+  // Slides out of the way rather than vanishing, so a pushed form doesn't
+  // make the bottom of the screen jump.
+  const hide = useSharedValue(hidden ? 1 : 0);
+  useEffect(() => {
+    hide.value = withTiming(hidden ? 1 : 0, { duration: 220 });
+  }, [hidden, hide]);
+  const wrapperStyle = useAnimatedStyle(() => ({
+    opacity: 1 - hide.value,
+    transform: [{ translateY: hide.value * (tabBar.height + offset + spacing.lg) }],
+  }));
+
   const onLayout = (e: LayoutChangeEvent) => {
     if (MATERIAL) return;
     const width = e.nativeEvent.layout.width - INSET * 2;
     setItemWidth(width / state.routes.length);
   };
 
-  if (keyboardVisible) return null;
-
   return (
-    <View
-      style={[styles.wrapper, { bottom: tabBarBottomOffset(insets) }]}
-      pointerEvents="box-none"
+    <Animated.View
+      style={[styles.wrapper, { bottom: offset }, wrapperStyle]}
+      pointerEvents={hidden ? "none" : "box-none"}
     >
       <View
         style={[styles.bar, MATERIAL ? styles.materialBar : !glass && styles.solidBar]}
@@ -230,7 +268,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
           })}
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

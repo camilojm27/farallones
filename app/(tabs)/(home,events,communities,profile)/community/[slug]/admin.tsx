@@ -12,27 +12,27 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Icon, type IconName } from '../../../components/ui/Icon';
+import { Icon, type IconName } from '../../../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
-import i18n from '../../../i18n';
-import { Badge, Button, Card, ListItem, ScreenHeader, Sheet } from '../../../components/ui';
-import { textStyles } from '../../../constants/typography';
-import { spacing } from '../../../constants/spacing';
-import { radii } from '../../../constants/radii';
-import { useCommunity } from '../../../hooks/useCommunity';
+import i18n from '../../../../../i18n';
+import { Badge, Button, Card, ListItem, ScreenHeader, Sheet } from '../../../../../components/ui';
+import { textStyles } from '../../../../../constants/typography';
+import { spacing } from '../../../../../constants/spacing';
+import { radii } from '../../../../../constants/radii';
+import { useCommunity } from '../../../../../hooks/useCommunity';
 import {
     useJoinRequests,
     useReviewJoinRequest,
     useInvites,
     useCreateInvite,
     useRevokeInvite,
-} from '../../../hooks/useCommunityAdmin';
-import { roleLabel } from '../../../utils/labels';
-import type { Community, CommunityInvite, CommunityRoleKey, CreateInvitePayload, JoinRequest } from '../../../types';
-import { useThemedStyles } from '../../../hooks/useThemedStyles';
-import { useTheme } from '../../../hooks/useTheme';
-import type { ThemeTokens } from '../../../theme';
-import { inviteUrl } from '../../../utils/deepLinks';
+} from '../../../../../hooks/useCommunityAdmin';
+import { roleLabel } from '../../../../../utils/labels';
+import type { Community, CommunityInvite, CommunityRoleKey, CreateInvitePayload, JoinRequest } from '../../../../../types';
+import { useThemedStyles } from '../../../../../hooks/useThemedStyles';
+import { useTheme } from '../../../../../hooks/useTheme';
+import type { ThemeTokens } from '../../../../../theme';
+import { inviteUrl } from '../../../../../utils/deepLinks';
 
 type Tab = 'requests' | 'invites' | 'more';
 
@@ -359,19 +359,19 @@ function MoreTab({ slug, viewer }: { slug: string; viewer: Community['viewer'] }
             <LinkRow
                 icon="people-outline"
                 label={t('admin.members')}
-                onPress={() => router.push(`/(community)/${slug}/members` as any)}
+                onPress={() => router.push(`/community/${slug}/members` as any)}
             />
             {viewer?.can_verify_members ? (
                 <LinkRow
                     icon="shield-checkmark-outline"
                     label={t('admin.pendingVerifications')}
-                    onPress={() => router.push(`/(community)/${slug}/admin/verifications` as any)}
+                    onPress={() => router.push(`/community/${slug}/admin/verifications` as any)}
                 />
             ) : null}
             <LinkRow
                 icon="options-outline"
                 label={t('admin.requiredFields')}
-                onPress={() => router.push(`/(community)/${slug}/admin/field-requirements` as any)}
+                onPress={() => router.push(`/community/${slug}/admin/field-requirements` as any)}
             />
             <Card variant="filled" style={styles.soonCard}>
                 <Text style={styles.soonTitle}>{t('admin.soonTitle')}</Text>

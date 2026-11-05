@@ -14,26 +14,26 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Icon, type IconName } from '../../../../components/ui/Icon';
+import { Icon, type IconName } from '../../../../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
-import FormTextField from '../../../../components/FormTextField';
-import { useEvent, useCreateEvent, useUpdateEvent, usePublishEvent } from '../../../../hooks/useEvent';
-import i18n from '../../../../i18n';
+import FormTextField from '../../../../../../components/FormTextField';
+import { useEvent, useCreateEvent, useUpdateEvent, usePublishEvent } from '../../../../../../hooks/useEvent';
+import i18n from '../../../../../../i18n';
 import type {
     EventDetail,
     EventFormPayload,
     EventMode,
     EventRegistrationPolicy,
     EventVisibility,
-} from '../../../../types';
-import { useThemedStyles } from '../../../../hooks/useThemedStyles';
-import { useTheme } from '../../../../hooks/useTheme';
-import type { ThemeTokens } from '../../../../theme';
-import { ImagePickerField } from '../../../../components/ImagePickerField';
-import { Button, ListItem, ScreenHeader } from '../../../../components/ui';
-import { textStyles } from '../../../../constants/typography';
-import { spacing } from '../../../../constants/spacing';
-import { radii } from '../../../../constants/radii';
+} from '../../../../../../types';
+import { useThemedStyles } from '../../../../../../hooks/useThemedStyles';
+import { useTheme } from '../../../../../../hooks/useTheme';
+import type { ThemeTokens } from '../../../../../../theme';
+import { ImagePickerField } from '../../../../../../components/ImagePickerField';
+import { Button, ListItem, ScreenHeader } from '../../../../../../components/ui';
+import { textStyles } from '../../../../../../constants/typography';
+import { spacing } from '../../../../../../constants/spacing';
+import { radii } from '../../../../../../constants/radii';
 
 // ---------------------------------------------------------------------------
 // Option metadata (icons are static; labels resolve via i18n at render time)
@@ -422,7 +422,7 @@ function EventForm({
                                 title={t('eventForm.configureFields')}
                                 onPress={() =>
                                     router.push(
-                                        `/(community)/${communitySlug}/events/${editSlug}/field-requirements` as any,
+                                        `/community/${communitySlug}/events/${editSlug}/field-requirements` as any,
                                     )
                                 }
                             />

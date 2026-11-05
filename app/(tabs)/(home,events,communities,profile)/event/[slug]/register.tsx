@@ -9,18 +9,18 @@ import {
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Icon } from "../../../components/ui/Icon";
+import { Icon } from "../../../../../components/ui/Icon";
 import { useTranslation } from "react-i18next";
-import { textStyles } from "../../../constants/typography";
-import { spacing } from "../../../constants/spacing";
-import { Button, Notice, ScreenHeader } from "../../../components/ui";
-import { DynamicProfileField } from "../../../components/DynamicProfileField";
-import { useEventRegistrationForm, useRegisterForEvent } from "../../../hooks/useEvent";
+import { textStyles } from "../../../../../constants/typography";
+import { spacing } from "../../../../../constants/spacing";
+import { Button, Notice, ScreenHeader } from "../../../../../components/ui";
+import { DynamicProfileField } from "../../../../../components/DynamicProfileField";
+import { useEventRegistrationForm, useRegisterForEvent } from "../../../../../hooks/useEvent";
 import { useState } from "react";
-import type { RegisterForEventPayload, RegistrationRequirement } from "../../../types";
-import { useThemedStyles } from "../../../hooks/useThemedStyles";
-import { useTheme } from "../../../hooks/useTheme";
-import type { ThemeTokens } from "../../../theme";
+import type { RegisterForEventPayload, RegistrationRequirement } from "../../../../../types";
+import { useThemedStyles } from "../../../../../hooks/useThemedStyles";
+import { useTheme } from "../../../../../hooks/useTheme";
+import type { ThemeTokens } from "../../../../../theme";
 
 // Stable per-field key for local form state. Globals use their field_key;
 // custom fields fall back to their id (they don't carry a field_key).
@@ -86,11 +86,11 @@ export default function RegisterScreen() {
       onSuccess: (response) => {
         if (response.verification_status === "pending_verification") {
           router.replace({
-            pathname: `/(event)/${slug}` as any,
+            pathname: `/event/${slug}` as any,
             params: { registered: "1", pending: "1" },
           });
         } else {
-          router.replace(`/(event)/${slug}`);
+          router.replace(`/event/${slug}`);
         }
       },
       onError: (err: any) => {

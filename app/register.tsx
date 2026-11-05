@@ -77,7 +77,7 @@ export default function Register() {
       });
       const user = await loadUser();
       setUser(user);
-      router.replace((returnTo ?? "/(tabs)") as any);
+      router.replace((returnTo ?? "/(home)") as any);
     } catch (error: any) {
       if (error.response?.status === 422) {
         const errors = error.response.data?.errors;

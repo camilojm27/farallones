@@ -11,18 +11,18 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
-import { Icon } from "../../../components/ui/Icon";
+import { Icon } from "../../../../../components/ui/Icon";
 import { useTranslation } from "react-i18next";
-import { spacing } from "../../../constants/spacing";
-import { textStyles } from "../../../constants/typography";
-import { radii } from "../../../constants/radii";
-import { Button, Notice, ScreenHeader } from "../../../components/ui";
-import { DynamicProfileField } from "../../../components/DynamicProfileField";
-import { useCommunityJoinForm, useRequestJoinCommunity } from "../../../hooks/useCommunity";
-import type { RegistrationRequirement } from "../../../types";
-import { useThemedStyles } from "../../../hooks/useThemedStyles";
-import { useTheme } from "../../../hooks/useTheme";
-import type { ThemeTokens } from "../../../theme";
+import { spacing } from "../../../../../constants/spacing";
+import { textStyles } from "../../../../../constants/typography";
+import { radii } from "../../../../../constants/radii";
+import { Button, Notice, ScreenHeader } from "../../../../../components/ui";
+import { DynamicProfileField } from "../../../../../components/DynamicProfileField";
+import { useCommunityJoinForm, useRequestJoinCommunity } from "../../../../../hooks/useCommunity";
+import type { RegistrationRequirement } from "../../../../../types";
+import { useThemedStyles } from "../../../../../hooks/useThemedStyles";
+import { useTheme } from "../../../../../hooks/useTheme";
+import type { ThemeTokens } from "../../../../../theme";
 
 type DynamicValue = string | number | string[] | Record<string, string> | null | undefined;
 
@@ -112,7 +112,7 @@ export default function CommunityJoinScreen() {
         source: "mobile_app",
       });
       router.replace({
-        pathname: `/(community)/${slug}` as any,
+        pathname: `/community/${slug}` as any,
         params: { requestSent: "1" },
       });
     } catch (err: any) {

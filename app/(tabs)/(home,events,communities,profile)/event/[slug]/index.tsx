@@ -1,3 +1,4 @@
+import { useTabBarClearance } from '../../../../../hooks/useTabBarClearance';
 import {
   View,
   Text,
@@ -11,12 +12,12 @@ import {
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Icon, type IconName } from "../../../components/ui/Icon";
+import { Icon, type IconName } from "../../../../../components/ui/Icon";
 import Animated from "react-native-reanimated";
-import { textStyles } from "../../../constants/typography";
-import { radii } from "../../../constants/radii";
-import { spacing } from "../../../constants/spacing";
-import { Badge, Button, Avatar, IconButton, ListItem, Notice, SectionHeader } from "../../../components/ui";
+import { textStyles } from "../../../../../constants/typography";
+import { radii } from "../../../../../constants/radii";
+import { spacing } from "../../../../../constants/spacing";
+import { Badge, Button, Avatar, IconButton, ListItem, Notice, SectionHeader } from "../../../../../components/ui";
 import {
   useEvent,
   useEventAttendees,
@@ -26,20 +27,20 @@ import {
   useCancelEvent,
   useDeleteEvent,
   useReviewEventAttendee,
-} from "../../../hooks/useEvent";
-import { pulseAnimation } from "../../../utils/animations";
+} from "../../../../../hooks/useEvent";
+import { pulseAnimation } from "../../../../../utils/animations";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import i18n from "../../../i18n";
-import { attendanceLabel } from "../../../utils/labels";
-import { isOpenToAll, spotsLeft } from "../../../utils/events";
-import { AccessChip, imageScrim } from "../../../components/EventCards";
+import i18n from "../../../../../i18n";
+import { attendanceLabel } from "../../../../../utils/labels";
+import { isOpenToAll, spotsLeft } from "../../../../../utils/events";
+import { AccessChip, imageScrim } from "../../../../../components/EventCards";
 
-import type { EventAttendee } from "../../../types";
-import { useThemedStyles } from "../../../hooks/useThemedStyles";
-import { useTheme } from "../../../hooks/useTheme";
-import type { ThemeTokens } from "../../../theme";
+import type { EventAttendee } from "../../../../../types";
+import { useThemedStyles } from "../../../../../hooks/useThemedStyles";
+import { useTheme } from "../../../../../hooks/useTheme";
+import type { ThemeTokens } from "../../../../../theme";
 
 function localeTag(): string {
   return i18n.language === "en" ? "en-US" : "es-CO";
@@ -88,6 +89,7 @@ const pendingReviewAttendees = (attendees: EventAttendee[]) =>
   );
 
 export default function EventDetailScreen() {
+  const tabBarClearance = useTabBarClearance();
   const styles = useThemedStyles(makeStyles);
   const { tokens: c } = useTheme();
   const { slug, registered, pending } = useLocalSearchParams<{
@@ -144,7 +146,7 @@ export default function EventDetailScreen() {
 
   const handleAttend = () => {
     if (isRegistered) {
-      router.push(`/(event)/${slug}/register`);
+      router.push(`/event/${slug}/register`);
       return;
     }
     // All profile data already covers the requirements → no form needed, POST directly.
@@ -156,7 +158,7 @@ export default function EventDetailScreen() {
         },
       );
     } else {
-      router.push(`/(event)/${slug}/register`);
+      router.push(`/event/${slug}/register`);
     }
   };
 
@@ -167,7 +169,7 @@ export default function EventDetailScreen() {
 
   const handleEdit = () => {
     if (communitySlug) {
-      router.push(`/(community)/${communitySlug}/events/new?event=${slug}` as any);
+      router.push(`/community/${communitySlug}/events/new?event=${slug}` as any);
     }
   };
 
@@ -374,7 +376,7 @@ export default function EventDetailScreen() {
               <ListItem
                 leading="car-outline"
                 title={t("event.transportBanner")}
-                onPress={() => router.push(`/(event)/${slug}/transport` as any)}
+                onPress={() => router.push(`/event/${slug}/transport` as any)}
                 style={styles.transportBanner}
               />
             </View>
@@ -416,7 +418,7 @@ export default function EventDetailScreen() {
         </View>
       </ScrollView>
 
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, { paddingBottom: tabBarClearance }]}>
         {event.status === "cancelled" ? (
           <Text style={styles.bottomNote}>{t("event.cancelledBanner")}</Text>
         ) : event.status === "draft" ? (
@@ -434,7 +436,7 @@ export default function EventDetailScreen() {
               <Button
                 title={t("events.joinCommunity")}
                 size="medium"
-                onPress={() => router.push(`/(community)/${communitySlug}/join`)}
+                onPress={() => router.push(`/community/${communitySlug}/join`)}
               />
             )}
           </View>

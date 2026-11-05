@@ -77,7 +77,7 @@ export default function CommunitiesScreen() {
                         title={t('communities.create')}
                         icon="add"
                         size="small"
-                        onPress={() => router.push('/(community)/create')}
+                        onPress={() => router.push('/community/create')}
                     />
                 </>
             }
@@ -124,7 +124,7 @@ export default function CommunitiesScreen() {
                     )
                 }
                 divider
-                onPress={() => router.push(`/(community)/${item.slug ?? item.id}`)}
+                onPress={() => router.push(`/community/${item.slug ?? item.id}`)}
             />
         );
     };

@@ -1,3 +1,4 @@
+import { useTabBarClearance } from '../../../../../hooks/useTabBarClearance';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
@@ -12,24 +13,24 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Icon } from '../../../components/ui/Icon';
+import { Icon } from '../../../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
-import { VisibilityBadge } from '../../../components/VisibilityBadge';
-import { RoleBadge } from '../../../components/RoleBadge';
-import { Badge, Button, IconButton, ListItem, SectionHeader } from '../../../components/ui';
-import { textStyles } from '../../../constants/typography';
-import { spacing } from '../../../constants/spacing';
-import { radii } from '../../../constants/radii';
+import { VisibilityBadge } from '../../../../../components/VisibilityBadge';
+import { RoleBadge } from '../../../../../components/RoleBadge';
+import { Badge, Button, IconButton, ListItem, SectionHeader } from '../../../../../components/ui';
+import { textStyles } from '../../../../../constants/typography';
+import { spacing } from '../../../../../constants/spacing';
+import { radii } from '../../../../../constants/radii';
 import {
     useCommunity,
     useCommunityEvents,
     useLeaveCommunity,
-} from '../../../hooks/useCommunity';
-import i18n from '../../../i18n';
-import type { CommunityEvent } from '../../../types';
-import { useThemedStyles } from '../../../hooks/useThemedStyles';
-import { useTheme } from '../../../hooks/useTheme';
-import type { ThemeTokens } from '../../../theme';
+} from '../../../../../hooks/useCommunity';
+import i18n from '../../../../../i18n';
+import type { CommunityEvent } from '../../../../../types';
+import { useThemedStyles } from '../../../../../hooks/useThemedStyles';
+import { useTheme } from '../../../../../hooks/useTheme';
+import type { ThemeTokens } from '../../../../../theme';
 
 function eventLocaleTag() {
     return i18n.language === 'en' ? 'en-US' : 'es-CO';
@@ -54,6 +55,9 @@ function getEventTime(value: string | null | undefined) {
 }
 
 export default function CommunityDetailScreen() {
+    const tabBarClearance = useTabBarClearance();
+    // A broken avatar image falls back to the initial rather than an empty hole.
+    const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
     const router = useRouter();
@@ -97,7 +101,7 @@ export default function CommunityDetailScreen() {
     const handleJoin = async () => {
         if (!community) return;
         if (community.visibility === 'public_request') {
-            router.push(`/(community)/${slug}/join` as any);
+            router.push(`/community/${slug}/join` as any);
             return;
         }
         Alert.alert(
@@ -154,7 +158,7 @@ export default function CommunityDetailScreen() {
     return (
         <View style={styles.container}>
             <ScrollView
-                contentContainerStyle={styles.scroll}
+                contentContainerStyle={[styles.scroll, { paddingBottom: tabBarClearance }]}
                 showsVerticalScrollIndicator={false}
                 refreshControl={
                     <RefreshControl
@@ -186,7 +190,7 @@ export default function CommunityDetailScreen() {
                             <IconButton
                                 icon="create-outline"
                                 variant="onImage"
-                                onPress={() => router.push(`/(community)/${slug}/edit`)}
+                                onPress={() => router.push(`/community/${slug}/edit`)}
                                 accessibilityLabel={t('common.edit')}
                             />
                         ) : (
@@ -197,10 +201,11 @@ export default function CommunityDetailScreen() {
 
                 <View style={styles.body}>
                     <View style={styles.avatarContainer}>
-                        {community.avatar_url ? (
+                        {community.avatar_url && community.avatar_url !== failedAvatar ? (
                             <Image
                                 source={{ uri: community.avatar_url }}
                                 style={styles.avatar}
+                                onError={() => setFailedAvatar(community.avatar_url ?? null)}
                             />
                         ) : (
                             <View style={[styles.avatar, styles.avatarPlaceholder]}>
@@ -240,7 +245,7 @@ export default function CommunityDetailScreen() {
                                     <Button
                                         title={t('community.manage')}
                                         icon="settings-outline"
-                                        onPress={() => router.push(`/(community)/${slug}/admin` as any)}
+                                        onPress={() => router.push(`/community/${slug}/admin` as any)}
                                     />
                                 )}
                                 {!viewer?.is_owner && (
@@ -275,7 +280,7 @@ export default function CommunityDetailScreen() {
                     <ListItem
                         leading="people-outline"
                         title={t('community.members', { count: community.member_count ?? 0 })}
-                        onPress={() => router.push(`/(community)/${slug}/members`)}
+                        onPress={() => router.push(`/community/${slug}/members`)}
                         style={styles.membersRow}
                     />
 
@@ -283,7 +288,7 @@ export default function CommunityDetailScreen() {
                         <SectionHeader
                             title={t('community.upcomingEvents')}
                             actionLabel={canCreateEvents ? t('community.create') : undefined}
-                            onAction={() => router.push(`/(community)/${slug}/events/new` as any)}
+                            onAction={() => router.push(`/community/${slug}/events/new` as any)}
                         />
                         {eventsQuery.isLoading ? (
                             <ActivityIndicator color={c.brand} />
@@ -303,7 +308,7 @@ export default function CommunityDetailScreen() {
                                 <TouchableOpacity
                                     key={event.id}
                                     style={styles.eventCard}
-                                    onPress={() => router.push(`/(event)/${event.slug}`)}
+                                    onPress={() => router.push(`/event/${event.slug}`)}
                                     activeOpacity={0.6}
                                 >
                                     <View style={styles.eventDateBox}>
@@ -357,7 +362,7 @@ export default function CommunityDetailScreen() {
                                             accessibilityLabel={t('common.edit')}
                                             onPress={() =>
                                                 router.push(
-                                                    `/(community)/${slug}/events/new?event=${event.slug}` as any,
+                                                    `/community/${slug}/events/new?event=${event.slug}` as any,
                                                 )
                                             }
                                         />

@@ -1,3 +1,4 @@
+import { useTabBarClearance } from '../../../../../hooks/useTabBarClearance';
 import React, { useCallback, useContext, useState } from 'react';
 import {
     ActivityIndicator,
@@ -11,26 +12,26 @@ import {
 } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Icon, type IconName } from '../../../components/ui/Icon';
+import { Icon, type IconName } from '../../../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
-import { RoleBadge } from '../../../components/RoleBadge';
-import { textStyles } from '../../../constants/typography';
-import { spacing } from '../../../constants/spacing';
-import { radii } from '../../../constants/radii';
-import { ListItem, ScreenHeader, Sheet } from '../../../components/ui';
-import { AuthContext } from '../../../context/AuthContext';
-import { useCommunity, useCommunityMembers } from '../../../hooks/useCommunity';
+import { RoleBadge } from '../../../../../components/RoleBadge';
+import { textStyles } from '../../../../../constants/typography';
+import { spacing } from '../../../../../constants/spacing';
+import { radii } from '../../../../../constants/radii';
+import { ListItem, ScreenHeader, Sheet } from '../../../../../components/ui';
+import { AuthContext } from '../../../../../context/AuthContext';
+import { useCommunity, useCommunityMembers } from '../../../../../hooks/useCommunity';
 import {
     useBanMember,
     useRemoveMember,
     useTransferOwnership,
     useUpdateMemberRole,
-} from '../../../hooks/useCommunityAdmin';
-import { roleLabel, memberStatusLabel } from '../../../utils/labels';
-import type { CommunityMember, CommunityRoleKey } from '../../../types';
-import { useThemedStyles } from '../../../hooks/useThemedStyles';
-import { useTheme } from '../../../hooks/useTheme';
-import type { ThemeTokens } from '../../../theme';
+} from '../../../../../hooks/useCommunityAdmin';
+import { roleLabel, memberStatusLabel } from '../../../../../utils/labels';
+import type { CommunityMember, CommunityRoleKey } from '../../../../../types';
+import { useThemedStyles } from '../../../../../hooks/useThemedStyles';
+import { useTheme } from '../../../../../hooks/useTheme';
+import type { ThemeTokens } from '../../../../../theme';
 
 function fullName(member: CommunityMember, deletedLabel: string) {
     const u = member.user;
@@ -48,6 +49,7 @@ function initials(member: CommunityMember) {
 }
 
 export default function MembersScreen() {
+    const tabBarClearance = useTabBarClearance();
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
     const { t } = useTranslation();
@@ -169,7 +171,7 @@ export default function MembersScreen() {
                 <FlatList
                     data={members}
                     keyExtractor={(item) => String(item.id)}
-                    contentContainerStyle={styles.listContent}
+                    contentContainerStyle={[styles.listContent, { paddingBottom: tabBarClearance }]}
                     refreshControl={
                         <RefreshControl
                             refreshing={refreshing}
