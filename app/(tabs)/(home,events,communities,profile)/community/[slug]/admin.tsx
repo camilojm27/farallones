@@ -15,11 +15,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../../../../i18n';
-import { Badge, Button, Card, ListItem, ScreenHeader, Sheet } from '../../../../../components/ui';
+import { Badge, Button, ListItem, ScreenHeader, Sheet } from '../../../../../components/ui';
 import { textStyles } from '../../../../../constants/typography';
 import { spacing } from '../../../../../constants/spacing';
 import { radii } from '../../../../../constants/radii';
-import { useCommunity } from '../../../../../hooks/useCommunity';
+import { useCommunity, useDeleteCommunity } from '../../../../../hooks/useCommunity';
 import {
     useJoinRequests,
     useReviewJoinRequest,
@@ -46,6 +46,12 @@ function canManage(viewer: Community['viewer']): boolean {
         !!viewer?.can_manage_invites ||
         !!viewer?.can_verify_members ||
         !!viewer?.can_manage_members ||
+        !!viewer?.can_ban_members ||
+        !!viewer?.can_unban_members ||
+        !!viewer?.can_remove_members ||
+        !!viewer?.can_transfer_ownership ||
+        !!viewer?.can_manage_field_requirements ||
+        !!viewer?.can_delete ||
         !!viewer?.can_edit
     );
 }
@@ -59,7 +65,7 @@ export default function CommunityAdminScreen() {
     const communityQuery = useCommunity(slug);
     const community = communityQuery.data;
 
-    const [tab, setTab] = useState<Tab>('requests');
+    const [tab, setTab] = useState<Tab>('more');
 
     const allowed = canManage(community?.viewer);
 
@@ -88,13 +94,13 @@ export default function CommunityAdminScreen() {
             <Header title={t('admin.manageTitle', { name: community.name })} onBack={() => router.back()} />
 
             <View style={styles.tabBar}>
-                <TabButton label={t('admin.tabRequests')} active={tab === 'requests'} onPress={() => setTab('requests')} />
-                <TabButton label={t('admin.tabInvites')} active={tab === 'invites'} onPress={() => setTab('invites')} />
+                {community.viewer?.can_review_requests && <TabButton label={t('admin.tabRequests')} active={tab === 'requests'} onPress={() => setTab('requests')} />}
+                {community.viewer?.can_manage_invites && <TabButton label={t('admin.tabInvites')} active={tab === 'invites'} onPress={() => setTab('invites')} />}
                 <TabButton label={t('admin.tabMore')} active={tab === 'more'} onPress={() => setTab('more')} />
             </View>
 
-            {tab === 'requests' && <RequestsTab slug={slug} />}
-            {tab === 'invites' && <InvitesTab slug={slug} communityName={community.name} />}
+            {tab === 'requests' && community.viewer?.can_review_requests && <RequestsTab slug={slug} />}
+            {tab === 'invites' && community.viewer?.can_manage_invites && <InvitesTab slug={slug} communityName={community.name} canRevoke={!!community.viewer?.can_revoke_invites} />}
             {tab === 'more' && <MoreTab slug={slug} viewer={community.viewer} />}
         </SafeAreaView>
     );
@@ -175,7 +181,7 @@ function RequestsTab({ slug }: { slug: string }) {
 // Invitaciones
 // ---------------------------------------------------------------------------
 
-function InvitesTab({ slug, communityName }: { slug: string; communityName: string }) {
+function InvitesTab({ slug, communityName, canRevoke }: { slug: string; communityName: string; canRevoke: boolean }) {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
     const { t } = useTranslation();
@@ -230,6 +236,7 @@ function InvitesTab({ slug, communityName }: { slug: string; communityName: stri
                                 />
                                 <Button
                                     title={t('admin.revoke')}
+                                    disabled={!canRevoke || revoke.isPending}
                                     variant="danger"
                                     size="small"
                                     style={styles.actionButton}
@@ -354,6 +361,14 @@ function MoreTab({ slug, viewer }: { slug: string; viewer: Community['viewer'] }
   const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
+    const remove = useDeleteCommunity(slug);
+    const handleDelete = () => Alert.alert(t('community.deleteTitle'), t('community.deleteMessage'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('community.deleteConfirm'), style: 'destructive', onPress: () => remove.mutate(undefined, {
+            onSuccess: () => router.dismissTo('/(communities)/communities'),
+            onError: (error: any) => Alert.alert(t('community.errorTitle'), error?.response?.data?.message ?? t('community.deleteError')),
+        }) },
+    ]);
     return (
         <ScrollView contentContainerStyle={styles.tabContent}>
             <LinkRow
@@ -368,15 +383,14 @@ function MoreTab({ slug, viewer }: { slug: string; viewer: Community['viewer'] }
                     onPress={() => router.push(`/community/${slug}/admin/verifications` as any)}
                 />
             ) : null}
-            <LinkRow
+            {viewer?.can_manage_field_requirements && <LinkRow
                 icon="options-outline"
                 label={t('admin.requiredFields')}
                 onPress={() => router.push(`/community/${slug}/admin/field-requirements` as any)}
-            />
-            <Card variant="filled" style={styles.soonCard}>
-                <Text style={styles.soonTitle}>{t('admin.soonTitle')}</Text>
-                <Text style={styles.soonText}>{t('admin.soonText')}</Text>
-            </Card>
+            />}
+            {viewer?.can_edit && <LinkRow icon="create-outline" label={t('editCommunity.title')} onPress={() => router.push(`/community/${slug}/edit`)} />}
+            {viewer?.can_create_events && <LinkRow icon="calendar-outline" label={t('eventForm.newTitle')} onPress={() => router.push(`/community/${slug}/events/new`)} />}
+            {viewer?.can_delete && <Button title={t('community.deleteConfirm')} variant="secondary" icon="trash-outline" onPress={handleDelete} loading={remove.isPending} />}
         </ScrollView>
     );
 }

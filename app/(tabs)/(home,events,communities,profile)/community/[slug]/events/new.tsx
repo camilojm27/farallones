@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -17,7 +17,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../../../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import FormTextField from '../../../../../../components/FormTextField';
-import { useEvent, useCreateEvent, useUpdateEvent, usePublishEvent } from '../../../../../../hooks/useEvent';
+import { useEvent, useSaveEvent, usePublishEvent } from '../../../../../../hooks/useEvent';
+import { MediaService } from '../../../../../../services/MediaService';
+import { useCommunity } from '../../../../../../hooks/useCommunity';
+import type { PreparedImage } from '../../../../../../hooks/useImageUpload';
 import i18n from '../../../../../../i18n';
 import type {
     EventDetail,
@@ -61,19 +64,16 @@ type DateParts = { year: number; month: number; day: number; hour: number; minut
 
 function parseIso(value: string | null | undefined): DateParts | null {
     if (!value) return null;
-    const m = /(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(value);
-    if (!m) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
     return {
-        year: Number(m[1]),
-        month: Number(m[2]),
-        day: Number(m[3]),
-        hour: Number(m[4]),
-        minute: Number(m[5]),
+        year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate(),
+        hour: date.getHours(), minute: date.getMinutes(),
     };
 }
 
 function partsToIso(p: DateParts): string {
-    return `${p.year}-${pad2(p.month)}-${pad2(p.day)}T${pad2(p.hour)}:${pad2(p.minute)}:00`;
+    return new Date(p.year, p.month - 1, p.day, p.hour, p.minute).toISOString();
 }
 
 function formatParts(value: string): string {
@@ -90,17 +90,27 @@ export default function EventFormScreen() {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
     const params = useLocalSearchParams<{ slug: string; event?: string }>();
+    const router = useRouter();
     const communitySlug = params.slug;
     const editSlug = params.event;
     const isEdit = !!editSlug;
     const eventQuery = useEvent(editSlug);
+    const communityQuery = useCommunity(communitySlug);
+    const { t } = useTranslation();
 
-    if (isEdit && eventQuery.isLoading) {
+    if (communityQuery.isLoading || (isEdit && eventQuery.isLoading)) {
         return (
             <View style={styles.centered}>
                 <ActivityIndicator size="large" color={c.brand} />
             </View>
         );
+    }
+
+    if (communityQuery.isError || (isEdit && eventQuery.isError)) {
+        return <SafeAreaView style={styles.centered}><Text>{t('event.loadError')}</Text><Button title={t('common.back')} onPress={() => router.back()} /></SafeAreaView>;
+    }
+    if (isEdit ? !eventQuery.data?.viewer?.can_edit : !communityQuery.data?.viewer?.can_create_events) {
+        return <SafeAreaView style={styles.centered}><Text>{t('editCommunity.noPermissionMessage')}</Text><Button title={t('common.back')} onPress={() => router.back()} /></SafeAreaView>;
     }
 
     return (
@@ -129,8 +139,12 @@ function EventForm({
   const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
-    const createEvent = useCreateEvent(communitySlug);
-    const updateEvent = useUpdateEvent(editSlug ?? '', communitySlug);
+    const saveEvent = useSaveEvent(communitySlug);
+    const savedSlug = useRef<string | undefined>(editSlug);
+    const [preparedCover, setPreparedCover] = useState<PreparedImage | null>(null);
+    const [coverUploading, setCoverUploading] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const submitLock = useRef(false);
     const publishEvent = usePublishEvent(communitySlug);
 
     const visibilityOptions = [
@@ -145,7 +159,7 @@ function EventForm({
 
     const [title, setTitle] = useState(event?.title ?? '');
     const [description, setDescription] = useState(event?.description ?? '');
-    const [coverKey, setCoverKey] = useState<string | null>(null);
+    const [coverKey, setCoverKey] = useState<string | null | undefined>(undefined);
     const [mode, setMode] = useState<EventMode>((event?.mode as EventMode) ?? 'in_person');
     const [locationName, setLocationName] = useState(event?.location?.name ?? '');
     const [locationAddress, setLocationAddress] = useState(event?.location?.address ?? '');
@@ -173,15 +187,15 @@ function EventForm({
         if (title.trim().length < 2) next.title = t('eventForm.vTitle');
         if (!startsAt) next.starts_at = t('eventForm.vStart');
         if (!endsAt) next.ends_at = t('eventForm.vEnd');
-        if (startsAt && endsAt && endsAt <= startsAt) {
+        if (startsAt && endsAt && new Date(endsAt).getTime() <= new Date(startsAt).getTime()) {
             next.ends_at = t('eventForm.vEndAfter');
         }
         if (mode === 'virtual' && !virtualUrl.trim()) {
             next.virtual_url = t('eventForm.vVirtual');
         }
         if (capacityEnabled) {
-            const n = parseInt(capacity, 10);
-            if (!n || n < 1) next.capacity = t('eventForm.vCapacity');
+            const n = Number(capacity);
+            if (!Number.isInteger(n) || n < 1) next.capacity = t('eventForm.vCapacity');
         }
         setErrors(next);
         return Object.keys(next).length === 0;
@@ -190,18 +204,18 @@ function EventForm({
     const buildPayload = (): EventFormPayload => ({
         title: title.trim(),
         description: description.trim() || null,
-        ...(coverKey !== null ? { cover_key: coverKey } : {}),
+        ...(coverKey !== undefined ? { cover_key: coverKey } : {}),
         mode,
         location_name: showLocation ? locationName.trim() || null : null,
         location_address: showLocation ? locationAddress.trim() || null : null,
         virtual_url: showVirtual ? virtualUrl.trim() || null : null,
         starts_at: startsAt,
         ends_at: endsAt,
-        timezone: 'America/Bogota',
+        timezone: event?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
         visibility,
         registration_policy: registrationPolicy,
         auto_invite_to_community_on_register: showAutoInvite ? autoInvite : false,
-        capacity: capacityEnabled ? parseInt(capacity, 10) : null,
+        capacity: capacityEnabled ? Number(capacity) : null,
         requires_transport: requiresTransport,
         allow_plus_ones: allowPlusOnes,
         allow_waitlist: allowWaitlist,
@@ -216,43 +230,37 @@ function EventForm({
         }
     };
 
-    const handleSaveDraft = async () => {
-        if (!validate()) return;
+    const save = async (publish: boolean) => {
+        if (submitLock.current || coverUploading || !validate()) return;
+        submitLock.current = true;
+        setSubmitting(true);
         try {
-            if (isEdit) {
-                await updateEvent.mutateAsync(buildPayload());
-                Alert.alert(t('eventForm.savedTitle'), t('eventForm.savedMessage'));
-            } else {
-                await createEvent.mutateAsync(buildPayload());
-                Alert.alert(t('eventForm.draftSavedTitle'), t('eventForm.draftSavedMessage'));
+            const saved = await saveEvent.mutateAsync({ slug: savedSlug.current, payload: buildPayload() });
+            // Retain the slug immediately: a failed image upload or publish can
+            // be retried without creating a second event.
+            savedSlug.current = saved.slug;
+            if (preparedCover) {
+                const signed = await MediaService.sign({
+                    purpose: 'event_cover', event: saved.slug,
+                    content_type: preparedCover.contentType, byte_size: preparedCover.byteSize,
+                });
+                const key = await MediaService.upload(signed, preparedCover.uri, preparedCover.contentType);
+                await saveEvent.mutateAsync({ slug: saved.slug, payload: { cover_key: key } });
+                setPreparedCover(null);
             }
-            router.back();
+            if (publish) await publishEvent.mutateAsync(saved.slug);
+            router.replace(`/event/${saved.slug}`);
         } catch (error) {
-            reportError(error, t('eventForm.saveError'));
+            reportError(error, t(publish ? 'eventForm.publishError' : 'eventForm.saveError'));
+        } finally {
+            submitLock.current = false;
+            setSubmitting(false);
         }
     };
 
-    const handlePublish = async () => {
-        if (!validate()) return;
-        try {
-            let slug = editSlug;
-            if (isEdit) {
-                await updateEvent.mutateAsync(buildPayload());
-            } else {
-                const created = await createEvent.mutateAsync(buildPayload());
-                slug = created.slug;
-            }
-            if (slug) {
-                await publishEvent.mutateAsync(slug);
-            }
-            Alert.alert(t('eventForm.publishedTitle'), t('eventForm.publishedMessage'));
-            router.back();
-        } catch (error) {
-            reportError(error, t('eventForm.publishError'));
-        }
-    };
-
-    const busy = createEvent.isPending || updateEvent.isPending || publishEvent.isPending;
+    const handleSaveDraft = () => save(false);
+    const handlePublish = () => save(true);
+    const busy = submitting || coverUploading;
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
@@ -282,15 +290,15 @@ function EventForm({
                             numberOfLines={4}
                             style={styles.textArea}
                         />
-                        {event ? (
-                            <ImagePickerField
+                        <ImagePickerField
                                 label={t('eventForm.coverLabel')}
                                 purpose="event_cover"
-                                event={event.slug}
-                                currentUrl={event.cover_image_url}
+                                event={event?.slug}
+                                currentUrl={event?.cover_image_url}
+                                onUploadingChange={setCoverUploading}
+                                onPreparedChange={!event ? setPreparedCover : undefined}
                                 onChange={setCoverKey}
                             />
-                        ) : null}
                     </SectionCard>
 
                     {/* 2. Cuándo y dónde */}
@@ -443,7 +451,7 @@ function EventForm({
 
                     {/* Actions */}
                     <View style={styles.actions}>
-                        {isDraft && (
+                        {isDraft && (!isEdit || event?.viewer?.can_publish) && (
                             <Button
                                 title={t('eventForm.publish')}
                                 icon="megaphone-outline"
@@ -577,7 +585,8 @@ function DateTimeField({
     const [open, setOpen] = useState(false);
     const now = new Date();
     const currentYear = now.getFullYear();
-    const years = Array.from({ length: 4 }, (_, i) => currentYear + i);
+    const firstYear = Math.min(currentYear, parseIso(value)?.year ?? currentYear);
+    const years = Array.from({ length: currentYear + 4 - firstYear }, (_, i) => firstYear + i);
 
     const parsed = parseIso(value);
     const [draft, setDraft] = useState<DateParts>(
@@ -593,7 +602,7 @@ function DateTimeField({
     const daysInMonth = new Date(draft.year, draft.month, 0).getDate();
     const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
     const hours = Array.from({ length: 24 }, (_, i) => i);
-    const minutes = [0, 15, 30, 45];
+    const minutes = Array.from({ length: 60 }, (_, i) => i);
 
     const confirm = () => {
         const safeDay = Math.min(draft.day, daysInMonth);
@@ -611,6 +620,8 @@ function DateTimeField({
         <View style={styles.dtWrap}>
             <FieldLabel>{label}</FieldLabel>
             <TouchableOpacity
+                accessibilityLabel={label}
+                accessibilityRole="button"
                 style={[styles.dtField, error && styles.dtFieldError]}
                 onPress={handleOpen}
                 activeOpacity={0.7}
@@ -664,6 +675,8 @@ function Wheel({
                     return (
                         <TouchableOpacity
                             key={item}
+                            accessibilityLabel={`${label}: ${format(item)}`}
+                            accessibilityRole="button"
                             style={[styles.wheelItem, isSel && styles.wheelItemSelected]}
                             onPress={() => onSelect(item)}
                         >

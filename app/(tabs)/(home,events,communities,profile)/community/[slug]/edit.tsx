@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -53,7 +53,9 @@ export default function EditCommunityScreen() {
     const update = useUpdateCommunity(slug ?? '');
 
     const community = communityQuery.data;
-    const canEdit = !!community?.viewer?.is_owner;
+    const canEdit = !!community?.viewer?.can_edit;
+    const [avatarUploading, setAvatarUploading] = useState(false);
+    const [coverUploading, setCoverUploading] = useState(false);
 
     const schema = useMemo(
         () =>
@@ -79,22 +81,22 @@ export default function EditCommunityScreen() {
             name: '',
             description: '',
             visibility: 'public_request',
-            avatar_key: null,
-            cover_key: null,
+            avatar_key: undefined,
+            cover_key: undefined,
         },
     });
 
     useEffect(() => {
-        if (community) {
+        if (community && !isDirty) {
             reset({
                 name: community.name ?? '',
                 description: community.description ?? '',
                 visibility: community.visibility,
-                avatar_key: null,
-                cover_key: null,
+                avatar_key: undefined,
+                cover_key: undefined,
             });
         }
-    }, [community, reset]);
+    }, [community, reset, isDirty]);
 
     useEffect(() => {
         if (community && !canEdit) {
@@ -107,6 +109,7 @@ export default function EditCommunityScreen() {
     }, [community, canEdit, router, t]);
 
     const onSubmit = async (values: FormValues) => {
+        if (avatarUploading || coverUploading) return;
         try {
             await update.mutateAsync({
                 name: values.name.trim(),
@@ -132,6 +135,10 @@ export default function EditCommunityScreen() {
             }
         }
     };
+
+    if (communityQuery.isError) {
+        return <SafeAreaView style={styles.centered}><Text>{t('community.loadError')}</Text><Button title={t('common.back')} onPress={() => router.back()} /></SafeAreaView>;
+    }
 
     if (communityQuery.isLoading || !community) {
         return (
@@ -237,6 +244,7 @@ export default function EditCommunityScreen() {
                         community={slug}
                         currentUrl={community?.avatar_url}
                         shape="avatar"
+                        onUploadingChange={setAvatarUploading}
                         onChange={(key) => setValue('avatar_key', key, { shouldDirty: true })}
                     />
                     <ImagePickerField
@@ -244,6 +252,7 @@ export default function EditCommunityScreen() {
                         purpose="community_cover"
                         community={slug}
                         currentUrl={community?.cover_image_url}
+                        onUploadingChange={setCoverUploading}
                         onChange={(key) => setValue('cover_key', key, { shouldDirty: true })}
                     />
                     <Button
@@ -255,7 +264,7 @@ export default function EditCommunityScreen() {
                             void handleSubmit(onSubmit)();
                         }}
                         loading={update.isPending}
-                        disabled={!isDirty}
+                        disabled={!isDirty || avatarUploading || coverUploading}
                     />
                 </ScrollView>
             </KeyboardAvoidingView>

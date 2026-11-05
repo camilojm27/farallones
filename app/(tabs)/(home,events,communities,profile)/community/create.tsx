@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
     Alert,
     KeyboardAvoidingView,
@@ -17,7 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import FormTextField from '../../../../components/FormTextField';
 import { VisibilityBadge } from '../../../../components/VisibilityBadge';
-import { useCreateCommunity } from '../../../../hooks/useCommunity';
+import { useCreateCommunity, useUpdateCommunity, useSaveCommunityImages } from '../../../../hooks/useCommunity';
 import { visibilityLabel } from '../../../../utils/labels';
 import type { CommunityVisibility } from '../../../../types';
 import { useThemedStyles } from '../../../../hooks/useThemedStyles';
@@ -26,6 +26,9 @@ import { Button, ScreenHeader } from '../../../../components/ui';
 import { textStyles } from '../../../../constants/typography';
 import { spacing } from '../../../../constants/spacing';
 import { radii } from '../../../../constants/radii';
+import { ImagePickerField } from '../../../../components/ImagePickerField';
+import { MediaService } from '../../../../services/MediaService';
+import type { PreparedImage } from '../../../../hooks/useImageUpload';
 
 type FormValues = {
     name: string;
@@ -42,7 +45,17 @@ export default function CreateCommunityScreen() {
   const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
-    const { mutateAsync, isPending } = useCreateCommunity();
+    const create = useCreateCommunity();
+    const attachImages = useSaveCommunityImages();
+    const [createdSlug, setCreatedSlug] = useState<string>();
+    const update = useUpdateCommunity(createdSlug ?? '');
+    const savedSlug = useRef<string | undefined>(undefined);
+    const submitLock = useRef(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [avatar, setAvatar] = useState<PreparedImage | null>(null);
+    const [cover, setCover] = useState<PreparedImage | null>(null);
+    const [avatarPreparing, setAvatarPreparing] = useState(false);
+    const [coverPreparing, setCoverPreparing] = useState(false);
 
     const schema = useMemo(
         () =>
@@ -75,12 +88,36 @@ export default function CreateCommunityScreen() {
     });
 
     const onSubmit = async (values: FormValues) => {
+        if (submitLock.current || avatarPreparing || coverPreparing) return;
+        submitLock.current = true;
+        setSubmitting(true);
         try {
-            const community = await mutateAsync({
+            const payload = {
                 name: values.name.trim(),
                 description: values.description?.trim() || null,
                 visibility: values.visibility,
-                                            });
+            };
+            const community = savedSlug.current
+                ? await update.mutateAsync(payload)
+                : await create.mutateAsync(payload);
+            savedSlug.current = community.slug;
+            setCreatedSlug(community.slug);
+            // Media keys require an existing community, so stage the photos
+            // locally and attach them after creation.
+            const media: { avatar_key?: string; cover_key?: string } = {};
+            for (const [purpose, image, field] of [
+                ['community_avatar', avatar, 'avatar_key'],
+                ['community_cover', cover, 'cover_key'],
+            ] as const) {
+                if (!image) continue;
+                const signed = await MediaService.sign({ purpose, community: community.slug, content_type: image.contentType, byte_size: image.byteSize });
+                media[field] = await MediaService.upload(signed, image.uri, image.contentType);
+            }
+            if (Object.keys(media).length) {
+                // The slug is returned by create; the update hook will bind it
+                // on retries, while this first attachment supplies it directly.
+                await attachImages.mutateAsync({ slug: community.slug, payload: media });
+            }
             router.replace(`/community/${community.slug}`);
         } catch (error: any) {
             const validationErrors = error?.response?.data?.errors;
@@ -95,6 +132,9 @@ export default function CreateCommunityScreen() {
             } else {
                 Alert.alert(t('createCommunity.errorTitle'), message);
             }
+        } finally {
+            submitLock.current = false;
+            setSubmitting(false);
         }
     };
 
@@ -185,6 +225,9 @@ export default function CreateCommunityScreen() {
                         )}
                     />
 
+                    <Text style={styles.sectionLabel}>{t('createCommunity.imagesLabel')}</Text>
+                    <ImagePickerField label={t('createCommunity.avatarLabel')} purpose="community_avatar" shape="avatar" onPreparedChange={setAvatar} onUploadingChange={setAvatarPreparing} onChange={() => {}} />
+                    <ImagePickerField label={t('createCommunity.coverLabel')} purpose="community_cover" onPreparedChange={setCover} onUploadingChange={setCoverPreparing} onChange={() => {}} />
                     <Button
                         title={t('createCommunity.submit')}
                         icon="add-circle-outline"
@@ -194,7 +237,8 @@ export default function CreateCommunityScreen() {
                         onPress={() => {
                             void handleSubmit(onSubmit)();
                         }}
-                        loading={isPending}
+                        loading={submitting}
+                        disabled={avatarPreparing || coverPreparing}
                     />
                 </ScrollView>
             </KeyboardAvoidingView>

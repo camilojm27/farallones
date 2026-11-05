@@ -5,9 +5,11 @@ import {
     type UpdateCommunityPayload,
 } from '../services/CommunityService';
 import type { CommunityJoinRequestPayload } from '../types';
+import { feedKeys } from './useFeed';
 
 export const communityKeys = {
     all: ['communities'] as const,
+    mine: () => [...communityKeys.all, 'mine'] as const,
     list: () => [...communityKeys.all, 'list'] as const,
     detail: (slug: string) => [...communityKeys.all, 'detail', slug] as const,
     joinForm: (slug: string) => [...communityKeys.all, slug, 'join-form'] as const,
@@ -20,6 +22,10 @@ export function useCommunityList() {
         queryKey: communityKeys.list(),
         queryFn: CommunityService.listCommunities,
     });
+}
+
+export function useMyCommunities() {
+    return useQuery({ queryKey: communityKeys.mine(), queryFn: CommunityService.myCommunities });
 }
 
 export function useCommunity(slug: string | undefined) {
@@ -69,6 +75,9 @@ export function useCreateCommunity() {
         mutationFn: (payload: CreateCommunityPayload) => CommunityService.create(payload),
         onSuccess: (community) => {
             qc.invalidateQueries({ queryKey: communityKeys.list() });
+            qc.invalidateQueries({ queryKey: communityKeys.mine() });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: ['events'] });
             qc.setQueryData(communityKeys.detail(community.slug), community);
         },
     });
@@ -80,6 +89,9 @@ export function useUpdateCommunity(slug: string) {
         mutationFn: (payload: UpdateCommunityPayload) => CommunityService.update(slug, payload),
         onSuccess: (community) => {
             qc.invalidateQueries({ queryKey: communityKeys.list() });
+            qc.invalidateQueries({ queryKey: communityKeys.mine() });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: ['events'] });
             qc.setQueryData(communityKeys.detail(community.slug), community);
             if (community.slug !== slug) {
                 qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
@@ -95,6 +107,9 @@ export function useJoinCommunity(slug: string) {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
             qc.invalidateQueries({ queryKey: communityKeys.list() });
+            qc.invalidateQueries({ queryKey: communityKeys.mine() });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: ['events'] });
         },
     });
 }
@@ -117,6 +132,46 @@ export function useLeaveCommunity(slug: string) {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
             qc.invalidateQueries({ queryKey: communityKeys.list() });
+            qc.invalidateQueries({ queryKey: communityKeys.mine() });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: ['events'] });
+        },
+    });
+}
+
+export function useDeleteCommunity(slug: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: () => CommunityService.remove(slug),
+        onSuccess: () => {
+            qc.removeQueries({ queryKey: communityKeys.detail(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.all });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: ['events'] });
+        },
+    });
+}
+
+export function useCancelJoinRequest(slug: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (requestId: number) => CommunityService.cancelJoinRequest(requestId),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.joinForm(slug) });
+        },
+    });
+}
+
+export function useSaveCommunityImages() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({ slug, payload }: { slug: string; payload: UpdateCommunityPayload }) => CommunityService.update(slug, payload),
+        onSuccess: (community) => {
+            qc.setQueryData(communityKeys.detail(community.slug), community);
+            qc.invalidateQueries({ queryKey: communityKeys.list() });
+            qc.invalidateQueries({ queryKey: communityKeys.mine() });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
         },
     });
 }

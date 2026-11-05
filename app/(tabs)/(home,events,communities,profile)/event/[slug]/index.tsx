@@ -17,7 +17,7 @@ import Animated from "react-native-reanimated";
 import { textStyles } from "../../../../../constants/typography";
 import { radii } from "../../../../../constants/radii";
 import { spacing } from "../../../../../constants/spacing";
-import { Badge, Button, Avatar, IconButton, ListItem, Notice, SectionHeader } from "../../../../../components/ui";
+import { Badge, Button, Avatar, IconButton, ListItem, Notice, SectionHeader, Sheet } from "../../../../../components/ui";
 import {
   useEvent,
   useEventAttendees,
@@ -28,7 +28,7 @@ import {
   useDeleteEvent,
   useReviewEventAttendee,
 } from "../../../../../hooks/useEvent";
-import { pulseAnimation } from "../../../../../utils/animations";
+import { usePulseAnimation } from "../../../../../utils/animations";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -99,6 +99,7 @@ export default function EventDetailScreen() {
   }>();
   const { t } = useTranslation();
   const [refreshing, setRefreshing] = useState(false);
+  const [organizerMenuOpen, setOrganizerMenuOpen] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(registered === "1");
 
   const eventQuery = useEvent(slug);
@@ -112,7 +113,13 @@ export default function EventDetailScreen() {
   const event = eventQuery.data;
   const attendees = attendeesQuery.data ?? [];
   const visible = visibleAttendees(attendees);
-  const pendingReview = event?.viewer?.can_edit ? pendingReviewAttendees(attendees) : [];
+  const canApprove = (attendee: EventAttendee) =>
+    (attendee.status !== 'pending_approval' || !!event?.viewer?.can_review_approvals) &&
+    (attendee.verification_status !== 'pending_verification' || !!event?.viewer?.can_verify_attendees);
+  const canReject = (attendee: EventAttendee) =>
+    (attendee.status === 'pending_approval' && !!event?.viewer?.can_review_approvals) ||
+    (attendee.verification_status === 'pending_verification' && !!event?.viewer?.can_verify_attendees);
+  const pendingReview = pendingReviewAttendees(attendees).filter(canReject);
   const loading = eventQuery.isLoading;
   const error = eventQuery.error;
 
@@ -123,13 +130,13 @@ export default function EventDetailScreen() {
 
   // Only fetch the registration form for users who haven't registered yet, so we
   // can decide whether "Asistir" can POST directly or must open the form screen.
-  const formQuery = useEventRegistrationForm(slug, !!event && !isRegistered);
+  const formQuery = useEventRegistrationForm(slug, !!event?.viewer?.can_register && !isRegistered);
   const registerMutation = useRegisterForEvent(slug!);
   const pendingFields = formQuery.data?.requirements?.filter((r) => !r.already_satisfied) ?? [];
   const canDirectRegister = !!formQuery.data && pendingFields.length === 0;
 
   // Heartbeat on the primary CTA, per the design guidelines.
-  const heartbeat = pulseAnimation(1.04, 1000);
+  const heartbeat = usePulseAnimation(1.04, 1000);
   useEffect(() => {
     if (!isRegistered) {
       heartbeat.start();
@@ -155,6 +162,7 @@ export default function EventDetailScreen() {
         { extra_data: {} },
         {
           onSuccess: () => setShowConfirmation(true),
+          onError: reportActionError,
         },
       );
     } else {
@@ -162,9 +170,11 @@ export default function EventDetailScreen() {
     }
   };
 
+  const reportActionError = (error: any) => Alert.alert(t('eventForm.errorTitle'), error?.response?.data?.message ?? t('event.actionError'));
+
   const handleChangeStatus = (status: "maybe" | "going" | "not_going") => {
     if (!reg) return;
-    updateAttendance.mutate({ attendeeId: reg.id, status });
+    updateAttendance.mutate({ attendeeId: reg.id, status }, { onError: reportActionError });
   };
 
   const handleEdit = () => {
@@ -179,7 +189,7 @@ export default function EventDetailScreen() {
       t("event.cancelEventMessage"),
       [
         { text: t("common.back"), style: "cancel" },
-        { text: t("event.cancelEventConfirm"), style: "destructive", onPress: () => cancelEvent.mutate() },
+        { text: t("event.cancelEventConfirm"), style: "destructive", onPress: () => cancelEvent.mutate(undefined, { onError: reportActionError }) },
       ],
     );
   };
@@ -190,22 +200,12 @@ export default function EventDetailScreen() {
       {
         text: t("event.delete"),
         style: "destructive",
-        onPress: () => deleteEvent.mutate(undefined, { onSuccess: () => router.back() }),
+        onPress: () => deleteEvent.mutate(undefined, {
+          onSuccess: () => router.dismissTo(communitySlug ? `/community/${communitySlug}` : '/(events)/events'),
+          onError: reportActionError,
+        }),
       },
     ]);
-  };
-
-  const handleOrganizerMenu = () => {
-    if (!event) return;
-    const buttons: { text: string; style?: "cancel" | "destructive"; onPress?: () => void }[] = [
-      { text: t("event.editEvent"), onPress: handleEdit },
-    ];
-    if (event.status !== "cancelled") {
-      buttons.push({ text: t("event.cancelEventConfirm"), onPress: handleCancelEvent });
-    }
-    buttons.push({ text: t("event.deleteEventTitle"), style: "destructive", onPress: handleDeleteEvent });
-    buttons.push({ text: t("common.close"), style: "cancel" });
-    Alert.alert(t("event.organizerMenu"), undefined, buttons);
   };
 
   const handleReviewAttendee = (attendee: EventAttendee, action: "approve" | "reject") => {
@@ -224,7 +224,7 @@ export default function EventDetailScreen() {
         {
           text: isApprove ? t("event.approve") : t("event.reject"),
           style: isApprove ? "default" : "destructive",
-          onPress: () => reviewAttendee.mutate({ attendeeId: attendee.id, action }),
+          onPress: () => reviewAttendee.mutate({ attendeeId: attendee.id, action }, { onError: reportActionError }),
         },
       ],
     );
@@ -281,11 +281,11 @@ export default function EventDetailScreen() {
               onPress={() => router.back()}
               accessibilityLabel={t("common.back")}
             />
-            {event.viewer?.can_edit && (
+            {(event.viewer?.can_edit || event.viewer?.can_cancel || event.viewer?.can_delete) && (
               <IconButton
                 icon="ellipsis-horizontal"
                 variant="onImage"
-                onPress={handleOrganizerMenu}
+                onPress={() => setOrganizerMenuOpen(true)}
                 accessibilityLabel={t("common.edit")}
               />
             )}
@@ -390,6 +390,8 @@ export default function EventDetailScreen() {
                   key={a.id}
                   attendee={a}
                   loading={reviewAttendee.isPending}
+                  canApprove={canApprove(a)}
+                  canReject={canReject(a)}
                   onApprove={() => handleReviewAttendee(a, "approve")}
                   onReject={() => handleReviewAttendee(a, "reject")}
                 />
@@ -422,7 +424,7 @@ export default function EventDetailScreen() {
         {event.status === "cancelled" ? (
           <Text style={styles.bottomNote}>{t("event.cancelledBanner")}</Text>
         ) : event.status === "draft" ? (
-          <Button title={t("event.editPublish")} onPress={handleEdit} variant="primary" style={styles.attendButton} />
+          event.viewer?.can_edit ? <Button title={t("event.editPublish")} onPress={handleEdit} variant="primary" style={styles.attendButton} /> : null
         ) : !isRegistered && event.viewer?.can_register === false ? (
           // Only members can register: say so, and offer the way in.
           <View style={styles.ctaRow}>
@@ -478,6 +480,11 @@ export default function EventDetailScreen() {
           <Text style={styles.bottomNote}>{statusNote(reg!.status, t)}</Text>
         )}
       </View>
+      <Sheet visible={organizerMenuOpen} onClose={() => setOrganizerMenuOpen(false)} title={t('event.organizerMenu')}>
+        {event.viewer?.can_edit && <ListItem leading="create-outline" title={t('event.editEvent')} onPress={() => { setOrganizerMenuOpen(false); handleEdit(); }} />}
+        {event.viewer?.can_cancel && event.status !== 'cancelled' && <ListItem leading="close-circle-outline" title={t('event.cancelEventConfirm')} onPress={() => { setOrganizerMenuOpen(false); handleCancelEvent(); }} />}
+        {event.viewer?.can_delete && <ListItem leading="trash-outline" title={t('event.deleteEventTitle')} onPress={() => { setOrganizerMenuOpen(false); handleDeleteEvent(); }} />}
+      </Sheet>
     </View>
   );
 }
@@ -496,11 +503,15 @@ function ReviewAttendeeCard({
   loading,
   onApprove,
   onReject,
+  canApprove,
+  canReject,
 }: {
   attendee: EventAttendee;
   loading: boolean;
   onApprove: () => void;
   onReject: () => void;
+  canApprove: boolean;
+  canReject: boolean;
 }) {
   const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
@@ -536,14 +547,14 @@ function ReviewAttendeeCard({
           size="small"
           style={styles.reviewButton}
           onPress={onReject}
-          disabled={loading}
+          disabled={loading || !canReject}
         />
         <Button
           title={t("event.approve")}
           size="small"
           style={styles.reviewButton}
           onPress={onApprove}
-          disabled={loading}
+          disabled={loading || !canApprove}
         />
       </View>
     </View>
