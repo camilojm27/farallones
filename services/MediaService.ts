@@ -1,4 +1,4 @@
-import axiosLib from "axios";
+import { create as createAxios } from "axios";
 
 import axios from "../utils/axios";
 
@@ -34,7 +34,7 @@ interface SingleResource<T> {
  * every request and forces a JSON content type. Sending it would both break
  * the signature and hand our session token to a third party.
  */
-const bareClient = axiosLib.create();
+const bareClient = createAxios();
 
 export const MediaService = {
   sign: async (payload: SignUploadPayload): Promise<SignedUpload> => {
@@ -54,7 +54,12 @@ export const MediaService = {
       }
     });
 
-    await bareClient.put(signed.upload_url, body, { headers });
+    await bareClient.put(signed.upload_url, body, {
+      headers,
+      // React Native Blobs are not recognized by Axios's default transform.
+      // Forward the native Blob unchanged so the adapter sends image bytes.
+      transformRequest: [(data) => data],
+    });
 
     return signed.key;
   },

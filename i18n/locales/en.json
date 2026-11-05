@@ -402,12 +402,6 @@
     "vCapacity": "Enter a valid capacity.",
     "checkData": "Check the data",
     "errorTitle": "Error",
-    "savedTitle": "Done",
-    "savedMessage": "Event updated.",
-    "draftSavedTitle": "Draft saved",
-    "draftSavedMessage": "Your event was saved as a draft.",
-    "publishedTitle": "Published",
-    "publishedMessage": "Your event is now visible.",
     "saveError": "Couldn't save the event.",
     "publishError": "Couldn't publish the event.",
     "months": [
@@ -464,9 +458,7 @@
     "tryAgain": "Please try again.",
     "members": "Members",
     "pendingVerifications": "Pending verifications",
-    "requiredFields": "Required fields",
-    "soonTitle": "Coming soon",
-    "soonText": "The per-role permission matrix and audit log are coming in future versions."
+    "requiredFields": "Required fields"
   },
   "createCommunity": {
     "title": "New community",
@@ -526,7 +518,14 @@
     "create": "Create",
     "noEvents": "No events scheduled yet.",
     "draft": "Draft",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "cancelRequest": "Cancel request",
+    "cancelRequestMessage": "Cancel your request to join this community?",
+    "cancelRequestError": "Could not cancel the request.",
+    "deleteTitle": "Delete community",
+    "deleteMessage": "The community will be deleted and become unavailable to its members. Continue?",
+    "deleteConfirm": "Delete community",
+    "deleteError": "Could not delete the community."
   },
   "communities": {
     "ownedSection": "Managed by me",
@@ -606,7 +605,8 @@
     "segNotGoing": "Not going",
     "reviewPendingApproval": "Pending approval",
     "reviewPendingVerification": "Pending verification",
-    "reviewExtraData": "Provided {{count}} extra field(s)."
+    "reviewExtraData": "Provided {{count}} extra field(s).",
+    "actionError": "Could not complete the action. Please try again."
   },
   "invite": {
     "loginTitle": "Sign in",

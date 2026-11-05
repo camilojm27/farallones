@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CommunityAdminService } from '../services/CommunityAdminService';
 import { communityKeys } from './useCommunity';
+import { feedKeys } from './useFeed';
 import type { CommunityRoleKey, CreateInvitePayload, VerifyApprovePayload } from '../types';
 
 export const adminKeys = {
@@ -26,7 +27,9 @@ export function useReviewJoinRequest(slug: string) {
                 : CommunityAdminService.rejectJoinRequest(slug, id, reviewNote),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: adminKeys.joinRequests(slug) });
-            qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.all });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: ['events'] });
             qc.invalidateQueries({ queryKey: communityKeys.members(slug) });
         },
     });
@@ -85,7 +88,9 @@ export function useReviewVerification(slug: string) {
                 : CommunityAdminService.rejectVerification(slug, userId, payload?.review_note ?? undefined),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: adminKeys.pendingVerifications(slug) });
-            qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.all });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: ['events'] });
             qc.invalidateQueries({ queryKey: communityKeys.members(slug) });
         },
     });
@@ -100,7 +105,9 @@ export function useUpdateMemberRole(slug: string) {
             CommunityAdminService.updateMemberRole(slug, userId, roleKey),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: communityKeys.members(slug) });
-            qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.all });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: ['events'] });
         },
     });
 }
@@ -111,7 +118,9 @@ export function useRemoveMember(slug: string) {
         mutationFn: (userId: number) => CommunityAdminService.removeMember(slug, userId),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: communityKeys.members(slug) });
-            qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.all });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: ['events'] });
         },
     });
 }
@@ -125,7 +134,9 @@ export function useBanMember(slug: string) {
                 : CommunityAdminService.unbanMember(slug, userId),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: communityKeys.members(slug) });
-            qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.all });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: ['events'] });
         },
     });
 }
@@ -137,7 +148,9 @@ export function useTransferOwnership(slug: string) {
             CommunityAdminService.transferOwnership(slug, targetUserId),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: communityKeys.members(slug) });
-            qc.invalidateQueries({ queryKey: communityKeys.detail(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.all });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: ['events'] });
         },
     });
 }

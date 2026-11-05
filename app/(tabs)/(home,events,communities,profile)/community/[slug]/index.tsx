@@ -25,6 +25,7 @@ import {
     useCommunity,
     useCommunityEvents,
     useLeaveCommunity,
+    useCancelJoinRequest,
 } from '../../../../../hooks/useCommunity';
 import i18n from '../../../../../i18n';
 import type { CommunityEvent } from '../../../../../types';
@@ -70,6 +71,7 @@ export default function CommunityDetailScreen() {
     const eventsQuery = useCommunityEvents(slug);
 
     const leave = useLeaveCommunity(slug ?? '');
+    const cancelRequest = useCancelJoinRequest(slug ?? '');
 
     useEffect(() => {
         if (requestSent === '1' && !requestAlertShownRef.current) {
@@ -95,6 +97,12 @@ export default function CommunityDetailScreen() {
         !!viewer?.can_manage_invites ||
         !!viewer?.can_verify_members ||
         !!viewer?.can_manage_members ||
+        !!viewer?.can_ban_members ||
+        !!viewer?.can_unban_members ||
+        !!viewer?.can_remove_members ||
+        !!viewer?.can_transfer_ownership ||
+        !!viewer?.can_manage_field_requirements ||
+        !!viewer?.can_delete ||
         !!viewer?.can_edit;
     const canCreateEvents = !!viewer?.can_create_events;
 
@@ -152,7 +160,7 @@ export default function CommunityDetailScreen() {
         );
     }
 
-    const actionLoading = leave.isPending;
+    const actionLoading = leave.isPending || cancelRequest.isPending;
     const events = eventsQuery.data ?? [];
 
     return (
@@ -259,6 +267,14 @@ export default function CommunityDetailScreen() {
                                     />
                                 )}
                             </>
+                        ) : viewer?.pending_join_request?.status === 'pending' ? (
+                            <Button title={t('community.cancelRequest')} variant="secondary" loading={actionLoading}
+                                onPress={() => Alert.alert(t('community.cancelRequest'), t('community.cancelRequestMessage'), [
+                                    { text: t('common.back'), style: 'cancel' },
+                                    { text: t('community.cancelRequest'), style: 'destructive', onPress: () => cancelRequest.mutate(viewer.pending_join_request!.id, {
+                                        onError: () => Alert.alert(t('community.errorTitle'), t('community.cancelRequestError')),
+                                    }) },
+                                ])} />
                         ) : (
                             <Button
                                 title={
@@ -355,7 +371,7 @@ export default function CommunityDetailScreen() {
                                             ) : null}
                                         </View>
                                     </View>
-                                    {canCreateEvents ? (
+                                    {event.viewer?.can_edit ? (
                                         <IconButton
                                             icon="create-outline"
                                             size={36}

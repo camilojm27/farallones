@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FieldRequirementService } from '../services/FieldRequirementService';
 import { ProfileDataService } from '../services/ProfileDataService';
+import { communityKeys } from './useCommunity';
+import { eventKeys } from './useEvent';
 import type { FieldRequirementPayload, FieldRequirementScope } from '../types';
 
 export const fieldRequirementKeys = {
@@ -34,7 +36,11 @@ export function useAddFieldRequirement(scope: FieldRequirementScope, slug: strin
     return useMutation({
         mutationFn: (payload: FieldRequirementPayload) =>
             FieldRequirementService.create(scope, slug, payload),
-        onSuccess: () => qc.invalidateQueries({ queryKey: fieldRequirementKeys.list(scope, slug) }),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: fieldRequirementKeys.list(scope, slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.all });
+            qc.invalidateQueries({ queryKey: eventKeys.all });
+        },
     });
 }
 
@@ -43,7 +49,11 @@ export function useUpdateFieldRequirement(scope: FieldRequirementScope, slug: st
     return useMutation({
         mutationFn: ({ id, ...payload }: FieldRequirementPayload & { id: number }) =>
             FieldRequirementService.update(scope, slug, id, payload),
-        onSuccess: () => qc.invalidateQueries({ queryKey: fieldRequirementKeys.list(scope, slug) }),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: fieldRequirementKeys.list(scope, slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.all });
+            qc.invalidateQueries({ queryKey: eventKeys.all });
+        },
     });
 }
 
@@ -51,6 +61,10 @@ export function useDeleteFieldRequirement(scope: FieldRequirementScope, slug: st
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (id: number) => FieldRequirementService.remove(scope, slug, id),
-        onSuccess: () => qc.invalidateQueries({ queryKey: fieldRequirementKeys.list(scope, slug) }),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: fieldRequirementKeys.list(scope, slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.all });
+            qc.invalidateQueries({ queryKey: eventKeys.all });
+        },
     });
 }

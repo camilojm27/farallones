@@ -55,3 +55,13 @@ export function useCancelSeat(slug: string) {
         onSuccess: () => qc.invalidateQueries({ queryKey: transportKeys.list(slug) }),
     });
 }
+
+export function useUpdateOffer(slug: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({ offerId, payload }: { offerId: number; payload: Partial<OfferSeatPayload> }) =>
+            TransportService.updateOffer(slug, offerId, payload),
+        onSuccess: () => qc.invalidateQueries({ queryKey: transportKeys.list(slug) }),
+    });
+
+}

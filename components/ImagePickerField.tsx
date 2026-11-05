@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../hooks/useTheme";
 import { useThemedStyles } from "../hooks/useThemedStyles";
-import { useImageUpload } from "../hooks/useImageUpload";
+import { useImageUpload, type PreparedImage } from "../hooks/useImageUpload";
 import type { MediaPurpose } from "../services/MediaService";
 import { spacing } from "../constants/spacing";
 import { textStyles } from "../constants/typography";
@@ -31,6 +31,9 @@ interface Props {
   onChange: (key: string | null) => void;
   /** `avatar` crops to a square; `cover` keeps a wide banner. */
   shape?: "avatar" | "cover";
+  onUploadingChange?: (uploading: boolean) => void;
+  /** Stage a new resource's image until the resource has an ID. */
+  onPreparedChange?: (image: PreparedImage | null) => void;
 }
 
 /**
@@ -46,28 +49,36 @@ export function ImagePickerField({
   currentUrl,
   onChange,
   shape = "cover",
+  onUploadingChange,
+  onPreparedChange,
 }: Props) {
   const { t } = useTranslation();
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { pick, reset, isUploading, error, localUri } = useImageUpload(purpose, {
-    community,
-    event,
-  });
+  const [removed, setRemoved] = useState(false);
+  const { pick, reset, isUploading, error, localUri } = useImageUpload(
+    purpose, { community, event }, onPreparedChange,
+  );
+  useEffect(() => {
+    onUploadingChange?.(isUploading);
+  }, [isUploading, onUploadingChange]);
 
-  const preview = localUri ?? currentUrl ?? null;
+  const preview = localUri ?? (removed ? null : currentUrl) ?? null;
   const isAvatar = shape === "avatar";
 
   const handlePick = async () => {
     const key = await pick();
 
     if (key !== null) {
+      setRemoved(false);
       onChange(key);
     }
   };
 
   const handleRemove = () => {
     reset();
+    setRemoved(true);
+    onPreparedChange?.(null);
     onChange(null);
   };
 
@@ -85,6 +96,7 @@ export function ImagePickerField({
       >
         {preview ? (
           <Image
+            accessibilityLabel={label}
             source={{ uri: preview }}
             style={[styles.image, isAvatar ? styles.frameAvatar : styles.frameCover]}
           />

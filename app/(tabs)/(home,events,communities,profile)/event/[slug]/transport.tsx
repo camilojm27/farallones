@@ -24,6 +24,7 @@ import { useVehicles } from "../../../../../hooks/useProfile";
 import {
   useEventVehicles,
   useOfferVehicle,
+  useUpdateOffer,
   useDeactivateOffer,
   useTakeSeat,
   useApproveSeat,
@@ -58,6 +59,7 @@ export default function TransportScreen() {
 
   const [role, setRole] = useState<"passenger" | "driver">("passenger");
   const [offerOpen, setOfferOpen] = useState(false);
+  const [editingOffer, setEditingOffer] = useState<EventVehicleOffer | undefined>();
 
   const takeSeat = useTakeSeat(slug!);
   const approveSeat = useApproveSeat(slug!);
@@ -86,15 +88,17 @@ export default function TransportScreen() {
     });
   };
 
+  const handleActionError = (err: any) => Alert.alert(t('transport.offerError'), err?.response?.data?.message ?? t('transport.tryAgain'));
+
   const handleCancelSeat = (offer: EventVehicleOffer) => {
     if (!offer.my_seat) return;
-    cancelSeat.mutate({ offerId: offer.id, seatId: offer.my_seat.id });
+    cancelSeat.mutate({ offerId: offer.id, seatId: offer.my_seat.id }, { onError: handleActionError });
   };
 
   const handleDeactivate = (offer: EventVehicleOffer) => {
     Alert.alert(t("transport.deactivateTitle"), t("transport.deactivateMessage"), [
       { text: t("common.cancel"), style: "cancel" },
-      { text: t("transport.deactivate"), style: "destructive", onPress: () => deactivateOffer.mutate(offer.id) },
+      { text: t("transport.deactivate"), style: "destructive", onPress: () => deactivateOffer.mutate(offer.id, { onError: handleActionError }) },
     ]);
   };
 
@@ -115,7 +119,7 @@ export default function TransportScreen() {
       {
         text: t("transport.reject"),
         style: "destructive",
-        onPress: () => cancelSeat.mutate({ offerId: offer.id, seatId: seat.id }),
+        onPress: () => cancelSeat.mutate({ offerId: offer.id, seatId: seat.id }, { onError: handleActionError }),
       },
     ]);
   };
@@ -217,7 +221,8 @@ export default function TransportScreen() {
           <DriverView
             myOffers={myOffers}
             loading={vehiclesQuery.isLoading}
-            onAdd={() => setOfferOpen(true)}
+            onAdd={() => { setEditingOffer(undefined); setOfferOpen(true); }}
+            onEdit={(offer) => { setEditingOffer(offer); setOfferOpen(true); }}
             onDeactivate={handleDeactivate}
             onApproveSeat={handleApproveSeat}
             onRejectSeat={handleRejectSeat}
@@ -227,6 +232,8 @@ export default function TransportScreen() {
       </ScrollView>
 
       <OfferSheet
+        key={`${offerOpen}-${editingOffer?.id ?? "new"}`}
+        existing={editingOffer}
         visible={offerOpen}
         onClose={() => setOfferOpen(false)}
         slug={slug!}
@@ -421,6 +428,7 @@ function DriverView({
   myOffers,
   loading,
   onAdd,
+  onEdit,
   onDeactivate,
   onApproveSeat,
   onRejectSeat,
@@ -429,6 +437,7 @@ function DriverView({
   myOffers: EventVehicleOffer[];
   loading: boolean;
   onAdd: () => void;
+  onEdit: (offer: EventVehicleOffer) => void;
   onDeactivate: (offer: EventVehicleOffer) => void;
   onApproveSeat: (offer: EventVehicleOffer, seat: EventVehicleSeatInfo) => void;
   onRejectSeat: (offer: EventVehicleOffer, seat: EventVehicleSeatInfo) => void;
@@ -513,6 +522,7 @@ function DriverView({
               <Text style={styles.noPassengers}>{t("transport.noPassengers")}</Text>
             )}
 
+            <Button title={t('common.edit')} variant="secondary" size="small" onPress={() => onEdit(offer)} />
             <Button
               title={t("transport.deactivateTitle")}
               icon="close-circle-outline"
@@ -544,27 +554,30 @@ function OfferSheet({
   onClose,
   slug,
   eventStartsAt,
+  existing,
 }: {
   visible: boolean;
   onClose: () => void;
   slug: string;
   eventStartsAt: string | null;
+  existing?: EventVehicleOffer;
 }) {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const vehiclesQuery = useVehicles();
   const offer = useOfferVehicle(slug);
+  const updateOffer = useUpdateOffer(slug);
   const vehicles = vehiclesQuery.data ?? [];
 
-  const [vehicleId, setVehicleId] = useState<number | null>(null);
-  const [seats, setSeats] = useState("");
-  const [pickupLocation, setPickupLocation] = useState("");
-  const [pickupTime, setPickupTime] = useState("");
-  const [notes, setNotes] = useState("");
-  const [requiresApproval, setRequiresApproval] = useState(false);
+  const [vehicleId, setVehicleId] = useState<number | null>(existing?.vehicle?.id ?? null);
+  const [seats, setSeats] = useState(existing ? String(existing.seats_offered) : "");
+  const [pickupLocation, setPickupLocation] = useState(existing?.pickup_location ?? "");
+  const [pickupTime, setPickupTime] = useState(formatTime(existing?.pickup_time ?? null) ?? "");
+  const [notes, setNotes] = useState(existing?.notes ?? "");
+  const [requiresApproval, setRequiresApproval] = useState(existing?.requires_approval ?? false);
 
-  const selectedVehicle = vehicles.find((v) => v.id === vehicleId) ?? null;
+  const selectedVehicle = vehicles.find((v) => v.id === vehicleId) ?? existing?.vehicle ?? null;
 
   const reset = () => {
     setVehicleId(null);
@@ -579,7 +592,7 @@ function OfferSheet({
     if (!pickupTime.trim()) return null;
     const m = /^(\d{1,2}):(\d{2})$/.exec(pickupTime.trim());
     const datePart = (eventStartsAt ?? "").slice(0, 10);
-    if (!m || !datePart) return false; // invalid
+    if (!m || !datePart || Number(m[1]) > 23 || Number(m[2]) > 59) return false; // invalid
     return `${datePart}T${pad2(Number(m[1]))}:${m[2]}:00`;
   };
 
@@ -588,8 +601,8 @@ function OfferSheet({
       Alert.alert(t("transport.chooseVehicleTitle"), t("transport.chooseVehicleMessage"));
       return;
     }
-    const seatsInt = parseInt(seats, 10);
-    if (!seatsInt || seatsInt < 1) {
+    const seatsInt = Number(seats);
+    if (!Number.isInteger(seatsInt) || seatsInt < 1) {
       Alert.alert(t("transport.invalidSeatsTitle"), t("transport.invalidSeatsMessage"));
       return;
     }
@@ -603,14 +616,15 @@ function OfferSheet({
       return;
     }
     try {
-      await offer.mutateAsync({
-        vehicle_id: selectedVehicle.id,
+      const payload = {
         seats_offered: seatsInt,
         pickup_location: pickupLocation.trim() || null,
         pickup_time: pickup,
         notes: notes.trim() || null,
         requires_approval: requiresApproval,
-      });
+      };
+      if (existing) await updateOffer.mutateAsync({ offerId: existing.id, payload });
+      else await offer.mutateAsync({ ...payload, vehicle_id: selectedVehicle.id });
       reset();
       onClose();
     } catch (err: any) {
@@ -626,7 +640,7 @@ function OfferSheet({
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={t("transport.offerSheetTitle")}>
+    <Sheet visible={visible} onClose={onClose} title={existing ? t("common.edit") : t("transport.offerSheetTitle")}>
       <View style={styles.sheetBody}>
         {vehicles.length === 0 ? (
           <View style={styles.noVehicles}>
@@ -644,7 +658,7 @@ function OfferSheet({
         ) : (
           <>
             <Text style={styles.sheetLabel}>{t("transport.vehicle")}</Text>
-            {vehicles.map((v: UserVehicle) => {
+            {(existing ? [] : vehicles).map((v: UserVehicle) => {
               const selected = v.id === vehicleId;
               return (
                 <TouchableOpacity
@@ -720,10 +734,10 @@ function OfferSheet({
             </View>
 
             <Button
-              title={t("transport.publishOffer")}
+              title={existing ? t("eventForm.saveChanges") : t("transport.publishOffer")}
               variant="primary"
               onPress={handleSubmit}
-              loading={offer.isPending}
+              loading={offer.isPending || updateOffer.isPending}
               style={{ marginTop: spacing.md }}
             />
           </>

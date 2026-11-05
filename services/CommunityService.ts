@@ -6,6 +6,7 @@ import type {
     CommunityJoinRequestPayload,
     CommunityMember,
     CommunityVisibility,
+    JoinRequest,
 } from '../types';
 
 export interface CreateCommunityPayload {
@@ -75,9 +76,25 @@ export const CommunityService = {
         return response.data.data;
     },
 
-    join: async (slug: string): Promise<{ message: string }> => {
-        const response = await axios.post(`/communities/${slug}/join`, {});
-        return response.data;
+    remove: async (slug: string): Promise<void> => {
+        await axios.delete(`/communities/${slug}`);
+    },
+
+    myCommunities: async (): Promise<Community[]> => {
+        const response = await axios.get<PaginatedResource<{ community: Community }>>('/me/communities');
+        return (response.data.data ?? []).map((entry) => entry.community);
+    },
+
+    cancelJoinRequest: async (requestId: number): Promise<JoinRequest> => {
+        const response = await axios.delete<SingleResource<JoinRequest>>(`/me/join-requests/${requestId}`);
+        return response.data.data;
+    },
+
+    join: async (slug: string, payload: CommunityJoinRequestPayload = {}): Promise<JoinRequest> => {
+        const response = await axios.post<SingleResource<JoinRequest>>(`/communities/${slug}/join`, {
+            ...payload, extra_data: payload.extra_data ?? {}, source: payload.source ?? 'mobile_app',
+        });
+        return response.data.data;
     },
 
     getJoinForm: async (slug: string): Promise<CommunityJoinFormResponse> => {
@@ -105,11 +122,18 @@ export const CommunityService = {
         slug: string,
         params: { search?: string; role_key?: string; status?: string } = {},
     ): Promise<CommunityMember[]> => {
-        const response = await axios.get<PaginatedResource<CommunityMember>>(
-            `/communities/${slug}/members`,
-            { params },
-        );
-        return response.data.data ?? [];
+        const members: CommunityMember[] = [];
+        let page = 1;
+        let lastPage = 1;
+        do {
+            const response = await axios.get<PaginatedResource<CommunityMember>>(
+                `/communities/${slug}/members`, { params: { ...params, page, per_page: 100 } },
+            );
+            members.push(...(response.data.data ?? []));
+            lastPage = response.data.meta?.last_page ?? page;
+            page += 1;
+        } while (page <= lastPage);
+        return members;
     },
 
     listUpcomingEvents: async (slug: string): Promise<CommunityEvent[]> => {

@@ -402,12 +402,6 @@
     "vCapacity": "Indica una capacidad válida.",
     "checkData": "Revisa los datos",
     "errorTitle": "Error",
-    "savedTitle": "Listo",
-    "savedMessage": "Evento actualizado.",
-    "draftSavedTitle": "Borrador guardado",
-    "draftSavedMessage": "Tu evento quedó como borrador.",
-    "publishedTitle": "Publicado",
-    "publishedMessage": "Tu evento ya es visible.",
     "saveError": "No se pudo guardar el evento.",
     "publishError": "No se pudo publicar el evento.",
     "months": [
@@ -464,9 +458,7 @@
     "tryAgain": "Intenta de nuevo.",
     "members": "Miembros",
     "pendingVerifications": "Verificaciones pendientes",
-    "requiredFields": "Campos requeridos",
-    "soonTitle": "Próximamente",
-    "soonText": "La matriz de permisos por rol y la auditoría llegarán en próximas versiones."
+    "requiredFields": "Campos requeridos"
   },
   "createCommunity": {
     "title": "Nueva comunidad",
@@ -526,7 +518,14 @@
     "create": "Crear",
     "noEvents": "Aún no hay eventos programados.",
     "draft": "Borrador",
-    "cancelled": "Cancelado"
+    "cancelled": "Cancelado",
+    "cancelRequest": "Cancelar solicitud",
+    "cancelRequestMessage": "¿Quieres cancelar tu solicitud para unirte a esta comunidad?",
+    "cancelRequestError": "No se pudo cancelar la solicitud.",
+    "deleteTitle": "Eliminar comunidad",
+    "deleteMessage": "Se eliminará la comunidad y dejará de estar disponible para sus miembros. ¿Quieres continuar?",
+    "deleteConfirm": "Eliminar comunidad",
+    "deleteError": "No se pudo eliminar la comunidad."
   },
   "communities": {
     "ownedSection": "Administradas por mí",
@@ -606,7 +605,8 @@
     "segNotGoing": "No iré",
     "reviewPendingApproval": "Pendiente por aprobación",
     "reviewPendingVerification": "Pendiente de verificación",
-    "reviewExtraData": "Aportó {{count}} dato(s) adicionales."
+    "reviewExtraData": "Aportó {{count}} dato(s) adicionales.",
+    "actionError": "No se pudo completar la acción. Inténtalo de nuevo."
   },
   "invite": {
     "loginTitle": "Inicia sesión",

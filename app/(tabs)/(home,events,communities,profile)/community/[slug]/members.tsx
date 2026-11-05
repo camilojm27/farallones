@@ -70,7 +70,7 @@ export default function MembersScreen() {
     const viewer = communityQuery.data?.viewer;
     const canManageRoles = !!viewer?.can_manage_members;
     const canRemove = !!viewer?.can_remove_members;
-    const canBan = !!viewer?.can_ban_members;
+    const canBan = !!viewer?.can_ban_members || !!viewer?.can_unban_members;
     const canTransfer = !!viewer?.can_transfer_ownership;
     const hasAnyAction = canManageRoles || canRemove || canBan || canTransfer;
 
@@ -102,6 +102,7 @@ export default function MembersScreen() {
     };
 
     const onToggleBan = (member: CommunityMember) => {
+        if (member.status === 'banned' ? !viewer?.can_unban_members : !viewer?.can_ban_members) return;
         const action = member.status === 'banned' ? 'unban' : 'ban';
         banMember.mutate(
             { userId: member.user_id, action },
@@ -281,7 +282,7 @@ export default function MembersScreen() {
                             />
                         ) : null}
 
-                        {canBan ? (
+                        {(selected.status === 'banned' ? viewer?.can_unban_members : viewer?.can_ban_members) ? (
                             <ActionRow
                                 icon={
                                     selected.status === 'banned'

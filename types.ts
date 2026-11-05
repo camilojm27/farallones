@@ -26,12 +26,17 @@ export interface CommunityViewer {
     // Per-viewer action flags (added by CommunityResource). Optional so older
     // cached payloads still typecheck; treat missing as false in the UI.
     can_edit?: boolean;
+    can_delete?: boolean;
+    pending_join_request?: { id: number; status: string } | null;
     can_review_requests?: boolean;
     can_verify_members?: boolean;
     can_manage_members?: boolean;
     can_ban_members?: boolean;
     can_remove_members?: boolean;
     can_manage_invites?: boolean;
+    can_revoke_invites?: boolean;
+    can_manage_field_requirements?: boolean;
+    can_unban_members?: boolean;
     can_create_events?: boolean;
     can_manage_permissions?: boolean;
     can_transfer_ownership?: boolean;
@@ -89,6 +94,7 @@ export interface CommunityEvent {
     timezone: string | null;
     visibility: string;
     status: string;
+    viewer?: { is_creator: boolean; can_edit: boolean; can_register: boolean; can_publish?: boolean; can_cancel?: boolean; can_delete?: boolean; can_review_approvals?: boolean; can_verify_attendees?: boolean };
 }
 
 export interface CommunityMember {
@@ -112,7 +118,7 @@ export interface CommunityMember {
 // Legacy alias used by older screens
 export type Event = CommunityEvent;
 
-export type EventAttendeeStatus = 'going' | 'maybe' | 'not_going' | 'pending_approval' | 'waitlist';
+export type EventAttendeeStatus = 'going' | 'maybe' | 'not_going' | 'pending_approval' | 'waitlist' | 'rejected';
 export type VerificationStatus = 'approved' | 'pending_verification' | 'rejected' | null;
 
 export interface EventAttendee {
@@ -151,6 +157,11 @@ export interface EventDetail extends CommunityEvent {
     viewer?: {
         is_creator: boolean;
         can_edit: boolean;
+        can_review_approvals?: boolean;
+        can_verify_attendees?: boolean;
+        can_publish?: boolean;
+        can_cancel?: boolean;
+        can_delete?: boolean;
         can_register: boolean;
     };
     registration?: {
@@ -172,6 +183,8 @@ export interface EventFormPayload {
     mode: EventMode;
     location_name?: string | null;
     location_address?: string | null;
+    location_lat?: number | null;
+    location_lng?: number | null;
     virtual_url?: string | null;
     starts_at: string;
     ends_at: string;
