@@ -33,9 +33,21 @@ export function deepLinkPath(url: string | null | undefined): string | null {
 
     const [, authority, rest] = match;
     const isWeb = /^https?:/i.test(url);
+    if (isWeb) {
+        try {
+            const incoming = new URL(url);
+            if (incoming.origin !== new URL(WEB_ORIGIN).origin || incoming.username || incoming.password) {
+                return null;
+            }
+        } catch {
+            return null;
+        }
+    } else if (!/^farallones:\/\//i.test(url)) {
+        return null;
+    }
     // On the custom scheme the first segment parses as the host
     // (`farallones://c/x` → host `c`), so it belongs to the path.
-    const path = (isWeb ? rest : `/${authority}${rest}`).replace(/\/+$/, '');
+    const path = (isWeb || !authority ? rest : `/${authority}${rest}`).replace(/\/+$/, '');
 
     return DEEP_LINK_PATH.test(path) ? path : null;
 }
