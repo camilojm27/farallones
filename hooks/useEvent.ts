@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EventService } from '../services/EventService';
 import { feedKeys } from './useFeed';
 import { communityKeys } from './useCommunity';
+import { offerPushAfterRegistration } from '../utils/pushNotifications';
 import type {
     EventFormPayload,
     RegisterForEventPayload,
@@ -58,6 +59,8 @@ export function useRegisterForEvent(slug: string) {
             qc.invalidateQueries({ queryKey: communityKeys.all });
             qc.invalidateQueries({ queryKey: feedKeys.all });
             qc.invalidateQueries({ queryKey: eventKeys.discover() });
+            // FARA-26 — the moment push is clearly useful; asks at most once.
+            void offerPushAfterRegistration();
         },
     });
 }

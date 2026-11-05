@@ -8,6 +8,7 @@ import { CommunityService } from '../../services/CommunityService';
 import { feedKeys } from '../useFeed';
 
 jest.mock('../../utils/axios', () => ({ __esModule: true, default: {} }));
+jest.mock('../../utils/pushNotifications', () => ({ offerPushAfterRegistration: jest.fn() }));
 jest.mock('../../services/EventService', () => ({ EventService: { publish: jest.fn(), remove: jest.fn() } }));
 jest.mock('../../services/CommunityService', () => ({ CommunityService: { remove: jest.fn() } }));
 

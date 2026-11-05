@@ -8,6 +8,7 @@ import { setTokenExpiredCallback } from "../utils/axios";
 import SplashScreen from "./splash";
 import { StatusBar } from "expo-status-bar";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { PushNotificationsBridge } from "../components/PushNotificationsBridge";
 import { ThemeProvider as NavigationThemeProvider } from "expo-router/react-navigation";
 import { queryClient } from "../lib/queryClient";
 import { ThemeProvider } from "../context/ThemeContext";
@@ -111,6 +112,7 @@ function RootNavigator() {
       <NavigationThemeProvider value={navigationTheme}>
         <AuthContext.Provider value={{ user, setUser, isOffline, setIsOffline }}>
           <StatusBar style={isDark ? "light" : "dark"} />
+          <PushNotificationsBridge />
           {/*
             The session decides which screens exist. Signed in, the login
             screens are gone from the stack, so Back from Home can never land
