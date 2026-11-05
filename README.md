@@ -77,3 +77,11 @@ Route::post('/register', function (Request $request) {
     ]);
 });
 ```
+
+### API
+
+Set `EXPO_PUBLIC_API_URL` to the backend API base, including `/api/v1`.
+The client also accepts an origin or legacy `/api` base and adds `/api/v1`.
+`EXPO_PUBLIC_BACKEND_URL` remains supported as a fallback. Restart Expo after
+changing environment variables. Incompatible API changes open `/api/v2`;
+existing `/api/v1` contracts remain stable.
