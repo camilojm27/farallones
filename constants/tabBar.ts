@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
 import { spacing } from './spacing';
@@ -7,7 +8,11 @@ import { spacing } from './spacing';
  * screens that have to scroll their last item clear of it.
  */
 export const tabBar = {
-  height: 64,
+  /**
+   * iOS packs icon and label into a slim capsule; Android stacks the label
+   * under a Material 3 indicator, which needs a little more height.
+   */
+  height: Platform.OS === 'ios' ? 64 : 72,
   sideMargin: spacing.lg,
   /** Widest the capsule gets on a tablet before it stops stretching. */
   maxWidth: 440,

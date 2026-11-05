@@ -16,6 +16,7 @@ import type { ThemeTokens } from "../../theme";
  */
 const TAB_ICONS = {
   home: ["home-outline", "home"],
+  events: ["ticket-outline", "ticket"],
   communities: ["people-outline", "people"],
   profile: ["person-circle-outline", "person-circle"],
   settings: ["settings-outline", "settings"],
@@ -59,6 +60,13 @@ export default function TabLayout() {
           options={{
             title: t("tabs.home"),
             tabBarIcon: ({ color, focused }) => <TabIcon symbol="home" color={color} focused={focused} />,
+          }}
+        />
+        <Tabs.Screen
+          name="events"
+          options={{
+            title: t("tabs.events"),
+            tabBarIcon: ({ color, focused }) => <TabIcon symbol="events" color={color} focused={focused} />,
           }}
         />
         <Tabs.Screen

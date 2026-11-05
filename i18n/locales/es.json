@@ -86,6 +86,7 @@
   },
   "tabs": {
     "home": "Inicio",
+    "events": "Eventos",
     "communities": "Comunidades",
     "profile": "Perfil",
     "settings": "Ajustes",
@@ -557,12 +558,10 @@
     "exploreCommunities": "Explorar comunidades",
     "noUpcoming": "No tienes eventos próximos.",
     "discoverEvents": "Descubre eventos",
-    "eventFallback": "Evento",
-    "registered": "Inscrito",
-    "attendeesCount": "{{count}} asistentes",
-    "attendeesCapacity": "{{count}} / {{capacity}} asistentes",
     "greeting": "Hola, {{name}}",
-    "notifications": "Notificaciones"
+    "notifications": "Notificaciones",
+    "nextUp": "Tu próximo plan",
+    "discoverSubtitle": "Abiertos a todos, sin unirte a ninguna comunidad"
   },
   "event": {
     "loadError": "No se pudo cargar el evento",
@@ -755,5 +754,33 @@
     "uploading": "Subiendo…",
     "permissionDenied": "Necesitamos permiso para ver tus fotos. Actívalo en los ajustes del teléfono.",
     "uploadFailed": "No pudimos subir la imagen. Intenta de nuevo."
+  },
+  "events": {
+    "title": "Eventos",
+    "subtitle": "Salidas abiertas a todos y de tus comunidades",
+    "search": "Buscar por evento, lugar o comunidad",
+    "filterAll": "Todos",
+    "filterOpen": "Abiertos a todos",
+    "filterCommunities": "Mis comunidades",
+    "filterRegistered": "Inscrito",
+    "featured": "Destacado",
+    "list": "Próximos eventos",
+    "openToAll": "Abierto a todos",
+    "membersOnly": "Solo miembros",
+    "attend": "Asistir",
+    "registered": "Inscrito",
+    "online": "En línea",
+    "going_one": "{{count}} va",
+    "going_other": "{{count}} van",
+    "spotsLeft_one": "Queda {{count}} cupo",
+    "spotsLeft_other": "Quedan {{count}} cupos",
+    "full": "Cupo lleno",
+    "empty": "Aún no hay eventos próximos.",
+    "emptyFilter": "Ningún evento coincide con tu búsqueda.",
+    "clearFilters": "Ver todos los eventos",
+    "seeAll": "Ver todos",
+    "joinToAttendHint": "Este evento es solo para miembros de la comunidad.",
+    "joinCommunity": "Unirme a la comunidad",
+    "noMembershipNeeded": "No necesitas unirte a la comunidad para asistir."
   }
 }

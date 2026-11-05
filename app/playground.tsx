@@ -17,6 +17,8 @@ import {
   Icon,
 } from "../components/ui";
 import { iconNames } from "../components/ui/Icon";
+import { EventHeroCard, EventRow, EventTile } from "../components/EventCards";
+import type { EventDetail } from "../types";
 import { textStyles } from "../constants/typography";
 import { spacing } from "../constants/spacing";
 import { radii } from "../constants/radii";
@@ -26,6 +28,50 @@ import { useTheme } from "../hooks/useTheme";
 import type { ThemeTokens } from "../theme";
 
 /** Developer reference for the Base-style design system. Not localized. */
+/** Offline sample data so the event cards can be reviewed without a backend. */
+const sampleEvent = (overrides: Partial<EventDetail>): EventDetail => ({
+  id: 1,
+  slug: "sample",
+  title: "Caminata al Páramo de las Hermosas",
+  description: null,
+  cover_image_url: "https://picsum.photos/seed/farallones-paramo/900/700",
+  community: { id: 1, slug: "sample", name: "Senderistas del Valle" },
+  creator_id: 1,
+  mode: "in_person",
+  location: { name: "Parque Natural Farallones", address: null, lat: null, lng: null },
+  virtual_url: null,
+  starts_at: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+  ends_at: null,
+  timezone: null,
+  visibility: "public_open",
+  status: "published",
+  capacity: null,
+  attendee_count: 24,
+  requires_transport: false,
+  ...overrides,
+});
+
+const SAMPLE_EVENTS: EventDetail[] = [
+  sampleEvent({}),
+  sampleEvent({
+    id: 2,
+    title: "Rodada nocturna por la ciudad",
+    cover_image_url: "https://picsum.photos/seed/farallones-bici/900/700",
+    community: { id: 2, slug: "bici", name: "Bici Cali" },
+    visibility: "public_with_community_membership",
+    capacity: 30,
+    attendee_count: 27,
+    starts_at: new Date(Date.now() + 6 * 86_400_000).toISOString(),
+  }),
+  sampleEvent({
+    id: 3,
+    title: "Yoga al amanecer",
+    cover_image_url: null,
+    registration: { id: 1, status: "going", verification_status: null },
+    starts_at: new Date(Date.now() + 9 * 86_400_000).toISOString(),
+  }),
+];
+
 export default function Playground() {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -34,6 +80,21 @@ export default function Playground() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <SectionHeader title="Event cards" />
+        <View style={{ gap: spacing.lg }}>
+          <EventHeroCard event={SAMPLE_EVENTS[0]} onPress={() => {}} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md }}>
+            {SAMPLE_EVENTS.map((event) => (
+              <EventTile key={event.id} event={event} onPress={() => {}} />
+            ))}
+          </ScrollView>
+          <View>
+            {SAMPLE_EVENTS.map((event) => (
+              <EventRow key={event.id} event={event} onPress={() => {}} />
+            ))}
+          </View>
+        </View>
+
         <SectionHeader title="Colors" />
         <View style={styles.colorGrid}>
           {Object.entries(c).map(([name, value]) => (

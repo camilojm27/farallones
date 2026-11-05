@@ -86,6 +86,7 @@
   },
   "tabs": {
     "home": "Home",
+    "events": "Events",
     "communities": "Communities",
     "profile": "Profile",
     "settings": "Settings",
@@ -557,12 +558,10 @@
     "exploreCommunities": "Explore communities",
     "noUpcoming": "You have no upcoming events.",
     "discoverEvents": "Discover events",
-    "eventFallback": "Event",
-    "registered": "Registered",
-    "attendeesCount": "{{count}} attendees",
-    "attendeesCapacity": "{{count}} / {{capacity}} attendees",
     "greeting": "Hi, {{name}}",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "nextUp": "Up next",
+    "discoverSubtitle": "Open to everyone, no community required"
   },
   "event": {
     "loadError": "Couldn't load the event",
@@ -755,5 +754,33 @@
     "uploading": "Uploading…",
     "permissionDenied": "We need permission to see your photos. Enable it in your phone settings.",
     "uploadFailed": "We couldn't upload the image. Try again."
+  },
+  "events": {
+    "title": "Events",
+    "subtitle": "Outings open to everyone and from your communities",
+    "search": "Search by event, place or community",
+    "filterAll": "All",
+    "filterOpen": "Open to all",
+    "filterCommunities": "My communities",
+    "filterRegistered": "Registered",
+    "featured": "Featured",
+    "list": "Upcoming events",
+    "openToAll": "Open to all",
+    "membersOnly": "Members only",
+    "attend": "Attend",
+    "registered": "Registered",
+    "online": "Online",
+    "going_one": "{{count}} going",
+    "going_other": "{{count}} going",
+    "spotsLeft_one": "{{count}} spot left",
+    "spotsLeft_other": "{{count}} spots left",
+    "full": "Full",
+    "empty": "No upcoming events yet.",
+    "emptyFilter": "No events match your search.",
+    "clearFilters": "Show all events",
+    "seeAll": "See all",
+    "joinToAttendHint": "This event is for community members only.",
+    "joinCommunity": "Join the community",
+    "noMembershipNeeded": "You don't need to join the community to attend."
   }
 }

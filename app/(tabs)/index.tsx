@@ -3,7 +3,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  Image,
   Pressable,
   RefreshControl,
 } from "react-native";
@@ -15,26 +14,15 @@ import { AuthContext } from "../../context/AuthContext";
 import { spacing } from "../../constants/spacing";
 import { textStyles } from "../../constants/typography";
 import { radii } from "../../constants/radii";
-import { Badge, Avatar, Button, Card, IconButton, SectionHeader } from "../../components/ui";
+import { Avatar, Button, Card, IconButton, SectionHeader } from "../../components/ui";
 import { Icon, type IconName } from "../../components/ui/Icon";
 import { useFeed } from "../../hooks/useFeed";
-import i18n from "../../i18n";
-import type { Community, EventDetail } from "../../types";
+import type { Community } from "../../types";
+import { EventHeroCard, EventRow, EventTile } from "../../components/EventCards";
 import { useThemedStyles } from "../../hooks/useThemedStyles";
 import { useTheme } from "../../hooks/useTheme";
 import type { ThemeTokens } from "../../theme";
 import { useTabBarClearance } from "../../hooks/useTabBarClearance";
-
-function formatEventDate(iso: string): string {
-  const tag = i18n.language === "en" ? "en-US" : "es-CO";
-  return new Date(iso).toLocaleDateString(tag, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
 export default function Home() {
   const { tokens: c } = useTheme();
@@ -50,6 +38,7 @@ export default function Home() {
   const upcoming = feed?.upcoming_events ?? [];
   const discover = feed?.discover ?? [];
   const isLoading = feedQuery.isLoading;
+  const openEvent = (slug: string) => router.push(`/(event)/${slug}`);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -121,86 +110,47 @@ export default function Home() {
               </ScrollView>
             )}
 
-            <SectionHeader title={t("home.upcomingEvents")} />
+            <SectionHeader title={upcoming.length > 0 ? t("home.nextUp") : t("home.upcomingEvents")} />
             {upcoming.length === 0 ? (
               <EmptyCard
                 icon="calendar-outline"
                 text={t("home.noUpcoming")}
                 ctaLabel={t("home.discoverEvents")}
-                onPress={() => router.push("/(tabs)/communities")}
+                onPress={() => router.push("/(tabs)/events")}
               />
             ) : (
-              upcoming.map((event) => (
-                <EventCard
-                  key={event.id}
-                  event={event}
-                  onPress={() => router.push(`/(event)/${event.slug}`)}
-                />
-              ))
+              <>
+                <EventHeroCard event={upcoming[0]} onPress={() => openEvent(upcoming[0].slug)} />
+                {upcoming.slice(1).map((event) => (
+                  <EventRow key={event.id} event={event} onPress={() => openEvent(event.slug)} />
+                ))}
+              </>
             )}
 
             {discover.length > 0 && (
               <>
-                <SectionHeader title={t("home.discover")} />
-                {discover.map((event) => (
-                  <EventCard
-                    key={event.id}
-                    event={event}
-                    onPress={() => router.push(`/(event)/${event.slug}`)}
-                  />
-                ))}
+                <SectionHeader
+                  title={t("home.discover")}
+                  actionLabel={t("events.seeAll")}
+                  onAction={() => router.push("/(tabs)/events")}
+                />
+                <Text style={styles.sectionHint}>{t("home.discoverSubtitle")}</Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.bleed}
+                  contentContainerStyle={styles.tileRow}
+                >
+                  {discover.map((event) => (
+                    <EventTile key={event.id} event={event} onPress={() => openEvent(event.slug)} />
+                  ))}
+                </ScrollView>
               </>
             )}
           </>
         )}
       </ScrollView>
     </SafeAreaView>
-  );
-}
-
-/**
- * Base's media card: a full-width image with soft corners, then the copy set
- * directly on the page — no frame, no shadow.
- */
-function EventCard({ event, onPress }: { event: EventDetail; onPress: () => void }) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-  const { t } = useTranslation();
-  const registered = event.registration;
-  return (
-    <Pressable
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-      onPress={onPress}
-      accessibilityRole="button"
-    >
-      {event.cover_image_url ? (
-        <Image source={{ uri: event.cover_image_url }} style={styles.cardImage} />
-      ) : (
-        <View style={styles.cardImagePlaceholder}>
-          <Icon name="image-outline" size={32} color={c.textMuted} />
-        </View>
-      )}
-      {registered && (
-        <View style={styles.cardRegisteredBadge}>
-          <Badge label={t("home.registered")} variant="highlight" />
-        </View>
-      )}
-      <View style={styles.cardBody}>
-        <Text style={styles.cardEyebrow} numberOfLines={1}>
-          {event.community?.name ?? t("home.eventFallback")}
-        </Text>
-        <Text style={styles.cardTitle} numberOfLines={2}>
-          {event.title}
-        </Text>
-        <Text style={styles.cardMeta} numberOfLines={1}>
-          {formatEventDate(event.starts_at)}
-          {"  ·  "}
-          {event.capacity
-            ? t("home.attendeesCapacity", { count: event.attendee_count, capacity: event.capacity })
-            : t("home.attendeesCount", { count: event.attendee_count })}
-        </Text>
-      </View>
-    </Pressable>
   );
 }
 
@@ -320,44 +270,16 @@ const makeStyles = (c: ThemeTokens) =>
       ...textStyles.labelSmall,
       color: c.textPrimary,
     },
-    card: {
-      marginBottom: spacing.xl,
+    tileRow: {
+      flexDirection: "row",
+      gap: spacing.md,
+      paddingHorizontal: spacing.screen,
     },
-    cardImage: {
-      width: "100%",
-      aspectRatio: 16 / 9,
-      borderRadius: radii.md,
-      resizeMode: "cover",
-      backgroundColor: c.surfaceMuted,
-    },
-    cardImagePlaceholder: {
-      width: "100%",
-      aspectRatio: 16 / 9,
-      borderRadius: radii.md,
-      backgroundColor: c.surfaceMuted,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    cardRegisteredBadge: {
-      position: "absolute",
-      top: spacing.md,
-      left: spacing.md,
-    },
-    cardBody: {
-      paddingTop: spacing.md,
-      gap: 2,
-    },
-    cardEyebrow: {
-      ...textStyles.labelXSmall,
-      color: c.brand,
-    },
-    cardTitle: {
-      ...textStyles.labelLarge,
-      color: c.textPrimary,
-    },
-    cardMeta: {
+    sectionHint: {
       ...textStyles.paragraphSmall,
       color: c.textSecondary,
+      marginTop: -spacing.xs,
+      marginBottom: spacing.md,
     },
     emptyCard: {
       alignItems: "flex-start",
