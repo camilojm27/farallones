@@ -1,25 +1,17 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FLOATING_NAV, floatingNavBottom } from '../theme';
-
-import { useTheme } from './useTheme';
+import { spacing } from '../constants/spacing';
+import { tabBar, tabBarBottomOffset } from '../constants/tabBar';
 
 /**
- * Room a tab screen must leave at the end of its scrollable content so the
- * navigation never covers the last item.
+ * Room a tab screen leaves at the end of its scrollable content.
  *
- * Aventura's bar floats over the content and reserves nothing, so the screens
- * have to account for the bar, the ridge above it and whatever the system
- * navigation takes. Sobrio's bar is part of the layout and the navigator
- * already reserves its own height, so the screen only adds a little slack.
+ * The tab bar floats over the screen (so content shows through the glass),
+ * which means the navigator reserves no space for it. Screens pad their
+ * scroll content by the capsule's height, its offset from the bottom edge,
+ * and a little slack so the last item never sits under the bar.
  */
 export function useTabBarClearance(): number {
-    const { chrome } = useTheme();
     const insets = useSafeAreaInsets();
-
-    if (chrome.nav !== 'floating') {
-        return 16;
-    }
-
-    return floatingNavBottom(insets.bottom) + FLOATING_NAV.height + FLOATING_NAV.ridgeOverhang;
+    return tabBar.height + tabBarBottomOffset(insets) + spacing.lg;
 }

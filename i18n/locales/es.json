@@ -50,19 +50,9 @@
     }
   },
   "settings": {
-    "title": "Ajustes de Perfil",
-    "subtitle": "Información detallada de tu cuenta",
+    "title": "Ajustes",
     "emptyTitle": "No hay datos de perfil disponibles",
     "emptySubtitle": "Vuelve a iniciar sesión para cargar la información de tu perfil.",
-    "fields": {
-      "first_name": "Nombre",
-      "last_name": "Apellido",
-      "username": "Usuario",
-      "email": "Correo",
-      "phone_number": "Teléfono",
-      "created_at": "Miembro desde",
-      "updated_at": "Última actualización"
-    },
     "language": {
       "title": "Idioma",
       "system": "Sistema",
@@ -71,7 +61,6 @@
       "en": "English"
     },
     "appearance": {
-      "title": "Apariencia",
       "theme": "Tema",
       "mode": "Modo",
       "aventura": "Aventura",
@@ -82,13 +71,20 @@
       "systemHint": "Seguir el ajuste del dispositivo",
       "light": "Claro",
       "dark": "Oscuro"
-    }
+    },
+    "about": {
+      "title": "Acerca de",
+      "version": "Versión",
+      "designSystem": "Sistema de diseño",
+      "madeIn": "Farallones · hecho en Cali para salir al monte."
+    },
+    "preferences": "Preferencias"
   },
   "tabs": {
     "home": "Inicio",
+    "events": "Eventos",
     "communities": "Comunidades",
     "profile": "Perfil",
-    "settings": "Ajustes",
     "offline": "Sin conexión — mostrando datos guardados"
   },
   "country": {
@@ -207,7 +203,8 @@
       "dietary_restrictions": {
         "label": "Restricciones alimentarias"
       }
-    }
+    },
+    "settings": "Ajustes"
   },
   "transport": {
     "title": "Transporte",
@@ -334,7 +331,9 @@
     "allAdded": "Ya agregaste todos los campos del catálogo.",
     "private": "Privado",
     "customFieldSection": "Campo personalizado",
-    "customSoon": "La creación de campos personalizados llegará pronto."
+    "customSoon": "La creación de campos personalizados llegará pronto.",
+    "moveUp": "Subir",
+    "moveDown": "Bajar"
   },
   "eventForm": {
     "editTitle": "Editar evento",
@@ -440,7 +439,7 @@
     "noRequests": "No hay solicitudes pendientes.",
     "profileData": "Aportó {{count}} dato(s) de perfil.",
     "noInvites": "No hay invitaciones activas.",
-    "shareMessage": "Únete a {{name}} en Farallones con el código: {{code}}",
+    "shareMessage": "Únete a {{name}} en Farallones: {{url}}\n\nSi aún no tienes la app, instálala y usa el código: {{code}}",
     "revokeTitle": "Revocar invitación",
     "revokeMessage": "El código dejará de funcionar. ¿Continuar?",
     "revoke": "Revocar",
@@ -491,7 +490,6 @@
     "vTooLong": "Demasiado largo"
   },
   "join": {
-    "title": "Solicitud de ingreso",
     "loadError": "No pudimos cargar el formulario",
     "kicker": "Comunidad",
     "intro": "Envía tu solicitud con los datos que la comunidad necesita revisar.",
@@ -556,10 +554,10 @@
     "exploreCommunities": "Explorar comunidades",
     "noUpcoming": "No tienes eventos próximos.",
     "discoverEvents": "Descubre eventos",
-    "eventFallback": "Evento",
-    "registered": "Inscrito",
-    "attendeesCount": "{{count}} asistentes",
-    "attendeesCapacity": "{{count}} / {{capacity}} asistentes"
+    "greeting": "Hola, {{name}}",
+    "notifications": "Notificaciones",
+    "nextUp": "Tu próximo plan",
+    "discoverSubtitle": "Abiertos a todos, sin unirte a ninguna comunidad"
   },
   "event": {
     "loadError": "No se pudo cargar el evento",
@@ -752,5 +750,33 @@
     "uploading": "Subiendo…",
     "permissionDenied": "Necesitamos permiso para ver tus fotos. Actívalo en los ajustes del teléfono.",
     "uploadFailed": "No pudimos subir la imagen. Intenta de nuevo."
+  },
+  "events": {
+    "title": "Eventos",
+    "subtitle": "Salidas abiertas a todos y de tus comunidades",
+    "search": "Buscar por evento, lugar o comunidad",
+    "filterAll": "Todos",
+    "filterOpen": "Abiertos a todos",
+    "filterCommunities": "Mis comunidades",
+    "filterRegistered": "Inscrito",
+    "featured": "Destacado",
+    "list": "Próximos eventos",
+    "openToAll": "Abierto a todos",
+    "membersOnly": "Solo miembros",
+    "attend": "Asistir",
+    "registered": "Inscrito",
+    "online": "En línea",
+    "going_one": "{{count}} va",
+    "going_other": "{{count}} van",
+    "spotsLeft_one": "Queda {{count}} cupo",
+    "spotsLeft_other": "Quedan {{count}} cupos",
+    "full": "Cupo lleno",
+    "empty": "Aún no hay eventos próximos.",
+    "emptyFilter": "Ningún evento coincide con tu búsqueda.",
+    "clearFilters": "Ver todos los eventos",
+    "seeAll": "Ver todos",
+    "joinToAttendHint": "Este evento es solo para miembros de la comunidad.",
+    "joinCommunity": "Unirme a la comunidad",
+    "noMembershipNeeded": "No necesitas unirte a la comunidad para asistir."
   }
 }

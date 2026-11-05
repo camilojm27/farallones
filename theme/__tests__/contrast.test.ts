@@ -1,5 +1,4 @@
 import { palettes, PALETTES, type ResolvedMode, type ThemeTokens } from '../tokens';
-import { chrome } from '../chrome';
 
 /** WCAG 2.1 relative luminance. */
 function luminance(hex: string): number {
@@ -19,21 +18,17 @@ function contrast(a: string, b: string): number {
     return (hi + 0.05) / (lo + 0.05);
 }
 
-const combos: [string, ThemeTokens, boolean][] = PALETTES.flatMap((palette) =>
+const combos: [string, ThemeTokens][] = PALETTES.flatMap((palette) =>
     (['light', 'dark'] as ResolvedMode[]).map(
-        (mode) =>
-            [`${palette}/${mode}`, palettes[palette][mode], chrome[palette].navLabels] as [
-                string,
-                ThemeTokens,
-                boolean,
-            ],
+        (mode) => [`${palette}/${mode}`, palettes[palette][mode]] as [string, ThemeTokens],
     ),
 );
 
 describe('tab bar contrast', () => {
-    it.each(combos)('%s keeps both tab states legible', (_name, c, hasLabels) => {
-        // Icons need 3:1; a palette that also prints labels needs 4.5:1 text contrast.
-        const floor = hasLabels ? 4.5 : 3;
+    it.each(combos)('%s keeps both tab states legible', (_name, c) => {
+        // Every tab prints its label under the icon, so both states are text
+        // and need the 4.5:1 AA floor.
+        const floor = 4.5;
 
         expect(contrast(c.tabBarActive, c.tabBarBackground)).toBeGreaterThanOrEqual(floor);
         expect(contrast(c.tabBarInactive, c.tabBarBackground)).toBeGreaterThanOrEqual(floor);

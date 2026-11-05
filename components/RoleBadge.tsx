@@ -1,10 +1,12 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { FontAwesome } from '@expo/vector-icons';
+import { Icon, type IconName } from './ui/Icon';
 import { useTranslation } from 'react-i18next';
 import { roleLabel } from '../utils/labels';
 import type { CommunityRoleKey } from '../types';
-import { useThemedStyles } from '../hooks/useThemedStyles';
+import { textStyles } from '../constants/typography';
+import { spacing } from '../constants/spacing';
+import { radii } from '../constants/radii';
 import { useTheme } from '../hooks/useTheme';
 import type { ThemeTokens } from '../theme';
 
@@ -14,102 +16,51 @@ interface Props {
 }
 
 interface RoleStyle {
-    icon: keyof typeof FontAwesome.glyphMap | null;
-    tint: string;
+    icon: IconName | null;
+    fg: string;
     bg: string;
-    border: string;
 }
 
+/** Text always uses an ink or `*Text` token: the plain accents fail AA. */
 const roleStyles = (c: ThemeTokens): Record<string, RoleStyle> => ({
-    owner: {
-        icon: 'star',
-        tint: c.textPrimary,
-        bg: c.warningSubtle,
-        border: c.warningSubtle,
-    },
-    admin: {
-        icon: 'shield',
-        tint: c.brand,
-        bg: c.brandSubtle,
-        border: c.brandSubtleStrong,
-    },
-    moderator: {
-        icon: 'gavel',
-        tint: c.danger,
-        bg: c.dangerSubtle,
-        border: c.danger,
-    },
-    member: {
-        icon: 'user',
-        tint: c.success,
-        bg: c.successSubtle,
-        border: c.success,
-    },
+    owner: { icon: 'star', fg: c.onHighlight, bg: c.highlight },
+    admin: { icon: 'shield-checkmark', fg: c.brand, bg: c.brandSubtle },
+    moderator: { icon: 'hammer', fg: c.dangerText, bg: c.dangerSubtle },
+    member: { icon: 'person', fg: c.textPrimary, bg: c.surfaceMuted },
 });
 
+/** A Base badge naming the viewer's role in a community. */
 export function RoleBadge({ role, size = 'md' }: Props) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
+    const { tokens: c } = useTheme();
     useTranslation(); // re-render on language change so roleLabel stays current
     if (!role) {
         return null;
     }
 
-    const config = roleStyles(c)[role] ?? {
-        icon: null,
-        tint: c.textSecondary,
-        bg: c.border,
-        border: c.border,
-    };
-    const label = roleLabel(role);
+    const config = roleStyles(c)[role] ?? { icon: null, fg: c.textPrimary, bg: c.surfaceMuted };
     const small = size === 'sm';
 
     return (
-        <View
-            style={[
-                styles.badge,
-                {
-                    backgroundColor: config.bg,
-                    borderColor: config.border,
-                },
-                small && styles.badgeSm,
-            ]}
-        >
-            {config.icon ? (
-                <FontAwesome
-                    name={config.icon}
-                    size={small ? 10 : 12}
-                    color={config.tint}
-                    style={{ marginRight: 6 }}
-                />
-            ) : null}
-            <Text style={[styles.label, { color: config.tint }, small && styles.labelSm]}>
-                {label}
+        <View style={[styles.badge, { backgroundColor: config.bg }, small && styles.badgeSm]}>
+            {config.icon ? <Icon name={config.icon} size={small ? 11 : 13} color={config.fg} /> : null}
+            <Text style={[small ? textStyles.labelXSmall : textStyles.labelSmall, { color: config.fg }]}>
+                {roleLabel(role)}
             </Text>
         </View>
     );
 }
 
-const makeStyles = (c: ThemeTokens) =>
-  StyleSheet.create({
+const styles = StyleSheet.create({
     badge: {
         flexDirection: 'row',
         alignItems: 'center',
         alignSelf: 'flex-start',
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 999,
-        borderWidth: 1,
+        gap: spacing.xs,
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+        borderRadius: radii.xs,
     },
     badgeSm: {
-        paddingHorizontal: 10,
-        paddingVertical: 3,
-    },
-    label: {
-        fontSize: 13,
-        fontWeight: '600',
-    },
-    labelSm: {
-        fontSize: 11,
+        paddingVertical: 2,
     },
 });

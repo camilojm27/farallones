@@ -50,19 +50,9 @@
     }
   },
   "settings": {
-    "title": "Profile Settings",
-    "subtitle": "Detailed information about your account",
+    "title": "Settings",
     "emptyTitle": "No profile data available",
     "emptySubtitle": "Sign in again to load your profile information.",
-    "fields": {
-      "first_name": "First name",
-      "last_name": "Last name",
-      "username": "Username",
-      "email": "Email",
-      "phone_number": "Phone",
-      "created_at": "Member since",
-      "updated_at": "Last updated"
-    },
     "language": {
       "title": "Language",
       "system": "System",
@@ -71,7 +61,6 @@
       "en": "English"
     },
     "appearance": {
-      "title": "Appearance",
       "theme": "Theme",
       "mode": "Mode",
       "aventura": "Aventura",
@@ -82,13 +71,20 @@
       "systemHint": "Follow the device setting",
       "light": "Light",
       "dark": "Dark"
-    }
+    },
+    "about": {
+      "title": "About",
+      "version": "Version",
+      "designSystem": "Design system",
+      "madeIn": "Farallones · made in Cali to get you outdoors."
+    },
+    "preferences": "Preferences"
   },
   "tabs": {
     "home": "Home",
+    "events": "Events",
     "communities": "Communities",
     "profile": "Profile",
-    "settings": "Settings",
     "offline": "Offline — showing saved data"
   },
   "country": {
@@ -207,7 +203,8 @@
       "dietary_restrictions": {
         "label": "Dietary restrictions"
       }
-    }
+    },
+    "settings": "Settings"
   },
   "transport": {
     "title": "Transport",
@@ -334,7 +331,9 @@
     "allAdded": "You've already added all catalog fields.",
     "private": "Private",
     "customFieldSection": "Custom field",
-    "customSoon": "Creating custom fields is coming soon."
+    "customSoon": "Creating custom fields is coming soon.",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   },
   "eventForm": {
     "editTitle": "Edit event",
@@ -440,7 +439,7 @@
     "noRequests": "No pending requests.",
     "profileData": "Provided {{count}} profile field(s).",
     "noInvites": "No active invites.",
-    "shareMessage": "Join {{name}} on Farallones with the code: {{code}}",
+    "shareMessage": "Join {{name}} on Farallones: {{url}}\n\nIf you don't have the app yet, install it and use the code: {{code}}",
     "revokeTitle": "Revoke invite",
     "revokeMessage": "The code will stop working. Continue?",
     "revoke": "Revoke",
@@ -491,7 +490,6 @@
     "vTooLong": "Too long"
   },
   "join": {
-    "title": "Join request",
     "loadError": "We couldn't load the form",
     "kicker": "Community",
     "intro": "Send your request with the information the community needs to review.",
@@ -556,10 +554,10 @@
     "exploreCommunities": "Explore communities",
     "noUpcoming": "You have no upcoming events.",
     "discoverEvents": "Discover events",
-    "eventFallback": "Event",
-    "registered": "Registered",
-    "attendeesCount": "{{count}} attendees",
-    "attendeesCapacity": "{{count}} / {{capacity}} attendees"
+    "greeting": "Hi, {{name}}",
+    "notifications": "Notifications",
+    "nextUp": "Up next",
+    "discoverSubtitle": "Open to everyone, no community required"
   },
   "event": {
     "loadError": "Couldn't load the event",
@@ -752,5 +750,33 @@
     "uploading": "Uploading…",
     "permissionDenied": "We need permission to see your photos. Enable it in your phone settings.",
     "uploadFailed": "We couldn't upload the image. Try again."
+  },
+  "events": {
+    "title": "Events",
+    "subtitle": "Outings open to everyone and from your communities",
+    "search": "Search by event, place or community",
+    "filterAll": "All",
+    "filterOpen": "Open to all",
+    "filterCommunities": "My communities",
+    "filterRegistered": "Registered",
+    "featured": "Featured",
+    "list": "Upcoming events",
+    "openToAll": "Open to all",
+    "membersOnly": "Members only",
+    "attend": "Attend",
+    "registered": "Registered",
+    "online": "Online",
+    "going_one": "{{count}} going",
+    "going_other": "{{count}} going",
+    "spotsLeft_one": "{{count}} spot left",
+    "spotsLeft_other": "{{count}} spots left",
+    "full": "Full",
+    "empty": "No upcoming events yet.",
+    "emptyFilter": "No events match your search.",
+    "clearFilters": "Show all events",
+    "seeAll": "See all",
+    "joinToAttendHint": "This event is for community members only.",
+    "joinCommunity": "Join the community",
+    "noMembershipNeeded": "You don't need to join the community to attend."
   }
 }

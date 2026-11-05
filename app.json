@@ -9,14 +9,44 @@
     "scheme": "farallones",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.farallones.app"
+      "bundleIdentifier": "com.farallones.app",
+      "associatedDomains": [
+        "applinks:farallones.vestigio.tech"
+      ]
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.farallones.app"
+      "package": "com.farallones.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "farallones.vestigio.tech",
+              "pathPrefix": "/c/"
+            },
+            {
+              "scheme": "https",
+              "host": "farallones.vestigio.tech",
+              "pathPrefix": "/e/"
+            },
+            {
+              "scheme": "https",
+              "host": "farallones.vestigio.tech",
+              "pathPrefix": "/invite/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"

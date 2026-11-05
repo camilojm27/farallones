@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './ui/Icon';
 import type { Community } from '../types';
 import { VisibilityBadge } from './VisibilityBadge';
 import { RoleBadge } from './RoleBadge';
@@ -29,7 +29,7 @@ export function CommunityCard({ community, onPress }: Props) {
                     />
                 ) : (
                     <View style={[styles.cover, styles.coverPlaceholder]}>
-                        <Ionicons name="people-circle-outline" size={36} color={c.onBrand} />
+                        <Icon name="people-circle-outline" size={36} color={c.onBrand} />
                     </View>
                 )}
                 <View style={styles.avatarWrapper}>
@@ -60,7 +60,7 @@ export function CommunityCard({ community, onPress }: Props) {
 
                 <View style={styles.metaRow}>
                     <View style={styles.memberPill}>
-                        <Ionicons
+                        <Icon
                             name="people-outline"
                             size={13}
                             color={c.textPrimary}
@@ -82,16 +82,11 @@ const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     card: {
         backgroundColor: c.surface,
-        borderRadius: 20,
+        borderRadius: 12,
         marginBottom: 16,
         overflow: 'hidden',
         borderWidth: 1,
         borderColor: c.border,
-        shadowColor: c.textPrimary,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
-        elevation: 3,
     },
     coverContainer: {
         height: 96,
@@ -121,7 +116,7 @@ const makeStyles = (c: ThemeTokens) =>
         borderRadius: 28,
     },
     avatarPlaceholder: {
-        backgroundColor: c.highlight,
+        backgroundColor: c.brandSubtleStrong,
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -138,7 +133,7 @@ const makeStyles = (c: ThemeTokens) =>
     title: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: c.brand,
+        color: c.textPrimary,
         marginBottom: 4,
     },
     description: {
@@ -156,7 +151,7 @@ const makeStyles = (c: ThemeTokens) =>
     memberPill: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: c.border,
+        backgroundColor: c.surfaceMuted,
         paddingHorizontal: 10,
         paddingVertical: 4,
         borderRadius: 999,

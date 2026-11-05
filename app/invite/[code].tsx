@@ -5,20 +5,23 @@ import {
     Image,
     StyleSheet,
     Text,
-    TouchableOpacity,
     View,
 } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui';
+import { Button, IconButton } from '../../components/ui';
 import { AuthContext } from '../../context/AuthContext';
 import { useConsumeInvite, useInvitePreview } from '../../hooks/useInvite';
 import { roleLabel } from '../../utils/labels';
 import { useThemedStyles } from '../../hooks/useThemedStyles';
 import { useTheme } from '../../hooks/useTheme';
 import type { ThemeTokens } from '../../theme';
+import { textStyles } from '../../constants/typography';
+import { spacing } from '../../constants/spacing';
+import { radii } from '../../constants/radii';
+import { loginWithReturnTo } from '../../utils/deepLinks';
 
 export default function InviteRedeemScreen() {
   const { tokens: c } = useTheme();
@@ -36,13 +39,13 @@ export default function InviteRedeemScreen() {
         if (!user) {
             Alert.alert(t('invite.loginTitle'), t('invite.loginMessage'), [
                 { text: t('common.cancel'), style: 'cancel' },
-                { text: t('invite.loginCta'), onPress: () => router.replace('/login') },
+                { text: t('invite.loginCta'), onPress: () => router.replace(loginWithReturnTo(`/invite/${code}`) as any) },
             ]);
             return;
         }
         consume.mutate(code, {
             onSuccess: (result) => {
-                router.replace(`/(community)/${result.community.slug}` as any);
+                router.replace(`/(communities)/community/${result.community.slug}` as any);
             },
             onError: (err: any) => {
                 const status = err?.response?.status;
@@ -70,10 +73,10 @@ export default function InviteRedeemScreen() {
     if (previewQuery.isError || !preview) {
         return (
             <SafeAreaView style={styles.centered} edges={['top']}>
-                <Ionicons name="alert-circle-outline" size={48} color={c.textSecondary} />
+                <Icon name="alert-circle-outline" size={40} color={c.textPrimary} />
                 <Text style={styles.errorTitle}>{t('invite.invalidTitle')}</Text>
                 <Text style={styles.errorText}>{t('invite.invalidBody')}</Text>
-                <Button title={t('common.back')} variant="secondary" onPress={() => router.replace('/(tabs)/communities')} />
+                <Button title={t('common.back')} variant="secondary" onPress={() => router.replace('/(communities)/communities')} />
             </SafeAreaView>
         );
     }
@@ -83,13 +86,11 @@ export default function InviteRedeemScreen() {
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
             <View style={styles.header}>
-                <TouchableOpacity
-                    style={styles.backButton}
-                    onPress={() => router.replace('/(tabs)/communities')}
+                <IconButton
+                    icon="close"
+                    onPress={() => router.replace('/(communities)/communities')}
                     accessibilityLabel={t('common.close')}
-                >
-                    <Ionicons name="close" size={22} color={c.textPrimary} />
-                </TouchableOpacity>
+                />
             </View>
 
             <View style={styles.body}>
@@ -112,7 +113,7 @@ export default function InviteRedeemScreen() {
                 ) : null}
 
                 <View style={styles.rolePill}>
-                    <Ionicons name="ribbon-outline" size={14} color={c.brand} />
+                    <Icon name="ribbon-outline" size={16} color={c.textPrimary} />
                     <Text style={styles.rolePillText}>
                         {t('invite.joinAs', { role: roleLabel(preview.role_on_join) })}
                     </Text>
@@ -137,50 +138,41 @@ const makeStyles = (c: ThemeTokens) =>
     centered: {
         flex: 1,
         backgroundColor: c.background,
-        alignItems: 'center',
+        alignItems: 'flex-start',
         justifyContent: 'center',
-        padding: 24,
-        gap: 14,
+        padding: spacing.xl,
+        gap: spacing.md,
     },
-    header: { paddingHorizontal: 16, paddingVertical: 12 },
-    backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: c.surfaceMuted,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    body: { flex: 1, alignItems: 'center', paddingHorizontal: 28, paddingTop: 24 },
-    avatarWrap: { marginBottom: 24 },
-    avatar: { width: 110, height: 110, borderRadius: 55 },
+    header: { paddingHorizontal: spacing.screen, paddingVertical: spacing.sm },
+    // Left-aligned like every Base hero: artwork, eyebrow, big title, copy.
+    body: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xl },
+    avatarWrap: { marginBottom: spacing.xl },
+    avatar: { width: 88, height: 88, borderRadius: radii.lg },
     avatarPlaceholder: {
-        backgroundColor: c.brandSubtle,
+        backgroundColor: c.brandSubtleStrong,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    avatarInitial: { color: c.brand, fontWeight: 'bold', fontSize: 44 },
+    avatarInitial: { ...textStyles.headingLarge, color: c.brandStrong },
     kicker: {
-        fontSize: 13,
-        color: c.textSecondary,
-        fontWeight: '600',
-        textTransform: 'uppercase',
-        letterSpacing: 0.5,
-        marginBottom: 6,
+        ...textStyles.labelSmall,
+        color: c.brand,
+        marginBottom: spacing.xs,
     },
-    title: { fontSize: 26, fontWeight: 'bold', color: c.textPrimary, textAlign: 'center', marginBottom: 12 },
-    description: { fontSize: 15, color: c.textSecondary, textAlign: 'center', lineHeight: 22, marginBottom: 20 },
+    title: { ...textStyles.headingLarge, color: c.textPrimary, marginBottom: spacing.md },
+    description: { ...textStyles.paragraphMedium, color: c.textSecondary, marginBottom: spacing.xl },
     rolePill: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 6,
-        backgroundColor: c.brandSubtle,
-        paddingHorizontal: 14,
-        paddingVertical: 8,
-        borderRadius: 999,
+        alignSelf: 'flex-start',
+        gap: spacing.sm,
+        backgroundColor: c.surfaceMuted,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
+        borderRadius: radii.pill,
     },
-    rolePillText: { color: c.brand, fontWeight: '700', fontSize: 13 },
-    footer: { padding: 24 },
-    errorTitle: { fontSize: 18, fontWeight: 'bold', color: c.textPrimary },
-    errorText: { fontSize: 14, color: c.textSecondary, textAlign: 'center', lineHeight: 20 },
+    rolePillText: { ...textStyles.labelSmall, color: c.textPrimary },
+    footer: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
+    errorTitle: { ...textStyles.headingSmall, color: c.textPrimary },
+    errorText: { ...textStyles.paragraphMedium, color: c.textSecondary },
 });

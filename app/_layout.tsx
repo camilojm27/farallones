@@ -1,4 +1,5 @@
 import { Stack, useRouter } from "expo-router";
+import * as Linking from "expo-linking";
 import { AuthContext, User } from "../context/AuthContext";
 import React, { useEffect, useRef, useState } from "react";
 import { loadUser, logout, ServiceUnavailableError } from "../services/AuthService";
@@ -13,12 +14,8 @@ import { ThemeProvider } from "../context/ThemeContext";
 import { useTheme } from "../hooks/useTheme";
 import { buildNavigationTheme } from "../theme";
 import i18n, { getStoredLocale, initI18n } from "../i18n";
-
-export const unstable_settings = {
-  // Expo Router 58 removed the `initialRouteName` prop from <Stack>; the
-  // initial screen is now declared on the layout itself.
-  anchor: "login",
-};
+import { resolveInitialRoute } from "../utils/deepLinks";
+import { preloadIconFonts } from "../components/ui/Icon";
 
 export default function Layout() {
   // Wraps everything, splash included, so the very first paint already uses
@@ -35,6 +32,9 @@ function RootNavigator() {
   const [isOffline, setIsOffline] = useState(false);
   const [status, setStatus] = useState("loading");
   const hasNavigated = useRef(false);
+  // URL that launched the app (Universal Link / App Link / custom scheme), so
+  // the first redirect does not throw it away.
+  const initialUrl = useRef<string | null>(null);
   const router = useRouter();
   const { tokens, isDark } = useTheme();
   const navigationTheme = React.useMemo(
@@ -46,7 +46,8 @@ function RootNavigator() {
     async function bootstrap() {
       // Resolve the UI language (stored override → device → default) before
       // rendering any screen, so the first paint is already localized.
-      await initI18n();
+      await Promise.all([initI18n(), preloadIconFonts()]);
+      initialUrl.current = await Linking.getInitialURL();
 
       // Skip the API call entirely if there's no stored token.
       // This prevents a needless 401 from triggering the interceptor on first launch.
@@ -98,11 +99,7 @@ function RootNavigator() {
       return;
     }
     hasNavigated.current = true;
-    if (user) {
-      router.replace("/(tabs)");
-    } else {
-      router.replace("/login");
-    }
+    router.replace(resolveInitialRoute(initialUrl.current, user !== null) as any);
   }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (status === "loading") {
@@ -114,18 +111,26 @@ function RootNavigator() {
       <NavigationThemeProvider value={navigationTheme}>
         <AuthContext.Provider value={{ user, setUser, isOffline, setIsOffline }}>
           <StatusBar style={isDark ? "light" : "dark"} />
-          <Stack>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="(community)" options={{ headerShown: false }} />
-            <Stack.Screen name="(event)" options={{ headerShown: false }} />
-            <Stack.Screen name="invite/[code]" options={{ headerShown: false }} />
-            <Stack.Screen name="login" options={{ headerShown: false }} />
-            <Stack.Screen name="register" options={{ headerShown: false }} />
-            <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
-            <Stack.Screen
-              name="playground"
-              options={{ headerShown: true, title: "Design System" }}
-            />
+          {/*
+            The session decides which screens exist. Signed in, the login
+            screens are gone from the stack, so Back from Home can never land
+            on them; signed out, the app's screens are gone. The shared-link
+            and invite routes stay reachable both ways: they send a signed-out
+            user through login themselves.
+          */}
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Protected guard={user !== null}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="playground" options={{ headerShown: true, title: "Design System" }} />
+            </Stack.Protected>
+            <Stack.Protected guard={user === null}>
+              <Stack.Screen name="login" />
+              <Stack.Screen name="register" />
+              <Stack.Screen name="forgot-password" />
+            </Stack.Protected>
+            <Stack.Screen name="invite/[code]" />
+            <Stack.Screen name="c/[slug]" />
+            <Stack.Screen name="e/[slug]" />
           </Stack>
         </AuthContext.Provider>
       </NavigationThemeProvider>
