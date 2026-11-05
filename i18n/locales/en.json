@@ -827,6 +827,12 @@
           "hint": "For new events from the communities you turned on."
         }
       }
+    },
+    "permission": {
+      "title": "Want a heads-up?",
+      "message": "Turn on notifications to hear when your registration is approved, when the event changes or is cancelled, and to get a reminder the day before. You can change this anytime.",
+      "allow": "Turn on",
+      "notNow": "Not now"
     }
   }
 }

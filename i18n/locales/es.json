@@ -827,6 +827,12 @@
           "hint": "Para los nuevos eventos de las comunidades que activaste."
         }
       }
+    },
+    "permission": {
+      "title": "¿Te avisamos?",
+      "message": "Activa las notificaciones para saber si aprueban tu inscripción, si el evento cambia o se cancela, y para recibir un recordatorio el día antes. Puedes ajustarlo cuando quieras.",
+      "allow": "Activar",
+      "notNow": "Ahora no"
     }
   }
 }

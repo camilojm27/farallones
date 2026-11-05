@@ -59,6 +59,7 @@
       ],
       "./plugins/withLocalAndroidSigning",
       "expo-secure-store",
+      "expo-notifications",
       "expo-font",
       "expo-status-bar",
       "expo-localization",
