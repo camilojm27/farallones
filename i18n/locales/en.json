@@ -778,5 +778,16 @@
     "joinToAttendHint": "This event is for community members only.",
     "joinCommunity": "Join the community",
     "noMembershipNeeded": "You don't need to join the community to attend."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "emptyTitle": "All caught up",
+    "emptyBody": "Updates about your requests, registrations, events and transport will show up here.",
+    "loadError": "We couldn't load your notifications.",
+    "retry": "Try again",
+    "unreadA11y": "Unread",
+    "bellUnreadA11y_one": "Notifications, {{count}} unread",
+    "bellUnreadA11y_other": "Notifications, {{count}} unread"
   }
 }
