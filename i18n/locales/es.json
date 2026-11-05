@@ -50,19 +50,9 @@
     }
   },
   "settings": {
-    "title": "Ajustes de Perfil",
-    "subtitle": "Información detallada de tu cuenta",
+    "title": "Ajustes",
     "emptyTitle": "No hay datos de perfil disponibles",
     "emptySubtitle": "Vuelve a iniciar sesión para cargar la información de tu perfil.",
-    "fields": {
-      "first_name": "Nombre",
-      "last_name": "Apellido",
-      "username": "Usuario",
-      "email": "Correo",
-      "phone_number": "Teléfono",
-      "created_at": "Miembro desde",
-      "updated_at": "Última actualización"
-    },
     "language": {
       "title": "Idioma",
       "system": "Sistema",
@@ -71,7 +61,6 @@
       "en": "English"
     },
     "appearance": {
-      "title": "Apariencia",
       "theme": "Tema",
       "mode": "Modo",
       "aventura": "Aventura",
@@ -82,14 +71,20 @@
       "systemHint": "Seguir el ajuste del dispositivo",
       "light": "Claro",
       "dark": "Oscuro"
-    }
+    },
+    "about": {
+      "title": "Acerca de",
+      "version": "Versión",
+      "designSystem": "Sistema de diseño",
+      "madeIn": "Farallones · hecho en Cali para salir al monte."
+    },
+    "preferences": "Preferencias"
   },
   "tabs": {
     "home": "Inicio",
     "events": "Eventos",
     "communities": "Comunidades",
     "profile": "Perfil",
-    "settings": "Ajustes",
     "offline": "Sin conexión — mostrando datos guardados"
   },
   "country": {
@@ -208,7 +203,8 @@
       "dietary_restrictions": {
         "label": "Restricciones alimentarias"
       }
-    }
+    },
+    "settings": "Ajustes"
   },
   "transport": {
     "title": "Transporte",

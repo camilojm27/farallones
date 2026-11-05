@@ -13,14 +13,14 @@ import {
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Icon, type IconName } from "../../../components/ui/Icon";
+import { Icon, type IconName } from "../../../../../components/ui/Icon";
 import { useTranslation } from "react-i18next";
-import { textStyles } from "../../../constants/typography";
-import { radii } from "../../../constants/radii";
-import { spacing } from "../../../constants/spacing";
-import { Avatar, Button, ScreenHeader, Sheet } from "../../../components/ui";
-import { useEvent } from "../../../hooks/useEvent";
-import { useVehicles } from "../../../hooks/useProfile";
+import { textStyles } from "../../../../../constants/typography";
+import { radii } from "../../../../../constants/radii";
+import { spacing } from "../../../../../constants/spacing";
+import { Avatar, Button, ScreenHeader, Sheet } from "../../../../../components/ui";
+import { useEvent } from "../../../../../hooks/useEvent";
+import { useVehicles } from "../../../../../hooks/useProfile";
 import {
   useEventVehicles,
   useOfferVehicle,
@@ -28,12 +28,12 @@ import {
   useTakeSeat,
   useApproveSeat,
   useCancelSeat,
-} from "../../../hooks/useTransport";
-import { vehicleTypeLabel } from "../../../utils/labels";
-import type { EventVehicleOffer, EventVehicleSeatInfo, UserVehicle } from "../../../types";
-import { useThemedStyles } from "../../../hooks/useThemedStyles";
-import { useTheme } from "../../../hooks/useTheme";
-import type { ThemeTokens } from "../../../theme";
+} from "../../../../../hooks/useTransport";
+import { vehicleTypeLabel } from "../../../../../utils/labels";
+import type { EventVehicleOffer, EventVehicleSeatInfo, UserVehicle } from "../../../../../types";
+import { useThemedStyles } from "../../../../../hooks/useThemedStyles";
+import { useTheme } from "../../../../../hooks/useTheme";
+import type { ThemeTokens } from "../../../../../theme";
 
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
@@ -637,7 +637,7 @@ function OfferSheet({
               variant="secondary"
               onPress={() => {
                 onClose();
-                router.push("/(tabs)/profile");
+                router.push("/(profile)/profile");
               }}
             />
           </View>

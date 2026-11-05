@@ -15,5 +15,5 @@ export default function EventLinkScreen() {
         return <Redirect href={loginWithReturnTo(`/e/${slug}`) as any} />;
     }
 
-    return <Redirect href={`/(event)/${slug}` as any} />;
+    return <Redirect href={`/(events)/event/${slug}` as any} />;
 }

@@ -5,6 +5,7 @@ import {
   Pressable,
   StyleSheet,
   Dimensions,
+  KeyboardAvoidingView,
   ScrollView,
 } from "react-native";
 import { textStyles } from "../../constants/typography";
@@ -25,42 +26,63 @@ interface SheetProps {
 /**
  * Base's bottom sheet: a grab handle, a left-aligned bold title and the
  * content. The sheet is the one surface that is allowed real elevation.
+ *
+ * It rides on top of the keyboard. A modal is its own window, so the screen
+ * behind it never resizes for the keyboard; the sheet has to lift itself, on
+ * both platforms, or a code or name field ends up under the keys.
  */
 export function Sheet({ visible, onClose, title, children }: SheetProps) {
   const styles = useThemedStyles(makeStyles);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.overlay} onPress={onClose} accessibilityRole="button" />
-      <View style={styles.sheet}>
-        <View style={styles.handleArea}>
-          <View style={styles.handle} />
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <KeyboardAvoidingView style={styles.frame} behavior="padding">
+        <Pressable
+          style={styles.overlay}
+          onPress={onClose}
+          accessibilityRole="button"
+        />
+        <View style={styles.sheet}>
+          <View style={styles.handleArea}>
+            <View style={styles.handle} />
+          </View>
+          {title && <Text style={styles.title}>{title}</Text>}
+          <ScrollView
+            style={styles.content}
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </ScrollView>
         </View>
-        {title && <Text style={styles.title}>{title}</Text>}
-        <ScrollView
-          style={styles.content}
-          bounces={false}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {children}
-        </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
-    overlay: {
+    // The sheet sits in the flow at the bottom (not absolutely positioned),
+    // so the keyboard padding below it pushes it up.
+    frame: {
       flex: 1,
-      backgroundColor: c.scrim,
+      justifyContent: "flex-end",
     },
-    sheet: {
+    overlay: {
       position: "absolute",
+      top: 0,
       bottom: 0,
       left: 0,
       right: 0,
+      backgroundColor: c.scrim,
+    },
+    sheet: {
       maxHeight: SCREEN_HEIGHT * 0.85,
       backgroundColor: c.surface,
       borderTopLeftRadius: radii.lg,

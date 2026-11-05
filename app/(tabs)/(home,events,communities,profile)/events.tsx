@@ -3,19 +3,19 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, Vie
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Icon } from "../../components/ui/Icon";
-import { Button } from "../../components/ui";
-import { EventHeroCard, EventRow } from "../../components/EventCards";
-import { useFeed } from "../../hooks/useFeed";
-import { useDiscoverEvents } from "../../hooks/useEvent";
-import { useThemedStyles } from "../../hooks/useThemedStyles";
-import { useTheme } from "../../hooks/useTheme";
-import { useTabBarClearance } from "../../hooks/useTabBarClearance";
-import { filterEvents, isOpenToAll, mergeEvents, type EventFilter } from "../../utils/events";
-import { textStyles } from "../../constants/typography";
-import { spacing } from "../../constants/spacing";
-import { radii } from "../../constants/radii";
-import type { ThemeTokens } from "../../theme";
+import { Icon } from "../../../components/ui/Icon";
+import { Button } from "../../../components/ui";
+import { EventHeroCard, EventRow } from "../../../components/EventCards";
+import { useFeed } from "../../../hooks/useFeed";
+import { useDiscoverEvents } from "../../../hooks/useEvent";
+import { useThemedStyles } from "../../../hooks/useThemedStyles";
+import { useTheme } from "../../../hooks/useTheme";
+import { useTabBarClearance } from "../../../hooks/useTabBarClearance";
+import { filterEvents, isOpenToAll, mergeEvents, type EventFilter } from "../../../utils/events";
+import { textStyles } from "../../../constants/typography";
+import { spacing } from "../../../constants/spacing";
+import { radii } from "../../../constants/radii";
+import type { ThemeTokens } from "../../../theme";
 
 const FILTERS: { value: EventFilter; labelKey: string }[] = [
   { value: "all", labelKey: "events.filterAll" },
@@ -62,7 +62,7 @@ export default function EventsScreen() {
 
   const loading = feedQuery.isLoading || discoverQuery.isLoading;
   const refreshing = feedQuery.isRefetching || discoverQuery.isRefetching;
-  const open = (slug: string) => router.push(`/(event)/${slug}`);
+  const open = (slug: string) => router.push(`/event/${slug}`);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>

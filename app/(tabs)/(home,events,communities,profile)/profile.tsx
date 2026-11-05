@@ -6,24 +6,25 @@ import {
   TouchableOpacity,
   Alert,
   Modal,
+  KeyboardAvoidingView,
   TextInput,
   ActivityIndicator,
   RefreshControl,
 } from "react-native";
 import React, { useContext, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AuthContext, User } from "../../context/AuthContext";
-import { logout, loadUser, updateUser } from "../../services/AuthService";
+import { AuthContext, User } from "../../../context/AuthContext";
+import { loadUser, updateUser } from "../../../services/AuthService";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Icon } from "../../components/ui/Icon";
-import { spacing } from "../../constants/spacing";
-import { textStyles } from "../../constants/typography";
-import { radii } from "../../constants/radii";
-import { Button, Avatar, Badge, Divider, IconButton, ListItem, Notice, SectionHeader, Sheet } from "../../components/ui";
-import { DynamicProfileField } from "../../components/DynamicProfileField";
-import { CountrySelector } from "../../components/CountrySelector";
-import { flagEmoji, findCountry } from "../../constants/countries";
+import { Icon } from "../../../components/ui/Icon";
+import { spacing } from "../../../constants/spacing";
+import { textStyles } from "../../../constants/typography";
+import { radii } from "../../../constants/radii";
+import { Button, Avatar, Badge, Divider, IconButton, ListItem, Notice, SectionHeader, Sheet } from "../../../components/ui";
+import { DynamicProfileField } from "../../../components/DynamicProfileField";
+import { CountrySelector } from "../../../components/CountrySelector";
+import { flagEmoji, findCountry } from "../../../constants/countries";
 import {
   useProfileData,
   useUpdateProfileData,
@@ -35,20 +36,20 @@ import {
   useVehicles,
   useCreateVehicle,
   useDeleteVehicle,
-} from "../../hooks/useProfile";
+} from "../../../hooks/useProfile";
 import type {
   IdentityDocument,
   ProfileFieldDefinition,
   RegistrationRequirement,
   UserVehicle,
   VehicleType,
-} from "../../types";
-import { vehicleTypeLabel, countryName, fieldLabel, shapeKeyLabel } from "../../utils/labels";
-import i18n from "../../i18n";
-import { useThemedStyles } from "../../hooks/useThemedStyles";
-import { useTheme } from "../../hooks/useTheme";
-import type { ThemeTokens } from "../../theme";
-import { useTabBarClearance } from "../../hooks/useTabBarClearance";
+} from "../../../types";
+import { vehicleTypeLabel, countryName, fieldLabel, shapeKeyLabel } from "../../../utils/labels";
+import i18n from "../../../i18n";
+import { useThemedStyles } from "../../../hooks/useThemedStyles";
+import { useTheme } from "../../../hooks/useTheme";
+import type { ThemeTokens } from "../../../theme";
+import { useTabBarClearance } from "../../../hooks/useTabBarClearance";
 
 const VEHICLE_TYPE_VALUES: VehicleType[] = ["car", "motorcycle", "van", "suv", "pickup"];
 
@@ -110,21 +111,6 @@ export default function Profile() {
     vehiclesQuery.refetch();
   };
 
-  const handleLogout = async () => {
-    Alert.alert(t("profile.logoutTitle"), t("profile.logoutMessage"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("profile.logoutTitle"),
-        style: "destructive",
-        onPress: async () => {
-          await logout();
-          setUser(null);
-          router.replace("/login");
-        },
-      },
-    ]);
-  };
-
   if (!user) {
     return (
       <View style={[styles.container, styles.centered]}>
@@ -142,6 +128,13 @@ export default function Profile() {
         <RefreshControl refreshing={false} onRefresh={handleRefresh} tintColor={c.brand} />
       }
     >
+      <View style={styles.topBar}>
+        <IconButton
+          icon="settings-outline"
+          accessibilityLabel={t("profile.settings")}
+          onPress={() => router.push("/settings")}
+        />
+      </View>
       <ProfileHeader user={user} />
 
       {isLoading ? (
@@ -174,9 +167,8 @@ export default function Profile() {
         <SectionHeader title={t("profile.account")} />
         <View style={styles.card}>
           <ListItem leading="create-outline" title={t("profile.editProfile")} divider onPress={() => { setIsEditModalVisible(true); setEditModalKey((k) => k + 1); }} />
-          <ListItem leading="log-out-outline" title={t("profile.logout")} onPress={handleLogout} destructive />
+          <ListItem leading="settings-outline" title={t("profile.settings")} onPress={() => router.push("/settings")} />
         </View>
-        <Text style={styles.deleteHint}>{t("profile.deleteHint")}</Text>
       </View>
 
       <ProfileFieldEditor
@@ -832,7 +824,8 @@ function EditProfileModal({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
+      {/* A modal window never resizes for the keyboard; lift the form ourselves. */}
+      <KeyboardAvoidingView style={styles.modalOverlay} behavior="padding">
         <View style={styles.modalContent}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>{t("profile.editProfile")}</Text>
@@ -885,7 +878,7 @@ function EditProfileModal({
             <View style={{ height: spacing["2xl"] }} />
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -907,7 +900,7 @@ const makeStyles = (c: ThemeTokens) =>
   },
   header: {
     paddingHorizontal: spacing.screen,
-    paddingTop: spacing.lg,
+    paddingTop: spacing.xs,
     paddingBottom: spacing.sm,
   },
   headerTop: {
@@ -1004,10 +997,11 @@ const makeStyles = (c: ThemeTokens) =>
     color: c.textPrimary,
     flex: 1,
   },
-  deleteHint: {
-    ...textStyles.paragraphXSmall,
-    marginTop: spacing.md,
-    color: c.textSecondary,
+  topBar: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    paddingHorizontal: spacing.screen,
+    paddingTop: spacing.sm,
   },
   sheetBody: {
     paddingBottom: spacing.xl,

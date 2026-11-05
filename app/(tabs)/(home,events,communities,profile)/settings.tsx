@@ -1,18 +1,20 @@
-import React, { useContext, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useContext, useState } from "react";
+import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import Constants from "expo-constants";
+import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { AuthContext } from "../../context/AuthContext";
-import { Icon, type IconName } from "../../components/ui/Icon";
-import { Divider, ListItem, ScreenHeader, SectionHeader, Sheet } from "../../components/ui";
-import { textStyles } from "../../constants/typography";
-import { spacing } from "../../constants/spacing";
-import { useLocale, LocalePreference } from "../../hooks/useLocale";
-import { useTheme } from "../../hooks/useTheme";
-import { useThemedStyles } from "../../hooks/useThemedStyles";
-import { formatDate } from "../../utils/formatDate";
-import type { PaletteName, ThemeMode, ThemeTokens } from "../../theme";
-import { useTabBarClearance } from "../../hooks/useTabBarClearance";
+import { AuthContext } from "../../../context/AuthContext";
+import { Icon, type IconName } from "../../../components/ui/Icon";
+import { Divider, ListItem, ScreenHeader, SectionHeader, Sheet } from "../../../components/ui";
+import { textStyles } from "../../../constants/typography";
+import { spacing } from "../../../constants/spacing";
+import { useLocale, LocalePreference } from "../../../hooks/useLocale";
+import { useTheme } from "../../../hooks/useTheme";
+import { useThemedStyles } from "../../../hooks/useThemedStyles";
+import { logout } from "../../../services/AuthService";
+import type { PaletteName, ThemeMode, ThemeTokens } from "../../../theme";
+import { useTabBarClearance } from "../../../hooks/useTabBarClearance";
 
 type SheetName = "language" | "palette" | "mode";
 
@@ -20,25 +22,12 @@ type Option<T extends string> = { key: T; label: string; hint?: string };
 
 const Settings = () => {
   const { t } = useTranslation();
-  const { user } = useContext(AuthContext);
+  const { user, setUser } = useContext(AuthContext);
   const { preference, setPreference } = useLocale();
   const { tokens, palette, mode, setPalette, setMode } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const tabBarClearance = useTabBarClearance();
   const [openSheet, setOpenSheet] = useState<SheetName | null>(null);
-
-  const profileFields = useMemo(
-    () => [
-      { label: t("settings.fields.first_name"), value: user?.first_name },
-      { label: t("settings.fields.last_name"), value: user?.last_name },
-      { label: t("settings.fields.username"), value: user?.username },
-      { label: t("settings.fields.email"), value: user?.email },
-      { label: t("settings.fields.phone_number"), value: user?.phone_number },
-      { label: t("settings.fields.created_at"), value: formatDate(user?.created_at) },
-      { label: t("settings.fields.updated_at"), value: formatDate(user?.updated_at) },
-    ],
-    [user, t]
-  );
 
   const languageOptions: Option<LocalePreference>[] = [
     { key: "system", label: t("settings.language.system"), hint: t("settings.language.systemHint") },
@@ -68,6 +57,27 @@ const Settings = () => {
     { key: "light", label: t("settings.appearance.light") },
     { key: "dark", label: t("settings.appearance.dark") },
   ];
+
+  // The version people quote when they report a problem. The build number is
+  // what the stores show; it is absent in development builds.
+  const config = Constants.expoConfig;
+  const build = config?.ios?.buildNumber ?? config?.android?.versionCode;
+  const version = build ? `${config?.version ?? "—"} (${build})` : (config?.version ?? "—");
+
+  const handleLogout = () => {
+    Alert.alert(t("profile.logoutTitle"), t("profile.logoutMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("profile.logoutTitle"),
+        style: "destructive",
+        onPress: async () => {
+          await logout();
+          setUser(null);
+          router.replace("/login");
+        },
+      },
+    ]);
+  };
 
   const labelFor = <T extends string>(options: Option<T>[], selected: T) =>
     options.find((option) => option.key === selected)?.label ?? "";
@@ -131,37 +141,16 @@ const Settings = () => {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={{ paddingBottom: tabBarClearance }}>
-        <ScreenHeader title={t("settings.title")} subtitle={t("settings.subtitle")} />
+        <ScreenHeader back title={t("settings.title")} size="compact" style={styles.section} />
 
         <View style={styles.section}>
-          {profileFields.map(({ label, value }, index) => (
-            <ListItem
-              key={label}
-              title={label}
-              description={value ?? "—"}
-              divider={index < profileFields.length - 1}
-              style={styles.fieldRow}
-            />
-          ))}
-        </View>
-
-        <Divider variant="thick" style={styles.band} />
-
-        <View style={styles.section}>
-          <SectionHeader title={t("settings.language.title")} style={styles.sectionHeader} />
+          <SectionHeader title={t("settings.preferences")} style={styles.sectionHeader} />
           {renderRow(
             "language",
             "language-outline",
             t("settings.language.title"),
-            labelFor(languageOptions, preference),
-            false
+            labelFor(languageOptions, preference)
           )}
-        </View>
-
-        <Divider variant="thick" style={styles.band} />
-
-        <View style={styles.section}>
-          <SectionHeader title={t("settings.appearance.title")} style={styles.sectionHeader} />
           {renderRow(
             "palette",
             "color-palette-outline",
@@ -175,6 +164,29 @@ const Settings = () => {
             labelFor(modeOptions, mode),
             false
           )}
+        </View>
+
+        <Divider variant="thick" style={styles.band} />
+
+        <View style={styles.section}>
+          <SectionHeader title={t("profile.account")} style={styles.sectionHeader} />
+          <ListItem leading="log-out-outline" title={t("profile.logout")} onPress={handleLogout} destructive />
+          <Text style={styles.hint}>{t("profile.deleteHint")}</Text>
+        </View>
+
+        <Divider variant="thick" style={styles.band} />
+
+        <View style={styles.section}>
+          <SectionHeader title={t("settings.about.title")} style={styles.sectionHeader} />
+          <ListItem leading="information-circle-outline" title={t("settings.about.version")} description={version} />
+          {__DEV__ && (
+            <ListItem
+              leading="color-palette-outline"
+              title={t("settings.about.designSystem")}
+              onPress={() => router.push("/playground")}
+            />
+          )}
+          <Text style={styles.hint}>{t("settings.about.madeIn")}</Text>
         </View>
 
         {renderSheet(
@@ -213,8 +225,10 @@ const makeStyles = (c: ThemeTokens) =>
     band: {
       marginTop: spacing.sm,
     },
-    fieldRow: {
-      minHeight: 56,
+    hint: {
+      ...textStyles.paragraphSmall,
+      color: c.textSecondary,
+      marginTop: spacing.sm,
     },
     emptyState: {
       flex: 1,

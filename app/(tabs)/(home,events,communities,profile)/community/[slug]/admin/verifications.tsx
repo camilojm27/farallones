@@ -10,23 +10,23 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Icon } from '../../../../components/ui/Icon';
+import { Icon } from '../../../../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { useCommunity } from '../../../../hooks/useCommunity';
+import { useCommunity } from '../../../../../../hooks/useCommunity';
 import {
     usePendingVerifications,
     useReviewVerification,
-} from '../../../../hooks/useCommunityAdmin';
-import { docTypeLabel } from '../../../../utils/labels';
-import type { PendingVerification, PendingVerificationDoc } from '../../../../types';
-import { useThemedStyles } from '../../../../hooks/useThemedStyles';
-import { useTheme } from '../../../../hooks/useTheme';
-import type { ThemeTokens } from '../../../../theme';
-import { Button, ScreenHeader } from '../../../../components/ui';
-import { textStyles } from '../../../../constants/typography';
-import { spacing } from '../../../../constants/spacing';
-import { radii } from '../../../../constants/radii';
+} from '../../../../../../hooks/useCommunityAdmin';
+import { docTypeLabel } from '../../../../../../utils/labels';
+import type { PendingVerification, PendingVerificationDoc } from '../../../../../../types';
+import { useThemedStyles } from '../../../../../../hooks/useThemedStyles';
+import { useTheme } from '../../../../../../hooks/useTheme';
+import type { ThemeTokens } from '../../../../../../theme';
+import { Button, ScreenHeader } from '../../../../../../components/ui';
+import { textStyles } from '../../../../../../constants/typography';
+import { spacing } from '../../../../../../constants/spacing';
+import { radii } from '../../../../../../constants/radii';
 
 function prettyFieldKey(key: string): string {
     return key

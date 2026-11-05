@@ -17,12 +17,6 @@ import i18n, { getStoredLocale, initI18n } from "../i18n";
 import { resolveInitialRoute } from "../utils/deepLinks";
 import { preloadIconFonts } from "../components/ui/Icon";
 
-export const unstable_settings = {
-  // Expo Router 58 removed the `initialRouteName` prop from <Stack>; the
-  // initial screen is now declared on the layout itself.
-  anchor: "login",
-};
-
 export default function Layout() {
   // Wraps everything, splash included, so the very first paint already uses
   // the stored palette and mode.
@@ -117,20 +111,26 @@ function RootNavigator() {
       <NavigationThemeProvider value={navigationTheme}>
         <AuthContext.Provider value={{ user, setUser, isOffline, setIsOffline }}>
           <StatusBar style={isDark ? "light" : "dark"} />
-          <Stack>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="(community)" options={{ headerShown: false }} />
-            <Stack.Screen name="(event)" options={{ headerShown: false }} />
-            <Stack.Screen name="invite/[code]" options={{ headerShown: false }} />
-            <Stack.Screen name="c/[slug]" options={{ headerShown: false }} />
-            <Stack.Screen name="e/[slug]" options={{ headerShown: false }} />
-            <Stack.Screen name="login" options={{ headerShown: false }} />
-            <Stack.Screen name="register" options={{ headerShown: false }} />
-            <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
-            <Stack.Screen
-              name="playground"
-              options={{ headerShown: true, title: "Design System" }}
-            />
+          {/*
+            The session decides which screens exist. Signed in, the login
+            screens are gone from the stack, so Back from Home can never land
+            on them; signed out, the app's screens are gone. The shared-link
+            and invite routes stay reachable both ways: they send a signed-out
+            user through login themselves.
+          */}
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Protected guard={user !== null}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="playground" options={{ headerShown: true, title: "Design System" }} />
+            </Stack.Protected>
+            <Stack.Protected guard={user === null}>
+              <Stack.Screen name="login" />
+              <Stack.Screen name="register" />
+              <Stack.Screen name="forgot-password" />
+            </Stack.Protected>
+            <Stack.Screen name="invite/[code]" />
+            <Stack.Screen name="c/[slug]" />
+            <Stack.Screen name="e/[slug]" />
           </Stack>
         </AuthContext.Provider>
       </NavigationThemeProvider>

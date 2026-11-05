@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import {
+    ActivityIndicator,
     Alert,
     KeyboardAvoidingView,
     Platform,
@@ -9,28 +10,32 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import FormTextField from '../../components/FormTextField';
-import { VisibilityBadge } from '../../components/VisibilityBadge';
-import { useCreateCommunity } from '../../hooks/useCommunity';
-import { visibilityLabel } from '../../utils/labels';
-import type { CommunityVisibility } from '../../types';
-import { useThemedStyles } from '../../hooks/useThemedStyles';
-import type { ThemeTokens } from '../../theme';
-import { Button, ScreenHeader } from '../../components/ui';
-import { textStyles } from '../../constants/typography';
-import { spacing } from '../../constants/spacing';
-import { radii } from '../../constants/radii';
+import FormTextField from '../../../../../components/FormTextField';
+import { VisibilityBadge } from '../../../../../components/VisibilityBadge';
+import { useCommunity, useUpdateCommunity } from '../../../../../hooks/useCommunity';
+import { visibilityLabel } from '../../../../../utils/labels';
+import type { CommunityVisibility } from '../../../../../types';
+import { useThemedStyles } from '../../../../../hooks/useThemedStyles';
+import { useTheme } from '../../../../../hooks/useTheme';
+import type { ThemeTokens } from '../../../../../theme';
+import { Button, ScreenHeader } from '../../../../../components/ui';
+import { textStyles } from '../../../../../constants/typography';
+import { spacing } from '../../../../../constants/spacing';
+import { radii } from '../../../../../constants/radii';
+import { ImagePickerField } from '../../../../../components/ImagePickerField';
 
 type FormValues = {
     name: string;
     description?: string;
     visibility: CommunityVisibility;
+    avatar_key?: string | null;
+    cover_key?: string | null;
 };
 
 const VISIBILITY_OPTIONS: { value: CommunityVisibility; subtitleKey: string }[] = [
@@ -38,25 +43,26 @@ const VISIBILITY_OPTIONS: { value: CommunityVisibility; subtitleKey: string }[] 
     { value: 'private_invite', subtitleKey: 'createCommunity.privateSubtitle' },
 ];
 
-export default function CreateCommunityScreen() {
+export default function EditCommunityScreen() {
+  const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
-    const { mutateAsync, isPending } = useCreateCommunity();
+    const { slug } = useLocalSearchParams<{ slug: string }>();
+    const communityQuery = useCommunity(slug);
+    const update = useUpdateCommunity(slug ?? '');
+
+    const community = communityQuery.data;
+    const canEdit = !!community?.viewer?.is_owner;
 
     const schema = useMemo(
         () =>
             z.object({
-                name: z
-                    .string()
-                    .min(2, t('createCommunity.vNameMin'))
-                    .max(120, t('createCommunity.vNameMax')),
-                description: z
-                    .string()
-                    .max(5000, t('createCommunity.vTooLong'))
-                    .optional()
-                    .or(z.literal('')),
+                name: z.string().min(2, t('createCommunity.vNameMin')).max(120, t('createCommunity.vNameMax')),
+                description: z.string().max(5000, t('createCommunity.vTooLong')).optional().or(z.literal('')),
                 visibility: z.enum(['public_request', 'private_invite']),
+                avatar_key: z.string().nullable().optional(),
+                cover_key: z.string().nullable().optional(),
             }),
         [t]
     );
@@ -64,29 +70,58 @@ export default function CreateCommunityScreen() {
     const {
         control,
         handleSubmit,
-        formState: { errors },
+        reset,
+        setValue,
+        formState: { errors, isDirty, dirtyFields },
     } = useForm<FormValues>({
         resolver: zodResolver(schema),
         defaultValues: {
             name: '',
             description: '',
             visibility: 'public_request',
+            avatar_key: null,
+            cover_key: null,
         },
     });
 
+    useEffect(() => {
+        if (community) {
+            reset({
+                name: community.name ?? '',
+                description: community.description ?? '',
+                visibility: community.visibility,
+                avatar_key: null,
+                cover_key: null,
+            });
+        }
+    }, [community, reset]);
+
+    useEffect(() => {
+        if (community && !canEdit) {
+            Alert.alert(
+                t('editCommunity.noPermissionTitle'),
+                t('editCommunity.noPermissionMessage'),
+                [{ text: 'OK', onPress: () => router.back() }],
+            );
+        }
+    }, [community, canEdit, router, t]);
+
     const onSubmit = async (values: FormValues) => {
         try {
-            const community = await mutateAsync({
+            await update.mutateAsync({
                 name: values.name.trim(),
                 description: values.description?.trim() || null,
                 visibility: values.visibility,
-                                            });
-            router.replace(`/(community)/${community.slug}`);
+                ...(dirtyFields.avatar_key ? { avatar_key: values.avatar_key ?? null } : {}),
+                ...(dirtyFields.cover_key ? { cover_key: values.cover_key ?? null } : {}),
+            });
+            Alert.alert(t('editCommunity.successTitle'), t('editCommunity.successMessage'));
+            router.back();
         } catch (error: any) {
             const validationErrors = error?.response?.data?.errors;
             const message =
                 error?.response?.data?.message ||
-                t('createCommunity.createError');
+                t('editCommunity.updateError');
             if (validationErrors) {
                 Alert.alert(
                     t('createCommunity.validationError'),
@@ -98,9 +133,21 @@ export default function CreateCommunityScreen() {
         }
     };
 
+    if (communityQuery.isLoading || !community) {
+        return (
+            <View style={styles.centered}>
+                <ActivityIndicator size="large" color={c.brand} />
+            </View>
+        );
+    }
+
+    if (!canEdit) {
+        return null;
+    }
+
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
-            <ScreenHeader back title={t('createCommunity.title')} size="compact" />
+            <ScreenHeader back title={t('editCommunity.title')} size="compact" />
 
             <KeyboardAvoidingView
                 style={styles.flex}
@@ -111,15 +158,12 @@ export default function CreateCommunityScreen() {
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
-                    <Text style={styles.intro}>{t('createCommunity.intro')}</Text>
-
                     <Controller
                         control={control}
                         name="name"
                         render={({ field: { value, onChange, onBlur } }) => (
                             <FormTextField
                                 label={t('createCommunity.nameLabel')}
-                                placeholder={t('createCommunity.namePlaceholder')}
                                 value={value}
                                 onChangeText={onChange}
                                 onBlur={onBlur}
@@ -134,7 +178,6 @@ export default function CreateCommunityScreen() {
                         render={({ field: { value, onChange, onBlur } }) => (
                             <FormTextField
                                 label={t('createCommunity.descriptionLabel')}
-                                placeholder={t('createCommunity.descriptionPlaceholder')}
                                 value={value ?? ''}
                                 onChangeText={onChange}
                                 onBlur={onBlur}
@@ -142,7 +185,9 @@ export default function CreateCommunityScreen() {
                                 numberOfLines={4}
                                 style={styles.textArea}
                                 errors={
-                                    errors.description ? [errors.description.message!] : []
+                                    errors.description
+                                        ? [errors.description.message!]
+                                        : []
                                 }
                             />
                         )}
@@ -185,16 +230,32 @@ export default function CreateCommunityScreen() {
                         )}
                     />
 
+                    <Text style={styles.sectionLabel}>{t('createCommunity.imagesLabel')}</Text>
+                    <ImagePickerField
+                        label={t('createCommunity.avatarLabel')}
+                        purpose="community_avatar"
+                        community={slug}
+                        currentUrl={community?.avatar_url}
+                        shape="avatar"
+                        onChange={(key) => setValue('avatar_key', key, { shouldDirty: true })}
+                    />
+                    <ImagePickerField
+                        label={t('createCommunity.coverLabel')}
+                        purpose="community_cover"
+                        community={slug}
+                        currentUrl={community?.cover_image_url}
+                        onChange={(key) => setValue('cover_key', key, { shouldDirty: true })}
+                    />
                     <Button
-                        title={t('createCommunity.submit')}
-                        icon="add-circle-outline"
+                        title={t('editCommunity.submit')}
                         style={styles.submitButton}
                         // The submit handler owns its own error path; the
                         // wrapper keeps the touch handler's event out of it.
                         onPress={() => {
                             void handleSubmit(onSubmit)();
                         }}
-                        loading={isPending}
+                        loading={update.isPending}
+                        disabled={!isDirty}
                     />
                 </ScrollView>
             </KeyboardAvoidingView>

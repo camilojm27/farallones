@@ -19,7 +19,6 @@ const TAB_ICONS = {
   events: ["ticket-outline", "ticket"],
   communities: ["people-outline", "people"],
   profile: ["person-circle-outline", "person-circle"],
-  settings: ["settings-outline", "settings"],
 } satisfies Record<string, [IconName, IconName]>;
 
 function TabIcon({
@@ -54,23 +53,27 @@ export default function TabLayout() {
   return (
     <View style={styles.container}>
       {isOffline && <OfflineBanner />}
-      <Tabs tabBar={(props) => <FloatingTabBar {...props} />} screenOptions={{ headerShown: false }}>
+      <Tabs
+        tabBar={(props) => <FloatingTabBar {...props} />}
+        screenOptions={{ headerShown: false }}
+        backBehavior="history"
+      >
         <Tabs.Screen
-          name="index"
+          name="(home)"
           options={{
             title: t("tabs.home"),
             tabBarIcon: ({ color, focused }) => <TabIcon symbol="home" color={color} focused={focused} />,
           }}
         />
         <Tabs.Screen
-          name="events"
+          name="(events)"
           options={{
             title: t("tabs.events"),
             tabBarIcon: ({ color, focused }) => <TabIcon symbol="events" color={color} focused={focused} />,
           }}
         />
         <Tabs.Screen
-          name="communities"
+          name="(communities)"
           options={{
             title: t("tabs.communities"),
             tabBarIcon: ({ color, focused }) => (
@@ -79,17 +82,10 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
-          name="profile"
+          name="(profile)"
           options={{
             title: t("tabs.profile"),
             tabBarIcon: ({ color, focused }) => <TabIcon symbol="profile" color={color} focused={focused} />,
-          }}
-        />
-        <Tabs.Screen
-          name="settings"
-          options={{
-            title: t("tabs.settings"),
-            tabBarIcon: ({ color, focused }) => <TabIcon symbol="settings" color={color} focused={focused} />,
           }}
         />
       </Tabs>

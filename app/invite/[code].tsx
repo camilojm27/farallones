@@ -45,7 +45,7 @@ export default function InviteRedeemScreen() {
         }
         consume.mutate(code, {
             onSuccess: (result) => {
-                router.replace(`/(community)/${result.community.slug}` as any);
+                router.replace(`/(communities)/community/${result.community.slug}` as any);
             },
             onError: (err: any) => {
                 const status = err?.response?.status;
@@ -76,7 +76,7 @@ export default function InviteRedeemScreen() {
                 <Icon name="alert-circle-outline" size={40} color={c.textPrimary} />
                 <Text style={styles.errorTitle}>{t('invite.invalidTitle')}</Text>
                 <Text style={styles.errorText}>{t('invite.invalidBody')}</Text>
-                <Button title={t('common.back')} variant="secondary" onPress={() => router.replace('/(tabs)/communities')} />
+                <Button title={t('common.back')} variant="secondary" onPress={() => router.replace('/(communities)/communities')} />
             </SafeAreaView>
         );
     }
@@ -88,7 +88,7 @@ export default function InviteRedeemScreen() {
             <View style={styles.header}>
                 <IconButton
                     icon="close"
-                    onPress={() => router.replace('/(tabs)/communities')}
+                    onPress={() => router.replace('/(communities)/communities')}
                     accessibilityLabel={t('common.close')}
                 />
             </View>

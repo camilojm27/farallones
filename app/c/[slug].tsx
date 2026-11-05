@@ -15,5 +15,5 @@ export default function CommunityLinkScreen() {
         return <Redirect href={loginWithReturnTo(`/c/${slug}`) as any} />;
     }
 
-    return <Redirect href={`/(community)/${slug}` as any} />;
+    return <Redirect href={`/(communities)/community/${slug}` as any} />;
 }

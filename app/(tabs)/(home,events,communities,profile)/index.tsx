@@ -10,19 +10,19 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import React, { useContext } from "react";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { AuthContext } from "../../context/AuthContext";
-import { spacing } from "../../constants/spacing";
-import { textStyles } from "../../constants/typography";
-import { radii } from "../../constants/radii";
-import { Avatar, Button, Card, IconButton, SectionHeader } from "../../components/ui";
-import { Icon, type IconName } from "../../components/ui/Icon";
-import { useFeed } from "../../hooks/useFeed";
-import type { Community } from "../../types";
-import { EventHeroCard, EventRow, EventTile } from "../../components/EventCards";
-import { useThemedStyles } from "../../hooks/useThemedStyles";
-import { useTheme } from "../../hooks/useTheme";
-import type { ThemeTokens } from "../../theme";
-import { useTabBarClearance } from "../../hooks/useTabBarClearance";
+import { AuthContext } from "../../../context/AuthContext";
+import { spacing } from "../../../constants/spacing";
+import { textStyles } from "../../../constants/typography";
+import { radii } from "../../../constants/radii";
+import { Avatar, Button, Card, IconButton, SectionHeader } from "../../../components/ui";
+import { Icon, type IconName } from "../../../components/ui/Icon";
+import { useFeed } from "../../../hooks/useFeed";
+import type { Community } from "../../../types";
+import { EventHeroCard, EventRow, EventTile } from "../../../components/EventCards";
+import { useThemedStyles } from "../../../hooks/useThemedStyles";
+import { useTheme } from "../../../hooks/useTheme";
+import type { ThemeTokens } from "../../../theme";
+import { useTabBarClearance } from "../../../hooks/useTabBarClearance";
 
 export default function Home() {
   const { tokens: c } = useTheme();
@@ -38,7 +38,7 @@ export default function Home() {
   const upcoming = feed?.upcoming_events ?? [];
   const discover = feed?.discover ?? [];
   const isLoading = feedQuery.isLoading;
-  const openEvent = (slug: string) => router.push(`/(event)/${slug}`);
+  const openEvent = (slug: string) => router.push(`/event/${slug}`);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -81,7 +81,7 @@ export default function Home() {
                 icon="people-outline"
                 text={t("home.noCommunities")}
                 ctaLabel={t("home.exploreCommunities")}
-                onPress={() => router.push("/(tabs)/communities")}
+                onPress={() => router.push("/(communities)/communities")}
               />
             ) : (
               <ScrollView
@@ -94,7 +94,7 @@ export default function Home() {
                   <Pressable
                     key={community.id}
                     style={({ pressed }) => [styles.communityTile, pressed && styles.pressed]}
-                    onPress={() => router.push(`/(community)/${community.slug}`)}
+                    onPress={() => router.push(`/community/${community.slug}`)}
                     accessibilityRole="button"
                   >
                     <Avatar
@@ -116,7 +116,7 @@ export default function Home() {
                 icon="calendar-outline"
                 text={t("home.noUpcoming")}
                 ctaLabel={t("home.discoverEvents")}
-                onPress={() => router.push("/(tabs)/events")}
+                onPress={() => router.push("/(events)/events")}
               />
             ) : (
               <>
@@ -132,7 +132,7 @@ export default function Home() {
                 <SectionHeader
                   title={t("home.discover")}
                   actionLabel={t("events.seeAll")}
-                  onAction={() => router.push("/(tabs)/events")}
+                  onAction={() => router.push("/(events)/events")}
                 />
                 <Text style={styles.sectionHint}>{t("home.discoverSubtitle")}</Text>
                 <ScrollView

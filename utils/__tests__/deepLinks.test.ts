@@ -65,7 +65,7 @@ describe('deepLinks', () => {
 
     describe('resolveInitialRoute', () => {
         it('falls back to the default screens without a deep link', () => {
-            expect(resolveInitialRoute(null, true)).toBe('/(tabs)');
+            expect(resolveInitialRoute(null, true)).toBe('/(home)');
             expect(resolveInitialRoute(null, false)).toBe('/login');
             expect(resolveInitialRoute('exp://192.168.1.7:8081', false)).toBe('/login');
         });

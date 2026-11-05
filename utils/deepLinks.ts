@@ -65,7 +65,7 @@ export function resolveInitialRoute(initialUrl: string | null | undefined, isAut
     const path = deepLinkPath(initialUrl);
 
     if (path === null) {
-        return isAuthenticated ? '/(tabs)' : '/login';
+        return isAuthenticated ? '/(home)' : '/login';
     }
 
     if (isAuthenticated || path.startsWith('/invite/')) {
