@@ -32,6 +32,7 @@ describe('deepLinks', () => {
         it('extracts the path from the custom scheme', () => {
             expect(deepLinkPath('farallones://c/club')).toBe('/c/club');
             expect(deepLinkPath('farallones://invite/aBc123')).toBe('/invite/aBc123');
+            expect(deepLinkPath('farallones:///e/salida')).toBe('/e/salida');
         });
 
         it('ignores anything that is not a shared-link route', () => {
@@ -44,6 +45,11 @@ describe('deepLinks', () => {
             expect(deepLinkPath('https://farallones.vestigio.tech/c/a/b')).toBeNull();
             expect(deepLinkPath('https://farallones.vestigio.tech/settings')).toBeNull();
             expect(deepLinkPath('not a url')).toBeNull();
+            expect(deepLinkPath('https://another.example/c/club')).toBeNull();
+            expect(deepLinkPath('https://farallones.vestigio.tech.evil.example/c/club')).toBeNull();
+            expect(deepLinkPath('another-app://c/club')).toBeNull();
+            expect(deepLinkPath('https://[invalid/c/club')).toBeNull();
+            expect(deepLinkPath('https://user@farallones.vestigio.tech/c/club')).toBeNull();
         });
     });
 

@@ -53,6 +53,11 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-dev-client",
+        { "launchMode": "most-recent" }
+      ],
+      "./plugins/withLocalAndroidSigning",
       "expo-secure-store",
       "expo-font",
       "expo-status-bar",

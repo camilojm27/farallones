@@ -85,3 +85,33 @@ The client also accepts an origin or legacy `/api` base and adds `/api/v1`.
 `EXPO_PUBLIC_BACKEND_URL` remains supported as a fallback. Restart Expo after
 changing environment variables. Incompatible API changes open `/api/v2`;
 existing `/api/v1` contracts remain stable.
+
+
+### Deep links
+
+Shared links use `https://farallones.vestigio.tech/c/{slug}`, `/e/{slug}` and
+`/invite/{code}`. The `farallones://` scheme supports the same routes, including
+builds without an Apple Developer team. HTTPS links on iOS require a signed
+build with `APPLE_TEAM_ID` and the Associated Domains capability. Set the same
+team ID in the backend's deep-link configuration.
+
+For local Android builds, the signing plugin uses your personal
+`~/.android/debug.keystore` (or `ANDROID_DEBUG_KEYSTORE`), instead of trusting
+the shared Expo template key. Create a personal Android debug keystore with
+Android Studio if it does not exist. Publish its SHA-256 fingerprint in the
+backend's `ANDROID_SHA256_FINGERPRINTS`. Keep the private keystore out of git;
+only its public fingerprint belongs on the server. EAS uses its own signing
+credentials and skips this local plugin.
+
+After changing native link configuration run:
+
+```bash
+yarn expo prebuild --no-install --no-clean
+yarn android
+# Or on iOS:
+yarn ios
+```
+
+The dev client loads the most recently opened Metro project. For a cold-start
+test independent of Metro, use a Release simulator build. Test links both
+while signed in and through login, including invalid or expired invites.
