@@ -17,6 +17,7 @@ import { radii } from "../../../constants/radii";
 import { Avatar, Button, Card, IconButton, SectionHeader } from "../../../components/ui";
 import { Icon, type IconName } from "../../../components/ui/Icon";
 import { useFeed } from "../../../hooks/useFeed";
+import { useUnreadNotificationCount } from "../../../hooks/useNotifications";
 import type { Community } from "../../../types";
 import { EventHeroCard, EventRow, EventTile } from "../../../components/EventCards";
 import { useThemedStyles } from "../../../hooks/useThemedStyles";
@@ -32,6 +33,8 @@ export default function Home() {
   const { user } = useContext(AuthContext);
   const router = useRouter();
   const feedQuery = useFeed();
+  const unreadQuery = useUnreadNotificationCount();
+  const unreadCount = unreadQuery.data ?? 0;
 
   const feed = feedQuery.data;
   const communities = feed?.communities ?? [];
@@ -49,6 +52,7 @@ export default function Home() {
             refreshing={feedQuery.isRefetching}
             onRefresh={() => {
               void feedQuery.refetch();
+              void unreadQuery.refetch();
             }}
             tintColor={c.brand}
           />
@@ -64,10 +68,18 @@ export default function Home() {
           <View>
             <IconButton
               icon="notifications-outline"
-              accessibilityLabel={t("home.notifications")}
-              onPress={() => {}}
+              accessibilityLabel={
+                unreadCount > 0
+                  ? t("notifications.bellUnreadA11y", { count: unreadCount })
+                  : t("home.notifications")
+              }
+              onPress={() => router.push("/notifications")}
             />
-            <View style={styles.dot} pointerEvents="none" />
+            {unreadCount > 0 && (
+              <View style={styles.badge} pointerEvents="none">
+                <Text style={styles.badgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text>
+              </View>
+            )}
           </View>
         </View>
 
@@ -236,17 +248,21 @@ const makeStyles = (c: ThemeTokens) =>
       ...textStyles.paragraphMedium,
       color: c.textSecondary,
     },
-    dot: {
+    badge: {
       position: "absolute",
-      top: 9,
-      right: 10,
-      width: 8,
-      height: 8,
-      borderRadius: 4,
+      top: 2,
+      right: 2,
+      minWidth: 18,
+      height: 18,
+      paddingHorizontal: 4,
+      borderRadius: 9,
+      alignItems: "center",
+      justifyContent: "center",
       backgroundColor: c.highlight,
       borderWidth: 1.5,
       borderColor: c.surfaceMuted,
     },
+    badgeText: { ...textStyles.labelXSmall, fontSize: 10, lineHeight: 12, color: c.onHighlight },
     // Lets the horizontal row run to the screen edges while its first tile
     // still lines up with the gutter.
     bleed: {

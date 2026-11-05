@@ -498,3 +498,30 @@ export interface UserVehicle {
     created_at?: string;
     updated_at?: string;
 }
+
+/** FARA-26 — what an inbox entry opens in the app. */
+export interface NotificationResourceRef {
+    type: 'community' | 'event' | 'event_transport' | string;
+    id: number;
+    slug: string;
+}
+
+/** FARA-26 — one entry of the user's inbox. Title and body come rendered from the backend catalog. */
+export interface AppNotification {
+    id: string;
+    type: string;
+    version: number;
+    resource: NotificationResourceRef | null;
+    title: string;
+    body: string;
+    read_at: string | null;
+    created_at: string;
+}
+
+export interface NotificationPage {
+    data: AppNotification[];
+    meta: {
+        next_cursor: string | null;
+        unread_count: number;
+    };
+}
