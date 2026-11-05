@@ -1,4 +1,5 @@
-import axiosLib from "axios";
+import { create as createAxios } from "axios";
+import { apiBaseUrl } from "./apiUrl";
 import { getToken } from "../services/TokenService";
 import i18n from "../i18n";
 
@@ -9,8 +10,8 @@ export function setTokenExpiredCallback(callback: () => void) {
   onTokenExpired = callback;
 }
 
-const axios = axiosLib.create({
-  baseURL: process.env.EXPO_PUBLIC_BACKEND_URL,
+const axios = createAxios({
+  baseURL: apiBaseUrl(process.env.EXPO_PUBLIC_API_URL ?? process.env.EXPO_PUBLIC_BACKEND_URL),
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",
