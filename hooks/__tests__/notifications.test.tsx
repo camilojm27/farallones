@@ -6,13 +6,14 @@ import {
     useMarkAllNotificationsRead,
     useMarkNotificationRead,
     useNotificationInbox,
+    useUpdateNotificationPreferences,
 } from '../useNotifications';
 import { NotificationService } from '../../services/NotificationService';
 import type { AppNotification } from '../../types';
 
 jest.mock('../../utils/axios', () => ({ __esModule: true, default: {} }));
 jest.mock('../../services/NotificationService', () => ({
-    NotificationService: { list: jest.fn(), markRead: jest.fn(), markAllRead: jest.fn() },
+    NotificationService: { list: jest.fn(), markRead: jest.fn(), markAllRead: jest.fn(), updatePreferences: jest.fn() },
 }));
 
 const n = (id: string, created_at: string, read_at: string | null = null): AppNotification => ({
@@ -51,7 +52,7 @@ it('marking one read updates the row and the counter from the server', async () 
     client.clear();
 });
 
-it('mark all read leaves notifications newer than up_to unread', async () => {
+it('mark all read leaves notifications newer than up_to_id unread', async () => {
     const { client, wrapper } = setup();
     client.setQueryData(notificationKeys.inbox(), {
         pageParams: [null],
@@ -59,10 +60,45 @@ it('mark all read leaves notifications newer than up_to unread', async () => {
     });
     (NotificationService.markAllRead as jest.Mock).mockResolvedValue(1);
     const { result } = await renderHook(() => useMarkAllNotificationsRead(), { wrapper });
-    await act(async () => { await result.current.mutateAsync('2026-11-02T00:00:00Z'); });
+    await act(async () => { await result.current.mutateAsync('old'); });
     const rows: AppNotification[] = (client.getQueryData(notificationKeys.inbox()) as any).pages[0].data;
     expect(rows.find((x) => x.id === 'new')?.read_at).toBeNull();
     expect(rows.find((x) => x.id === 'old')?.read_at).not.toBeNull();
     expect(client.getQueryData(notificationKeys.unreadCount())).toBe(1);
+    client.clear();
+});
+
+const prefs = {
+    categories: {
+        requests: { push: true }, reminders: { push: true }, transport: { push: true },
+        event_changes: { push: true, email: true }, community_news: { push: true },
+    },
+    communities: [{ id: 1, slug: 'andes', name: 'Andes', news: false }],
+};
+
+it('a failed preference save rolls the toggle back', async () => {
+    const { client, wrapper } = setup();
+    client.setQueryData(notificationKeys.preferences(), prefs);
+    let reject!: (e: Error) => void;
+    (NotificationService.updatePreferences as jest.Mock).mockReturnValue(new Promise((_, r) => { reject = r; }));
+    const { result } = await renderHook(() => useUpdateNotificationPreferences(), { wrapper });
+
+    let pending!: Promise<unknown>;
+    await act(async () => { pending = result.current.mutateAsync({ communities: [{ id: 1, news: true }] }).catch(() => undefined); });
+    expect((client.getQueryData(notificationKeys.preferences()) as any).communities[0].news).toBe(true);
+
+    await act(async () => { reject(new Error('422')); await pending; });
+    expect((client.getQueryData(notificationKeys.preferences()) as any).communities[0].news).toBe(false);
+    client.clear();
+});
+
+it('a successful save stores what the server returned', async () => {
+    const { client, wrapper } = setup();
+    client.setQueryData(notificationKeys.preferences(), prefs);
+    const saved = { ...prefs, categories: { ...prefs.categories, reminders: { push: false } } };
+    (NotificationService.updatePreferences as jest.Mock).mockResolvedValue(saved);
+    const { result } = await renderHook(() => useUpdateNotificationPreferences(), { wrapper });
+    await act(async () => { await result.current.mutateAsync({ categories: { reminders: { push: false } } }); });
+    expect(client.getQueryData(notificationKeys.preferences())).toEqual(saved);
     client.clear();
 });

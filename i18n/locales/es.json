@@ -788,6 +788,45 @@
     "retry": "Reintentar",
     "unreadA11y": "Sin leer",
     "bellUnreadA11y_one": "Notificaciones, {{count}} sin leer",
-    "bellUnreadA11y_other": "Notificaciones, {{count}} sin leer"
+    "bellUnreadA11y_other": "Notificaciones, {{count}} sin leer",
+    "settings": {
+      "title": "Notificaciones",
+      "rowHint": "Qué te avisamos y por dónde",
+      "intro": "Tu historial de notificaciones siempre se guarda en la app. Aquí eliges qué más te enviamos.",
+      "pushSection": "Avisos en el teléfono",
+      "emailSection": "Correo",
+      "newsSection": "Nuevos eventos",
+      "newsHint": "Elige de qué comunidades quieres saber cuando publican un evento.",
+      "newsEmpty": "Cuando te unas a una comunidad podrás activarlo aquí.",
+      "historyNote": "Estos ajustes son de Farallones. Si desactivaste las notificaciones en tu teléfono, actívalas también desde los ajustes del sistema.",
+      "loadError": "No pudimos cargar tus preferencias.",
+      "saveError": "No pudimos guardar el cambio. Intenta de nuevo.",
+      "eventChangesEmail": {
+        "label": "Cambios y cancelaciones por correo",
+        "hint": "Te escribimos si un evento al que vas cambia de fecha, hora o lugar, o se cancela."
+      },
+      "categories": {
+        "requests": {
+          "label": "Solicitudes e inscripciones",
+          "hint": "Cuando aprueban o rechazan tu solicitud, verificación o inscripción."
+        },
+        "event_changes": {
+          "label": "Cambios en tus eventos",
+          "hint": "Cambios de fecha, hora o lugar, y cancelaciones."
+        },
+        "reminders": {
+          "label": "Recordatorios",
+          "hint": "Un aviso el día antes de los eventos a los que vas."
+        },
+        "transport": {
+          "label": "Transporte",
+          "hint": "Cuando confirman o retiran tu cupo."
+        },
+        "community_news": {
+          "label": "Avisar en el teléfono",
+          "hint": "Para los nuevos eventos de las comunidades que activaste."
+        }
+      }
+    }
   }
 }

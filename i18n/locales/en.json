@@ -788,6 +788,45 @@
     "retry": "Try again",
     "unreadA11y": "Unread",
     "bellUnreadA11y_one": "Notifications, {{count}} unread",
-    "bellUnreadA11y_other": "Notifications, {{count}} unread"
+    "bellUnreadA11y_other": "Notifications, {{count}} unread",
+    "settings": {
+      "title": "Notifications",
+      "rowHint": "What we tell you and how",
+      "intro": "Your notification history is always kept in the app. Here you choose what else we send.",
+      "pushSection": "Phone alerts",
+      "emailSection": "Email",
+      "newsSection": "New events",
+      "newsHint": "Choose which communities you want to hear from when they publish an event.",
+      "newsEmpty": "Once you join a community you can turn this on here.",
+      "historyNote": "These are Farallones settings. If you turned off notifications on your phone, turn them on in the system settings too.",
+      "loadError": "We couldn't load your preferences.",
+      "saveError": "We couldn't save that change. Try again.",
+      "eventChangesEmail": {
+        "label": "Changes and cancellations by email",
+        "hint": "We email you if an event you're going to changes date, time or place, or is cancelled."
+      },
+      "categories": {
+        "requests": {
+          "label": "Requests and registrations",
+          "hint": "When your request, verification or registration is approved or declined."
+        },
+        "event_changes": {
+          "label": "Changes to your events",
+          "hint": "Date, time or place changes, and cancellations."
+        },
+        "reminders": {
+          "label": "Reminders",
+          "hint": "A heads-up the day before events you're going to."
+        },
+        "transport": {
+          "label": "Transport",
+          "hint": "When your seat is confirmed or removed."
+        },
+        "community_news": {
+          "label": "Alert on my phone",
+          "hint": "For new events from the communities you turned on."
+        }
+      }
+    }
   }
 }
