@@ -2,13 +2,11 @@ import React, { createContext, useCallback, useEffect, useMemo, useState } from 
 import { useColorScheme } from 'react-native';
 
 import {
-    chrome,
     DEFAULT_PREFERENCE,
     loadThemePreference,
     palettes,
     resolveMode,
     saveThemePreference,
-    type Chrome,
     type PaletteName,
     type ResolvedMode,
     type ThemeMode,
@@ -18,8 +16,6 @@ import {
 
 export type ThemeContextValue = {
     tokens: ThemeTokens;
-    /** The form the palette gives the app's furniture, beyond color. */
-    chrome: Chrome;
     palette: PaletteName;
     mode: ThemeMode;
     resolvedMode: ResolvedMode;
@@ -30,7 +26,6 @@ export type ThemeContextValue = {
 
 export const ThemeContext = createContext<ThemeContextValue>({
     tokens: palettes.aventura.light,
-    chrome: chrome.aventura,
     palette: DEFAULT_PREFERENCE.palette,
     mode: DEFAULT_PREFERENCE.mode,
     resolvedMode: 'light',
@@ -75,7 +70,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
             // Points straight at the module constant: a stable identity is what
             // makes the style cache in useThemedStyles work.
             tokens: palettes[current.palette][resolvedMode],
-            chrome: chrome[current.palette],
             palette: current.palette,
             mode: current.mode,
             resolvedMode,

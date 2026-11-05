@@ -2,13 +2,15 @@ import {
   View,
   Text,
   Modal,
-  TouchableWithoutFeedback,
+  Pressable,
   StyleSheet,
   Dimensions,
+  KeyboardAvoidingView,
   ScrollView,
 } from "react-native";
-import { typography } from "../../constants/typography";
+import { textStyles } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
+import { radii } from "../../constants/radii";
 import { useThemedStyles } from "../../hooks/useThemedStyles";
 import type { ThemeTokens } from "../../theme";
 
@@ -21,74 +23,96 @@ interface SheetProps {
   children: React.ReactNode;
 }
 
+/**
+ * Base's bottom sheet: a grab handle, a left-aligned bold title and the
+ * content. The sheet is the one surface that is allowed real elevation.
+ *
+ * It rides on top of the keyboard. A modal is its own window, so the screen
+ * behind it never resizes for the keyboard; the sheet has to lift itself, on
+ * both platforms, or a code or name field ends up under the keys.
+ */
 export function Sheet({ visible, onClose, title, children }: SheetProps) {
   const styles = useThemedStyles(makeStyles);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay} />
-      </TouchableWithoutFeedback>
-      <View style={styles.sheet}>
-        {title && (
-          <View style={styles.header}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <KeyboardAvoidingView style={styles.frame} behavior="padding">
+        <Pressable
+          style={styles.overlay}
+          onPress={onClose}
+          accessibilityRole="button"
+        />
+        <View style={styles.sheet}>
+          <View style={styles.handleArea}>
             <View style={styles.handle} />
-            <Text style={styles.title}>{title}</Text>
           </View>
-        )}
-        <ScrollView
-          style={styles.content}
-          bounces={false}
-          showsVerticalScrollIndicator={false}
-        >
-          {children}
-        </ScrollView>
-      </View>
+          {title && <Text style={styles.title}>{title}</Text>}
+          <ScrollView
+            style={styles.content}
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
-    overlay: {
+    // The sheet sits in the flow at the bottom (not absolutely positioned),
+    // so the keyboard padding below it pushes it up.
+    frame: {
       flex: 1,
-      backgroundColor: c.scrim,
+      justifyContent: "flex-end",
     },
-    sheet: {
+    overlay: {
       position: "absolute",
+      top: 0,
       bottom: 0,
       left: 0,
       right: 0,
-      maxHeight: SCREEN_HEIGHT * 0.8,
-      backgroundColor: c.surface,
-      borderTopLeftRadius: 32,
-      borderTopRightRadius: 32,
-      paddingBottom: spacing["3xl"],
-      // Keeps the sheet edge visible against a dark background.
-      borderTopWidth: 1,
-      borderColor: c.border,
+      backgroundColor: c.scrim,
     },
-    header: {
+    sheet: {
+      maxHeight: SCREEN_HEIGHT * 0.85,
+      backgroundColor: c.surface,
+      borderTopLeftRadius: radii.lg,
+      borderTopRightRadius: radii.lg,
+      paddingBottom: spacing["3xl"],
+      shadowColor: c.shadow,
+      shadowOffset: { width: 0, height: -4 },
+      shadowOpacity: 0.12,
+      shadowRadius: 16,
+      elevation: 16,
+    },
+    handleArea: {
       alignItems: "center",
-      paddingTop: spacing.md,
-      paddingBottom: spacing.lg,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.md,
     },
     handle: {
-      width: 40,
+      width: 36,
       height: 4,
-      borderRadius: 2,
+      borderRadius: radii.pill,
       backgroundColor: c.borderStrong,
-      marginBottom: spacing.md,
     },
     title: {
-      fontSize: typography.sizes.lg,
-      fontWeight: typography.weights.bold,
+      ...textStyles.headingXSmall,
       color: c.textPrimary,
+      paddingHorizontal: spacing.xl,
+      paddingBottom: spacing.sm,
     },
     content: {
       paddingHorizontal: spacing.xl,
-      paddingTop: spacing.lg,
+      paddingTop: spacing.md,
     },
   });

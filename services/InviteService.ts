@@ -7,11 +7,11 @@ interface SingleResource<T> {
 
 /**
  * Invite code redemption (FARA-14). `preview` is public; `consume` requires
- * an authenticated user. Codes are case-insensitive on the server, but we
- * normalise to upper-case so shared links and typed codes match.
+ * an authenticated user. Codes are case-sensitive on the server (16 mixed-case
+ * characters), so normalising only trims the whitespace a paste often brings.
  */
 export const InviteService = {
-    normalizeCode: (code: string): string => code.trim().toUpperCase(),
+    normalizeCode: (code: string): string => code.trim(),
 
     preview: async (code: string): Promise<InvitePreview> => {
         const response = await axios.get<SingleResource<InvitePreview>>(

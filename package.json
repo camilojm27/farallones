@@ -14,6 +14,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@expo-google-fonts/material-symbols": "^0.4.53",
     "@expo/vector-icons": "^15.1.1",
     "@hookform/resolvers": "^5.2.2",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -23,6 +24,7 @@
     "expo-constants": "~58.0.14",
     "expo-dev-client": "~58.0.17",
     "expo-font": "~58.0.11",
+    "expo-glass-effect": "~58.0.5",
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.15",
@@ -31,6 +33,7 @@
     "expo-secure-store": "~58.0.2",
     "expo-splash-screen": "~58.0.12",
     "expo-status-bar": "~58.0.4",
+    "expo-symbols": "~58.0.4",
     "i18next": "^26.3.0",
     "react": "19.3.0",
     "react-hook-form": "^7.58.1",
@@ -46,6 +49,7 @@
   "devDependencies": {
     "@babel/core": "^7.29.0",
     "@react-native/jest-preset": "~0.88.1",
+    "@testing-library/react-native": "^14.1.0",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.17.0",

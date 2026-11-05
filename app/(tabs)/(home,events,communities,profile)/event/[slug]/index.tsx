@@ -1,0 +1,849 @@
+import { useTabBarClearance } from '../../../../../hooks/useTabBarClearance';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Image,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+  Alert,
+} from "react-native";
+import { useLocalSearchParams, router } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Icon, type IconName } from "../../../../../components/ui/Icon";
+import Animated from "react-native-reanimated";
+import { textStyles } from "../../../../../constants/typography";
+import { radii } from "../../../../../constants/radii";
+import { spacing } from "../../../../../constants/spacing";
+import { Badge, Button, Avatar, IconButton, ListItem, Notice, SectionHeader } from "../../../../../components/ui";
+import {
+  useEvent,
+  useEventAttendees,
+  useUpdateAttendance,
+  useEventRegistrationForm,
+  useRegisterForEvent,
+  useCancelEvent,
+  useDeleteEvent,
+  useReviewEventAttendee,
+} from "../../../../../hooks/useEvent";
+import { pulseAnimation } from "../../../../../utils/animations";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import i18n from "../../../../../i18n";
+import { attendanceLabel } from "../../../../../utils/labels";
+import { isOpenToAll, spotsLeft } from "../../../../../utils/events";
+import { AccessChip, imageScrim } from "../../../../../components/EventCards";
+
+import type { EventAttendee } from "../../../../../types";
+import { useThemedStyles } from "../../../../../hooks/useThemedStyles";
+import { useTheme } from "../../../../../hooks/useTheme";
+import type { ThemeTokens } from "../../../../../theme";
+
+function localeTag(): string {
+  return i18n.language === "en" ? "en-US" : "es-CO";
+}
+
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString(localeTag(), {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+function formatTime(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit" });
+}
+
+function formatEndTime(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return d.toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit" });
+}
+
+function statusVariant(status: string): "success" | "warning" | "error" | "default" {
+  const map: Record<string, "success" | "warning" | "error" | "default"> = {
+    going: "success",
+    maybe: "warning",
+    pending_approval: "warning",
+    waitlist: "warning",
+    not_going: "error",
+  };
+  return map[status] ?? "default";
+}
+
+const visibleAttendees = (attendees: EventAttendee[]) =>
+  attendees.filter(
+    (a) => a.verification_status === "approved" || a.verification_status === null,
+  );
+
+const pendingReviewAttendees = (attendees: EventAttendee[]) =>
+  attendees.filter(
+    (a) => a.status === "pending_approval" || a.verification_status === "pending_verification",
+  );
+
+export default function EventDetailScreen() {
+  const tabBarClearance = useTabBarClearance();
+  const styles = useThemedStyles(makeStyles);
+  const { tokens: c } = useTheme();
+  const { slug, registered, pending } = useLocalSearchParams<{
+    slug: string;
+    registered?: string;
+    pending?: string;
+  }>();
+  const { t } = useTranslation();
+  const [refreshing, setRefreshing] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(registered === "1");
+
+  const eventQuery = useEvent(slug);
+  const attendeesQuery = useEventAttendees(slug);
+  const updateAttendance = useUpdateAttendance(slug!);
+  const communitySlug = eventQuery.data?.community?.slug;
+  const cancelEvent = useCancelEvent(slug!, communitySlug);
+  const deleteEvent = useDeleteEvent(slug!, communitySlug);
+  const reviewAttendee = useReviewEventAttendee(slug!);
+
+  const event = eventQuery.data;
+  const attendees = attendeesQuery.data ?? [];
+  const visible = visibleAttendees(attendees);
+  const pendingReview = event?.viewer?.can_edit ? pendingReviewAttendees(attendees) : [];
+  const loading = eventQuery.isLoading;
+  const error = eventQuery.error;
+
+  const isRegistered = !!event?.registration;
+  const spots = event ? spotsLeft(event) : null;
+  const reg = event?.registration;
+  const canChangeStatus = !!reg && ["going", "maybe", "not_going"].includes(reg.status);
+
+  // Only fetch the registration form for users who haven't registered yet, so we
+  // can decide whether "Asistir" can POST directly or must open the form screen.
+  const formQuery = useEventRegistrationForm(slug, !!event && !isRegistered);
+  const registerMutation = useRegisterForEvent(slug!);
+  const pendingFields = formQuery.data?.requirements?.filter((r) => !r.already_satisfied) ?? [];
+  const canDirectRegister = !!formQuery.data && pendingFields.length === 0;
+
+  // Heartbeat on the primary CTA, per the design guidelines.
+  const heartbeat = pulseAnimation(1.04, 1000);
+  useEffect(() => {
+    if (!isRegistered) {
+      heartbeat.start();
+    } else {
+      heartbeat.stop();
+    }
+  }, [isRegistered]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await Promise.all([eventQuery.refetch(), attendeesQuery.refetch()]);
+    setRefreshing(false);
+  };
+
+  const handleAttend = () => {
+    if (isRegistered) {
+      router.push(`/event/${slug}/register`);
+      return;
+    }
+    // All profile data already covers the requirements → no form needed, POST directly.
+    if (canDirectRegister) {
+      registerMutation.mutate(
+        { extra_data: {} },
+        {
+          onSuccess: () => setShowConfirmation(true),
+        },
+      );
+    } else {
+      router.push(`/event/${slug}/register`);
+    }
+  };
+
+  const handleChangeStatus = (status: "maybe" | "going" | "not_going") => {
+    if (!reg) return;
+    updateAttendance.mutate({ attendeeId: reg.id, status });
+  };
+
+  const handleEdit = () => {
+    if (communitySlug) {
+      router.push(`/community/${communitySlug}/events/new?event=${slug}` as any);
+    }
+  };
+
+  const handleCancelEvent = () => {
+    Alert.alert(
+      t("event.cancelEventTitle"),
+      t("event.cancelEventMessage"),
+      [
+        { text: t("common.back"), style: "cancel" },
+        { text: t("event.cancelEventConfirm"), style: "destructive", onPress: () => cancelEvent.mutate() },
+      ],
+    );
+  };
+
+  const handleDeleteEvent = () => {
+    Alert.alert(t("event.deleteEventTitle"), t("event.deleteEventMessage"), [
+      { text: t("common.back"), style: "cancel" },
+      {
+        text: t("event.delete"),
+        style: "destructive",
+        onPress: () => deleteEvent.mutate(undefined, { onSuccess: () => router.back() }),
+      },
+    ]);
+  };
+
+  const handleOrganizerMenu = () => {
+    if (!event) return;
+    const buttons: { text: string; style?: "cancel" | "destructive"; onPress?: () => void }[] = [
+      { text: t("event.editEvent"), onPress: handleEdit },
+    ];
+    if (event.status !== "cancelled") {
+      buttons.push({ text: t("event.cancelEventConfirm"), onPress: handleCancelEvent });
+    }
+    buttons.push({ text: t("event.deleteEventTitle"), style: "destructive", onPress: handleDeleteEvent });
+    buttons.push({ text: t("common.close"), style: "cancel" });
+    Alert.alert(t("event.organizerMenu"), undefined, buttons);
+  };
+
+  const handleReviewAttendee = (attendee: EventAttendee, action: "approve" | "reject") => {
+    const name = attendee.user
+      ? `${attendee.user.first_name} ${attendee.user.last_name}`.trim()
+      : t("event.thisAttendee");
+    const isApprove = action === "approve";
+
+    Alert.alert(
+      isApprove ? t("event.approveTitle") : t("event.rejectTitle"),
+      isApprove
+        ? t("event.approveMessage", { name })
+        : t("event.rejectMessage", { name }),
+      [
+        { text: t("common.back"), style: "cancel" },
+        {
+          text: isApprove ? t("event.approve") : t("event.reject"),
+          style: isApprove ? "default" : "destructive",
+          onPress: () => reviewAttendee.mutate({ attendeeId: attendee.id, action }),
+        },
+      ],
+    );
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.centered} edges={["top"]}>
+        <ActivityIndicator size="large" color={c.brand} />
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !event) {
+    return (
+      <SafeAreaView style={styles.centered} edges={["top"]}>
+        <Icon name="alert-circle-outline" size={40} color={c.textPrimary} />
+        <Text style={styles.errorText}>{t("event.loadError")}</Text>
+        <Button title={t("common.back")} variant="secondary" size="medium" onPress={() => router.back()} />
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={c.brand} />
+        }
+      >
+        <View style={styles.hero}>
+          {event.cover_image_url ? (
+            <Image source={{ uri: event.cover_image_url }} style={styles.heroImage} />
+          ) : (
+            <View style={styles.heroPlaceholder} />
+          )}
+          <View style={[StyleSheet.absoluteFill, imageScrim]} pointerEvents="none" />
+          <View style={styles.heroCaption}>
+            <AccessChip event={event} onImage />
+            {event.community && (
+              <Text style={styles.heroCommunity} numberOfLines={1}>
+                {event.community.name}
+              </Text>
+            )}
+            <Text style={styles.heroTitle} accessibilityRole="header">
+              {event.title}
+            </Text>
+          </View>
+          <SafeAreaView style={styles.heroControls} edges={["top"]}>
+            <IconButton
+              icon="arrow-back"
+              variant="onImage"
+              onPress={() => router.back()}
+              accessibilityLabel={t("common.back")}
+            />
+            {event.viewer?.can_edit && (
+              <IconButton
+                icon="ellipsis-horizontal"
+                variant="onImage"
+                onPress={handleOrganizerMenu}
+                accessibilityLabel={t("common.edit")}
+              />
+            )}
+          </SafeAreaView>
+        </View>
+
+        <View style={styles.body}>
+          {event.status === "cancelled" && (
+            <Notice kind="negative" message={t("event.cancelledBanner")} style={styles.notice} />
+          )}
+          {event.status === "draft" && (
+            <Notice kind="info" message={t("event.draftBanner")} style={styles.notice} />
+          )}
+
+          {showConfirmation && (
+            <Notice
+              kind="positive"
+              message={
+                pending === "1" || reg?.verification_status === "pending_verification"
+                  ? t("event.confirmPending")
+                  : t("event.confirmConfirmed")
+              }
+              style={styles.notice}
+            />
+          )}
+
+          {reg?.verification_status === "pending_verification" && (
+            <Notice
+              kind="warning"
+              title={t("event.verifyPending")}
+              message={t("event.verifyPendingDesc")}
+              style={styles.notice}
+            />
+          )}
+          {reg?.verification_status === "rejected" && (
+            reg.review_note ? (
+              <Notice
+                kind="negative"
+                title={t("event.verifyRejected")}
+                message={reg.review_note}
+                style={styles.notice}
+              />
+            ) : (
+              <Notice kind="negative" message={t("event.verifyRejected")} style={styles.notice} />
+            )
+          )}
+
+          {reg?.status && (
+            <View style={styles.statusRow}>
+              <Text style={styles.statusRowLabel}>{t("event.yourStatus")}</Text>
+              <Badge label={attendanceLabel(reg.status)} variant={statusVariant(reg.status)} />
+            </View>
+          )}
+
+          <View style={styles.infoSection}>
+            <InfoRow icon="calendar-outline" label={t("event.date")} value={formatDate(event.starts_at)} />
+            <InfoRow
+              icon="time-outline"
+              label={t("event.time")}
+              value={`${formatTime(event.starts_at)}${formatEndTime(event.ends_at) ? ` — ${formatEndTime(event.ends_at)}` : ""}`}
+            />
+            {event.location?.name && (
+              <InfoRow icon="location-outline" label={t("event.location")} value={event.location.name} />
+            )}
+            {event.mode !== "in_person" && event.virtual_url && (
+              <InfoRow icon="link-outline" label={t("event.virtualLink")} value={event.virtual_url} />
+            )}
+            <InfoRow
+              icon="people-outline"
+              label={t("event.attendees")}
+              value={
+                event.capacity
+                  ? `${event.attendee_count} / ${event.capacity}`
+                  : `${event.attendee_count}`
+              }
+            />
+          </View>
+
+          {event.description && (
+            <View style={styles.section}>
+              <SectionHeader title={t("event.description")} />
+              <Text style={styles.description}>{event.description}</Text>
+            </View>
+          )}
+
+          {event.requires_transport && (
+            <View style={styles.section}>
+              <ListItem
+                leading="car-outline"
+                title={t("event.transportBanner")}
+                onPress={() => router.push(`/event/${slug}/transport` as any)}
+                style={styles.transportBanner}
+              />
+            </View>
+          )}
+
+          {pendingReview.length > 0 && (
+            <View style={styles.section}>
+              <SectionHeader title={t("event.toReview", { count: pendingReview.length })} />
+              {pendingReview.map((a) => (
+                <ReviewAttendeeCard
+                  key={a.id}
+                  attendee={a}
+                  loading={reviewAttendee.isPending}
+                  onApprove={() => handleReviewAttendee(a, "approve")}
+                  onReject={() => handleReviewAttendee(a, "reject")}
+                />
+              ))}
+            </View>
+          )}
+
+          {visible.length > 0 && (
+            <View style={styles.section}>
+              <SectionHeader title={t("event.attendeesCount", { count: visible.length })} />
+              {visible.map((a) => (
+                <View key={a.id} style={styles.attendeeRow}>
+                  <Avatar name={a.user?.first_name ? `${a.user.first_name} ${a.user.last_name}` : undefined} size={40} />
+                  <Text style={styles.attendeeName}>
+                    {a.user ? `${a.user.first_name} ${a.user.last_name}` : t("event.userFallback")}
+                  </Text>
+                  {a.user === null && (
+                    <Badge label={attendanceLabel(a.status)} variant={statusVariant(a.status)} />
+                  )}
+                </View>
+              ))}
+            </View>
+          )}
+
+          <View style={{ height: 100 }} />
+        </View>
+      </ScrollView>
+
+      <View style={[styles.bottomBar, { paddingBottom: tabBarClearance }]}>
+        {event.status === "cancelled" ? (
+          <Text style={styles.bottomNote}>{t("event.cancelledBanner")}</Text>
+        ) : event.status === "draft" ? (
+          <Button title={t("event.editPublish")} onPress={handleEdit} variant="primary" style={styles.attendButton} />
+        ) : !isRegistered && event.viewer?.can_register === false ? (
+          // Only members can register: say so, and offer the way in.
+          <View style={styles.ctaRow}>
+            <View style={styles.ctaInfo}>
+              <Text style={styles.ctaTitle}>{t("events.membersOnly")}</Text>
+              <Text style={styles.ctaHint} numberOfLines={2}>
+                {t("events.joinToAttendHint")}
+              </Text>
+            </View>
+            {communitySlug && (
+              <Button
+                title={t("events.joinCommunity")}
+                size="medium"
+                onPress={() => router.push(`/community/${communitySlug}/join`)}
+              />
+            )}
+          </View>
+        ) : !isRegistered ? (
+          <View style={styles.ctaRow}>
+            <View style={styles.ctaInfo}>
+              <Text style={styles.ctaTitle} numberOfLines={1}>
+                {spots === 0
+                  ? t("events.full")
+                  : spots !== null
+                    ? t("events.spotsLeft", { count: spots })
+                    : t("events.going", { count: event.attendee_count })}
+              </Text>
+              <Text style={styles.ctaHint} numberOfLines={2}>
+                {isOpenToAll(event) ? t("events.noMembershipNeeded") : event.community?.name}
+              </Text>
+            </View>
+            <Animated.View style={heartbeat.animatedStyle}>
+              <Button
+                title={t("event.attend")}
+                onPress={handleAttend}
+                variant="primary"
+                size="medium"
+                loading={registerMutation.isPending}
+                style={styles.attendButton}
+              />
+            </Animated.View>
+          </View>
+        ) : canChangeStatus ? (
+          <>
+            <Text style={styles.bottomBarLabel}>{t("event.goingQuestion")}</Text>
+            <StatusSegment
+              current={reg!.status}
+              onChange={handleChangeStatus}
+              loading={updateAttendance.isPending}
+            />
+          </>
+        ) : (
+          <Text style={styles.bottomNote}>{statusNote(reg!.status, t)}</Text>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function statusNote(status: string, t: TFunction): string {
+  const map: Record<string, string> = {
+    pending_approval: t("event.notePending"),
+    waitlist: t("event.noteWaitlist"),
+    rejected: t("event.noteRejected"),
+  };
+  return map[status] ?? t("event.noteDefault");
+}
+
+function ReviewAttendeeCard({
+  attendee,
+  loading,
+  onApprove,
+  onReject,
+}: {
+  attendee: EventAttendee;
+  loading: boolean;
+  onApprove: () => void;
+  onReject: () => void;
+}) {
+  const styles = useThemedStyles(makeStyles);
+  const { t } = useTranslation();
+  const name = attendee.user
+    ? `${attendee.user.first_name} ${attendee.user.last_name}`.trim()
+    : t("event.userFallback");
+  const reason =
+    attendee.status === "pending_approval"
+      ? t("event.reviewPendingApproval")
+      : t("event.reviewPendingVerification");
+
+  return (
+    <View style={styles.reviewCard}>
+      <View style={styles.reviewHeader}>
+        <Avatar name={name} size={40} />
+        <View style={styles.reviewInfo}>
+          <Text style={styles.reviewName}>{name || t("event.userFallback")}</Text>
+          {attendee.user?.email ? (
+            <Text style={styles.reviewMeta}>{attendee.user.email}</Text>
+          ) : null}
+        </View>
+      </View>
+      <Badge label={reason} variant="warning" />
+      {attendee.extra_data && Object.keys(attendee.extra_data).length > 0 ? (
+        <Text style={styles.reviewMeta}>
+          {t("event.reviewExtraData", { count: Object.keys(attendee.extra_data).length })}
+        </Text>
+      ) : null}
+      <View style={styles.reviewActions}>
+        <Button
+          title={t("event.reject")}
+          variant="secondary"
+          size="small"
+          style={styles.reviewButton}
+          onPress={onReject}
+          disabled={loading}
+        />
+        <Button
+          title={t("event.approve")}
+          size="small"
+          style={styles.reviewButton}
+          onPress={onApprove}
+          disabled={loading}
+        />
+      </View>
+    </View>
+  );
+}
+
+function StatusSegment({
+  current,
+  onChange,
+  loading,
+}: {
+  current: string;
+  onChange: (status: "maybe" | "going" | "not_going") => void;
+  loading: boolean;
+}) {
+  const styles = useThemedStyles(makeStyles);
+  const { t } = useTranslation();
+  const options: { value: "going" | "maybe" | "not_going"; label: string }[] = [
+    { value: "going", label: t("event.segGoing") },
+    { value: "maybe", label: t("event.segMaybe") },
+    { value: "not_going", label: t("event.segNotGoing") },
+  ];
+  return (
+    <View style={styles.segment}>
+      {options.map((opt) => {
+        const active = current === opt.value;
+        return (
+          <TouchableOpacity
+            key={opt.value}
+            style={[styles.segmentItem, active && styles.segmentItemActive]}
+            onPress={() => !active && onChange(opt.value)}
+            disabled={loading}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{opt.label}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Base's detail row: an icon on a gray disc, the value, its label beneath. */
+function InfoRow({ icon, label, value }: { icon: IconName; label: string; value: string }) {
+  const infoStyles = useThemedStyles(makeInfoStyles);
+  const { tokens: c } = useTheme();
+  return (
+    <View style={infoStyles.row}>
+      <View style={infoStyles.icon}>
+        <Icon name={icon} size={20} color={c.textPrimary} />
+      </View>
+      <View style={infoStyles.content}>
+        <Text style={infoStyles.value}>{value}</Text>
+        <Text style={infoStyles.label}>{label}</Text>
+      </View>
+    </View>
+  );
+}
+
+const makeInfoStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.pill,
+    backgroundColor: c.surfaceMuted,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  content: {
+    flex: 1,
+    gap: 2,
+  },
+  label: {
+    ...textStyles.paragraphSmall,
+    color: c.textSecondary,
+  },
+  value: {
+    ...textStyles.labelMedium,
+    color: c.textPrimary,
+  },
+});
+
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: c.background,
+  },
+  centered: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: c.background,
+    gap: spacing.md,
+    padding: spacing.xl,
+  },
+  errorText: {
+    ...textStyles.paragraphMedium,
+    color: c.textSecondary,
+    textAlign: "center",
+  },
+  scrollContent: {
+    paddingBottom: 0,
+  },
+  // Tall enough that the photo sets the mood before any fact does.
+  hero: {
+    height: 420,
+    backgroundColor: c.surfaceMuted,
+  },
+  heroCaption: {
+    position: "absolute",
+    left: spacing.screen,
+    right: spacing.screen,
+    bottom: spacing.xl,
+    gap: spacing.xs,
+  },
+  heroImage: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "cover",
+  },
+  heroPlaceholder: {
+    width: "100%",
+    height: "100%",
+    backgroundColor: c.brand,
+  },
+  heroControls: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.screen,
+    paddingTop: spacing.sm,
+  },
+  body: {
+    paddingHorizontal: spacing.screen,
+    paddingTop: spacing.lg,
+  },
+  heroCommunity: {
+    ...textStyles.labelSmall,
+    color: c.onImageMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+    marginTop: spacing.sm,
+  },
+  heroTitle: {
+    ...textStyles.headingLarge,
+    color: c.onImage,
+  },
+  notice: {
+    marginBottom: spacing.md,
+  },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: spacing.md,
+    marginBottom: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.border,
+  },
+  statusRowLabel: {
+    ...textStyles.labelMedium,
+    color: c.textPrimary,
+  },
+  infoSection: {
+    paddingVertical: spacing.sm,
+  },
+  section: {
+    marginTop: spacing.sm,
+  },
+  description: {
+    ...textStyles.paragraphMedium,
+    color: c.textPrimary,
+  },
+  transportBanner: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: c.border,
+    marginTop: spacing.md,
+  },
+  reviewCard: {
+    paddingVertical: spacing.lg,
+    gap: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.border,
+  },
+  reviewHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  reviewInfo: {
+    flex: 1,
+  },
+  reviewName: {
+    ...textStyles.labelMedium,
+    color: c.textPrimary,
+  },
+  reviewMeta: {
+    ...textStyles.paragraphSmall,
+    color: c.textSecondary,
+  },
+  reviewActions: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  reviewButton: {
+    flex: 1,
+  },
+  attendeeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    minHeight: 56,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.border,
+  },
+  attendeeName: {
+    ...textStyles.labelMedium,
+    color: c.textPrimary,
+    flex: 1,
+  },
+  bottomBar: {
+    paddingHorizontal: spacing.screen,
+    paddingTop: spacing.md,
+    paddingBottom: spacing["2xl"],
+    backgroundColor: c.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: c.border,
+  },
+  bottomBarLabel: {
+    ...textStyles.labelSmall,
+    color: c.textPrimary,
+    marginBottom: spacing.sm,
+  },
+  bottomNote: {
+    ...textStyles.paragraphSmall,
+    color: c.textSecondary,
+    textAlign: "center",
+    paddingVertical: spacing.sm,
+  },
+  attendButton: {
+    minWidth: 140,
+  },
+  // The action bar: what you get on the left, the action on the right.
+  ctaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+  },
+  ctaInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  ctaTitle: {
+    ...textStyles.labelLarge,
+    color: c.textPrimary,
+  },
+  ctaHint: {
+    ...textStyles.paragraphXSmall,
+    color: c.textSecondary,
+  },
+  // Base's segmented control: a gray track, the chosen segment lifted to the surface.
+  segment: {
+    flexDirection: "row",
+    backgroundColor: c.surfaceMuted,
+    borderRadius: radii.sm,
+    padding: 4,
+  },
+  segmentItem: {
+    flex: 1,
+    minHeight: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radii.sm - 2,
+  },
+  segmentItemActive: {
+    backgroundColor: c.surface,
+    shadowColor: c.shadow,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  segmentText: {
+    ...textStyles.labelSmall,
+    color: c.textSecondary,
+  },
+  segmentTextActive: {
+    color: c.textPrimary,
+  },
+});

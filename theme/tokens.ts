@@ -1,6 +1,10 @@
 /**
  * Semantic design tokens.
  *
+ * The structure follows Uber's Base design system — a monochrome foundation
+ * (white page, flat grays, near-black ink) where color is an accent, not a
+ * surface — and fills its color roles with Aventura's own hues.
+ *
  * Screens and components never reference a color by its poetic name
  * (mountainPurple, dawnYellow…) — they ask for the role it plays
  * (brand, action, danger…). That indirection is what lets the app ship
@@ -9,33 +13,36 @@
  */
 
 export const aventuraLight = {
-    // Surfaces
-    background: '#FAFAFA',
+    // Surfaces. Base builds hierarchy out of a white page and one or two flat
+    // grays, never out of shadows: a card is a gray fill or a hairline, and
+    // elevation is reserved for things that actually float (sheets, toasts).
+    background: '#FFFFFF',
     surface: '#FFFFFF',
-    surfaceMuted: '#F1F1F4',
+    surfaceMuted: '#F3F2F6',
 
-    // Text
-    textPrimary: '#3D3D5C',
-    textSecondary: '#9CA3AF',
-    textMuted: '#B8BCC6',
+    // Text. Content is near-black ink with a trace of the mountain purple, so
+    // the monochrome Base hierarchy still belongs to Aventura.
+    textPrimary: '#16131F',
+    textSecondary: '#55526A',
+    textMuted: '#716E84',
     textInverse: '#FFFFFF',
 
-    // Brand
+    // Brand — the accent: selection, focus, links. Used sparingly.
     brand: '#6B4C9A',
     brandStrong: '#55397E',
-    brandSubtle: 'rgba(107, 76, 154, 0.10)',
-    brandSubtleStrong: 'rgba(107, 76, 154, 0.25)',
+    brandSubtle: 'rgba(107, 76, 154, 0.08)',
+    brandSubtleStrong: 'rgba(107, 76, 154, 0.18)',
     onBrand: '#FFFFFF',
 
-    // Primary action (CTA)
+    // Primary action (CTA). Base's single bold button, in dawn yellow.
     action: '#F5B800',
     actionSubtle: 'rgba(245, 184, 0, 0.15)',
-    onAction: '#3D3D5C',
+    onAction: '#16131F',
 
     // Highlight (small signals only)
     highlight: '#F5B800',
     highlightSubtle: 'rgba(245, 184, 0, 0.15)',
-    onHighlight: '#3D3D5C',
+    onHighlight: '#16131F',
 
     // Semantic. Each role is three tokens, and they are not interchangeable:
     // the plain token paints borders and accent rules, `*Subtle` fills a
@@ -44,84 +51,82 @@ export const aventuraLight = {
     // which is why text never uses them.
     success: '#5A8C6F',
     successSubtle: 'rgba(90, 140, 111, 0.12)',
-    successText: '#4C765E',
+    successText: '#3F6B52',
     danger: '#FF6B6B',
     dangerSubtle: 'rgba(255, 107, 107, 0.12)',
-    dangerText: '#C63B3B',
+    dangerText: '#C23535',
     warning: '#F5B800',
     warningSubtle: 'rgba(245, 184, 0, 0.15)',
-    warningText: '#856D26',
+    warningText: '#7A6322',
 
     // Borders
-    border: '#E5E7EB',
-    borderStrong: '#9CA3AF',
-    borderOnBrand: 'rgba(250, 250, 250, 0.45)',
+    border: '#E8E6EE',
+    borderStrong: '#C9C6D3',
+    borderOnBrand: 'rgba(255, 255, 255, 0.45)',
 
     // Overlays
-    scrim: 'rgba(61, 61, 92, 0.5)',
+    scrim: 'rgba(22, 19, 31, 0.5)',
     overlayOnImage: 'rgba(0, 0, 0, 0.35)',
     onImage: '#FFFFFF',
     onImageMuted: 'rgba(255, 255, 255, 0.85)',
 
     // Elevation
-    shadow: '#3D3D5C',
+    shadow: '#000000',
 
-    // Tab bar
-    tabBarBackground: '#6B4C9A',
-    tabBarActive: '#FFD166',
-    tabBarInactive: '#C9B8E4',
-    tabBarRidgeLine: 'rgba(250, 250, 250, 0.34)',
-    tabBarRidgeHighlight: 'rgba(245, 184, 0, 0.55)',
+    // Tab bar — Base's anchored white bar; the open tab takes the brand.
+    tabBarBackground: '#FFFFFF',
+    tabBarActive: '#6B4C9A',
+    tabBarInactive: '#6E6B80',
 
-    // Inputs
-    inputBackground: '#FFFFFF',
-    inputPlaceholder: '#9CA3AF',
-    inputBorder: '#E5E7EB',
+    // Inputs. Base inputs are filled, borderless, and gain a 2px rule on focus.
+    inputBackground: '#F3F2F6',
+    inputPlaceholder: '#716E84',
+    inputBorder: '#F3F2F6',
     inputBorderFocused: '#6B4C9A',
 
     // Loading placeholders
-    skeleton: '#E5E7EB',
+    skeleton: '#ECEAF1',
 };
 
 export type ThemeTokens = typeof aventuraLight;
 
 export const aventuraDark: ThemeTokens = {
-    background: '#15131F',
-    surface: '#1F1B2E',
-    surfaceMuted: '#2A2540',
+    background: '#0E0C14',
+    surface: '#18151F',
+    surfaceMuted: '#24212D',
 
-    textPrimary: '#ECEAF3',
-    textSecondary: '#A8A5B8',
-    textMuted: '#6F6B82',
-    textInverse: '#15131F',
+    textPrimary: '#F4F2F8',
+    textSecondary: '#B3AFC2',
+    textMuted: '#8C889C',
+    textInverse: '#0E0C14',
 
-    brand: '#8F73C7',
-    brandStrong: '#A991D6',
-    brandSubtle: 'rgba(143, 115, 199, 0.16)',
-    brandSubtleStrong: 'rgba(143, 115, 199, 0.32)',
-    onBrand: '#FFFFFF',
+    brand: '#A68BDB',
+    brandStrong: '#BBA5E6',
+    brandSubtle: 'rgba(166, 139, 219, 0.14)',
+    brandSubtleStrong: 'rgba(166, 139, 219, 0.28)',
+    onBrand: '#0E0C14',
 
     action: '#FFC526',
-    actionSubtle: 'rgba(255, 197, 38, 0.18)',
-    onAction: '#1A1600',
+    actionSubtle: 'rgba(255, 197, 38, 0.16)',
+    onAction: '#16131F',
 
     highlight: '#FFC526',
-    highlightSubtle: 'rgba(255, 197, 38, 0.18)',
-    onHighlight: '#1A1600',
+    highlightSubtle: 'rgba(255, 197, 38, 0.16)',
+    onHighlight: '#16131F',
 
     success: '#7BB393',
-    successSubtle: 'rgba(123, 179, 147, 0.18)',
-    successText: '#7BB393',
+    successSubtle: 'rgba(123, 179, 147, 0.16)',
+    successText: '#86BE9E',
     danger: '#FF7B7B',
-    dangerSubtle: 'rgba(255, 123, 123, 0.18)',
-    dangerText: '#FF7B7B',
+    dangerSubtle: 'rgba(255, 123, 123, 0.16)',
+    dangerText: '#FF8A8A',
     warning: '#FFC526',
-    warningSubtle: 'rgba(255, 197, 38, 0.18)',
+    warningSubtle: 'rgba(255, 197, 38, 0.16)',
     warningText: '#FFC526',
 
-    border: '#332D47',
-    borderStrong: '#4B4460',
-    borderOnBrand: 'rgba(250, 250, 250, 0.30)',
+    border: '#2C2836',
+    borderStrong: '#47425A',
+    borderOnBrand: 'rgba(255, 255, 255, 0.30)',
 
     scrim: 'rgba(0, 0, 0, 0.6)',
     overlayOnImage: 'rgba(0, 0, 0, 0.45)',
@@ -130,18 +135,16 @@ export const aventuraDark: ThemeTokens = {
 
     shadow: '#000000',
 
-    tabBarBackground: '#2A2143',
-    tabBarActive: '#FFC526',
-    tabBarInactive: '#9A8FBC',
-    tabBarRidgeLine: 'rgba(250, 250, 250, 0.22)',
-    tabBarRidgeHighlight: 'rgba(255, 197, 38, 0.45)',
+    tabBarBackground: '#0E0C14',
+    tabBarActive: '#BBA5E6',
+    tabBarInactive: '#8C889C',
 
-    inputBackground: '#1F1B2E',
-    inputPlaceholder: '#6F6B82',
-    inputBorder: '#332D47',
-    inputBorderFocused: '#8F73C7',
+    inputBackground: '#24212D',
+    inputPlaceholder: '#8C889C',
+    inputBorder: '#24212D',
+    inputBorderFocused: '#A68BDB',
 
-    skeleton: '#2A2540',
+    skeleton: '#24212D',
 };
 
 export const sobrioLight: ThemeTokens = {
@@ -193,12 +196,10 @@ export const sobrioLight: ThemeTokens = {
     tabBarBackground: '#FFFFFF',
     tabBarActive: '#5B4788',
     tabBarInactive: '#6E6A84',
-    tabBarRidgeLine: 'rgba(91, 71, 136, 0.22)',
-    tabBarRidgeHighlight: 'rgba(91, 71, 136, 0.35)',
 
-    inputBackground: '#FFFFFF',
-    inputPlaceholder: '#A39FB5',
-    inputBorder: '#E3DFEC',
+    inputBackground: '#EEEBF4',
+    inputPlaceholder: '#6E6A84',
+    inputBorder: '#EEEBF4',
     inputBorderFocused: '#5B4788',
 
     skeleton: '#EEEBF4',
@@ -252,12 +253,10 @@ export const sobrioDark: ThemeTokens = {
     tabBarBackground: '#1C1926',
     tabBarActive: '#A594D0',
     tabBarInactive: '#8B8699',
-    tabBarRidgeLine: 'rgba(255, 255, 255, 0.16)',
-    tabBarRidgeHighlight: 'rgba(255, 255, 255, 0.26)',
 
-    inputBackground: '#1C1926',
-    inputPlaceholder: '#6C6880',
-    inputBorder: '#2E2A3D',
+    inputBackground: '#262234',
+    inputPlaceholder: '#8B8699',
+    inputBorder: '#262234',
     inputBorderFocused: '#8C78BF',
 
     skeleton: '#262234',

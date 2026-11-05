@@ -23,13 +23,20 @@ describe('theme tokens', () => {
         },
     );
 
-    it('keeps the Aventura light palette identical to the original brand colors', () => {
+    it('keeps the Aventura light palette on the original brand colors', () => {
         expect(aventuraLight.brand).toBe('#6B4C9A');
         expect(aventuraLight.action).toBe('#F5B800');
         expect(aventuraLight.highlight).toBe('#F5B800');
-        expect(aventuraLight.background).toBe('#FAFAFA');
-        expect(aventuraLight.textPrimary).toBe('#3D3D5C');
         expect(aventuraLight.success).toBe('#5A8C6F');
+        expect(aventuraLight.danger).toBe('#FF6B6B');
+    });
+
+    it('builds Aventura light on a Base monochrome foundation', () => {
+        // A white page, flat gray fills, near-black ink: color is an accent.
+        expect(aventuraLight.background).toBe('#FFFFFF');
+        expect(aventuraLight.surface).toBe('#FFFFFF');
+        expect(aventuraLight.inputBackground).toBe(aventuraLight.surfaceMuted);
+        expect(aventuraLight.tabBarBackground).toBe(aventuraLight.background);
     });
 
     it('never uses coral or dawn yellow in the Sobrio palettes', () => {
