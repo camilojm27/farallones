@@ -46,7 +46,8 @@
             "DEFAULT"
           ]
         }
-      ]
+      ],
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -55,7 +56,9 @@
       "expo-router",
       [
         "expo-dev-client",
-        { "launchMode": "most-recent" }
+        {
+          "launchMode": "most-recent"
+        }
       ],
       "./plugins/withLocalAndroidSigning",
       "expo-secure-store",
@@ -78,6 +81,17 @@
           "cameraPermission": "Farallones necesita la cámara para que puedas tomar la foto de portada de un evento."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "2eba5884-9679-47db-86a9-4ed4eb3fc47c"
+      }
+    },
+    "owner": "cmemina"
   }
 }

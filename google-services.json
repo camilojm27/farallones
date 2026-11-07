@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "124630476389",
+    "project_id": "farallones1",
+    "storage_bucket": "farallones1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:124630476389:android:fa65d10c2dd9c1eb79488c",
+        "android_client_info": {
+          "package_name": "com.farallones"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAqbLOdepXu9_xYUGZ1NOUNrixYa1UAJso"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:124630476389:android:92c774f8fbe982a879488c",
+        "android_client_info": {
+          "package_name": "com.farallones.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAqbLOdepXu9_xYUGZ1NOUNrixYa1UAJso"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
