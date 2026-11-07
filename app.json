@@ -9,7 +9,7 @@
     "scheme": "farallones",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.farallones.app",
+      "bundleIdentifier": "tech.vestigio.farallones",
       "associatedDomains": [
         "applinks:farallones.vestigio.tech"
       ]
@@ -19,7 +19,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.farallones.app",
+      "package": "tech.vestigio.farallones",
       "intentFilters": [
         {
           "action": "VIEW",
