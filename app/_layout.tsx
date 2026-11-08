@@ -17,8 +17,11 @@ import { buildNavigationTheme } from "../theme";
 import i18n, { getStoredLocale, initI18n } from "../i18n";
 import { resolveInitialRoute } from "../utils/deepLinks";
 import { preloadIconFonts } from "../components/ui/Icon";
+import { initSentry, Sentry, setSentryUser } from "../lib/sentry";
 
-export default function Layout() {
+initSentry();
+
+function Layout() {
   // Wraps everything, splash included, so the very first paint already uses
   // the stored palette and mode.
   return (
@@ -38,6 +41,9 @@ function RootNavigator() {
   const initialUrl = useRef<string | null>(null);
   const router = useRouter();
   const { tokens, isDark } = useTheme();
+  useEffect(() => {
+    setSentryUser(user?.id ?? null);
+  }, [user]);
   const navigationTheme = React.useMemo(
     () => buildNavigationTheme(tokens, isDark),
     [tokens, isDark],
@@ -139,3 +145,5 @@ function RootNavigator() {
     </QueryClientProvider>
   );
 }
+
+export default Sentry.wrap(Layout);
