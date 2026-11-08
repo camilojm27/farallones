@@ -6,7 +6,10 @@
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+      }
     },
     "preview": {
       "distribution": "internal",
@@ -14,13 +17,15 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://farallones.vestigio.tech/api"
+        "EXPO_PUBLIC_BACKEND_URL": "https://farallones.vestigio.tech/api",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://farallones.vestigio.tech/api"
+        "EXPO_PUBLIC_BACKEND_URL": "https://farallones.vestigio.tech/api",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       }
     }
   },
