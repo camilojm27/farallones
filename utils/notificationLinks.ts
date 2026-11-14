@@ -18,6 +18,11 @@ export function notificationHref(resource: NotificationResourceRef | null): stri
             return `/event/${slug}/transport`;
         case 'community':
             return `/community/${slug}`;
+        case 'community_admin':
+            return `/community/${slug}/admin`;
+        case 'invite':
+            // FARA-68 — `slug` carries the invite code.
+            return `/invite/${slug}`;
         default:
             return null;
     }

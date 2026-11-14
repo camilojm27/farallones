@@ -4,9 +4,11 @@
     "close": "Cerrar",
     "back": "Volver",
     "edit": "Editar",
-    "continue": "Continuar"
+    "continue": "Continuar",
+    "retry": "Reintentar"
   },
   "errors": {
+    "loadFailed": "No pudimos cargar tu información. Revisa tu conexión.",
     "network": "No pudimos conectar con el servidor. Revisa tu conexión.",
     "unexpected": "Ocurrió un error inesperado. Intenta de nuevo.",
     "credentials": "Revisa tus credenciales."
@@ -112,7 +114,8 @@
     "progress": "Ya tienes {{satisfied}} de {{total}} datos. Solo te faltan {{pending}}.",
     "allSet": "Tienes todos los datos necesarios. Confirma tu inscripción.",
     "submitError": "Error al inscribirse",
-    "submit": "Confirmar inscripción"
+    "submit": "Confirmar inscripción",
+    "waitlistNotice": "El evento está lleno. Si continúas quedarás en lista de espera."
   },
   "profile": {
     "undefined": "Sin definir",
@@ -372,10 +375,9 @@
     "policyApprovalSub": "Un organizador revisa cada solicitud antes de confirmar.",
     "autoInvite": "Auto-invitar a la comunidad",
     "autoInviteHint": "Quien se inscriba se une automáticamente a la comunidad.",
-    "capacityCompanions": "Capacidad y acompañantes",
+    "capacity": "Cupo",
     "limitCapacity": "Limitar capacidad",
     "maxSpots": "Cupos máximos",
-    "allowPlusOnes": "Permitir acompañantes (+1)",
     "enableWaitlist": "Habilitar lista de espera",
     "waitlistHint": "Cuando se llene, la gente entra a una cola.",
     "requiredFields": "Campos requeridos",
@@ -431,7 +433,6 @@
     "reject": "Rechazar",
     "approve": "Aprobar",
     "noRequests": "No hay solicitudes pendientes.",
-    "profileData": "Aportó {{count}} dato(s) de perfil.",
     "noInvites": "No hay invitaciones activas.",
     "shareMessage": "Únete a {{name}} en Farallones: {{url}}\n\nSi aún no tienes la app, instálala y usa el código: {{code}}",
     "revokeTitle": "Revocar invitación",
@@ -494,9 +495,12 @@
     "sendError": "No pudimos enviar la solicitud. Intenta de nuevo.",
     "messageLabel": "Mensaje para los administradores",
     "messagePlaceholder": "Cuéntales brevemente por qué quieres unirte",
-    "submit": "Enviar solicitud"
+    "submit": "Enviar solicitud",
+    "newsOptIn": "Avísame de nuevos eventos de esta comunidad"
   },
   "community": {
+    "share": "Compartir comunidad",
+    "shareMessage": "Únete a {{name}} en Farallones: {{url}}",
     "requestSentTitle": "Solicitud enviada",
     "requestSentMessage": "Te avisaremos cuando un administrador revise tu solicitud.",
     "privateTitle": "Comunidad privada",
@@ -521,6 +525,9 @@
     "cancelled": "Cancelado",
     "cancelRequest": "Cancelar solicitud",
     "cancelRequestMessage": "¿Quieres cancelar tu solicitud para unirte a esta comunidad?",
+    "verificationPendingTitle": "Verificación pendiente",
+    "verificationPendingMessage": "Tu ingreso fue aceptado. Falta que un organizador verifique tus datos.",
+    "verificationRejectedMessage": "La verificación de tus datos fue rechazada. Contacta al organizador de la comunidad.",
     "cancelRequestError": "No se pudo cancelar la solicitud.",
     "deleteTitle": "Eliminar comunidad",
     "deleteMessage": "Se eliminará la comunidad y dejará de estar disponible para sus miembros. ¿Quieres continuar?",
@@ -556,9 +563,20 @@
     "greeting": "Hola, {{name}}",
     "notifications": "Notificaciones",
     "nextUp": "Tu próximo plan",
-    "discoverSubtitle": "Abiertos a todos, sin unirte a ninguna comunidad"
+    "discoverSubtitle": "Abiertos a todos, sin unirte a ninguna comunidad",
+    "toReview": "Por revisar",
+    "pendingJoinRequests_one": "{{count}} solicitud",
+    "pendingJoinRequests_other": "{{count}} solicitudes",
+    "pendingRegistrations_one": "{{count}} inscripción",
+    "pendingRegistrations_other": "{{count}} inscripciones",
+    "pendingVerifications_one": "{{count}} verificación",
+    "pendingVerifications_other": "{{count}} verificaciones"
   },
   "event": {
+    "share": "Compartir evento",
+    "shareMessage": "{{title}} — {{date}}\n{{url}}",
+    "publishedShare": "Evento publicado. Compártelo con tu comunidad.",
+    "shareAction": "Compartir",
     "loadError": "No se pudo cargar el evento",
     "cancelEventTitle": "Cancelar evento",
     "cancelEventMessage": "El evento quedará marcado como cancelado para todos los asistentes. ¿Continuar?",
@@ -579,6 +597,9 @@
     "draftBanner": "Este evento es un borrador. Publícalo desde “Editar evento”.",
     "confirmPending": "¡Listo! Tu inscripción quedó registrada y está pendiente de verificación del organizador.",
     "confirmConfirmed": "¡Listo! Tu inscripción quedó confirmada.",
+    "confirmWaitlist": "Quedaste en lista de espera. Te avisaremos si se libera un cupo.",
+    "confirmPendingApproval": "Tu inscripción quedó registrada. El organizador debe aprobarla.",
+    "endedNote": "Este evento ya terminó.",
     "verifyPending": "Esperando verificación del organizador",
     "verifyRejected": "Verificación rechazada",
     "verifyPendingDesc": "El organizador está revisando tus datos. Esto puede tomar hasta 24 horas.",
@@ -605,8 +626,17 @@
     "segNotGoing": "No iré",
     "reviewPendingApproval": "Pendiente por aprobación",
     "reviewPendingVerification": "Pendiente de verificación",
-    "reviewExtraData": "Aportó {{count}} dato(s) adicionales.",
-    "actionError": "No se pudo completar la acción. Inténtalo de nuevo."
+    "actionError": "No se pudo completar la acción. Inténtalo de nuevo.",
+    "viewAttendeeList": "Ver lista de asistentes",
+    "seeFullList": "Ver lista completa",
+    "joinWaitlist": "Unirme a la lista de espera",
+    "eventFull": "Evento lleno",
+    "leaveWaitlist": "Salir de la lista de espera",
+    "leaveWaitlistTitle": "¿Salir de la lista de espera?",
+    "leaveWaitlistMessage": "Perderás tu lugar en la fila. Si cambias de opinión, tendrás que inscribirte de nuevo.",
+    "cancelRegistration": "Cancelar inscripción",
+    "cancelRegistrationTitle": "¿Cancelar tu inscripción?",
+    "cancelRegistrationMessage": "Si cambias de opinión, tendrás que inscribirte de nuevo."
   },
   "invite": {
     "loginTitle": "Inicia sesión",
@@ -621,7 +651,11 @@
     "invalidBody": "Este código no existe, ya fue usado por completo o expiró.",
     "kicker": "Te invitaron a unirte",
     "joinAs": "Entrarás como {{role}}",
-    "join": "Unirme a la comunidad"
+    "join": "Unirme a la comunidad",
+    "notForYou": "Esta invitación es para otra persona. Pídele a quien te la envió una propia.",
+    "requirementsHint_one": "Esta comunidad te pedirá {{count}} dato al unirte.",
+    "requirementsHint_other": "Esta comunidad te pedirá {{count}} datos al unirte.",
+    "fieldsIntro": "Para unirte, completa estos datos:"
   },
   "verifications": {
     "title": "Verificaciones",
@@ -740,7 +774,10 @@
     "shapeKeys": {
       "name": "Nombre",
       "phone": "Teléfono",
-      "relationship": "Parentesco"
+      "relationship": "Parentesco",
+      "document_type": "Tipo de documento",
+      "document_number": "Número",
+      "country_code": "País"
     }
   },
   "image": {
@@ -820,11 +857,15 @@
         },
         "transport": {
           "label": "Transporte",
-          "hint": "Cuando confirman o retiran tu cupo."
+          "hint": "Cuando confirman o retiran tu cupo, o cuando alguien pide o libera un cupo en tu vehículo."
         },
         "community_news": {
           "label": "Avisar en el teléfono",
           "hint": "Para los nuevos eventos de las comunidades que activaste."
+        },
+        "organizer": {
+          "label": "Gestión de comunidades",
+          "hint": "Cuando hay solicitudes o inscripciones por revisar."
         }
       }
     },
@@ -834,5 +875,22 @@
       "allow": "Activar",
       "notNow": "Ahora no"
     }
+  },
+  "attendees": {
+    "title": "Lista de asistentes",
+    "gateNoPermission": "Solo los organizadores pueden ver la lista de asistentes.",
+    "loadError": "No pudimos cargar la lista de asistentes.",
+    "retry": "Reintentar",
+    "empty": "Aún no hay inscritos.",
+    "groupGoing": "Confirmados ({{count}})",
+    "groupMaybe": "Quizás ({{count}})",
+    "groupPendingApproval": "Pendientes de aprobación ({{count}})",
+    "groupWaitlist": "Lista de espera ({{count}})"
+  },
+  "extraData": {
+    "yes": "Sí",
+    "no": "No",
+    "call": "Llamar",
+    "identityDocument": "Documento de identidad"
   }
 }

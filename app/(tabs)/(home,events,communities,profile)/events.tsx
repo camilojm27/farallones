@@ -6,12 +6,13 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../../components/ui/Icon";
 import { Button } from "../../../components/ui";
 import { EventHeroCard, EventRow } from "../../../components/EventCards";
+import { LoadErrorState } from "../../../components/LoadErrorState";
 import { useFeed } from "../../../hooks/useFeed";
 import { useDiscoverEvents } from "../../../hooks/useEvent";
 import { useThemedStyles } from "../../../hooks/useThemedStyles";
 import { useTheme } from "../../../hooks/useTheme";
 import { useTabBarClearance } from "../../../hooks/useTabBarClearance";
-import { filterEvents, isOpenToAll, mergeEvents, type EventFilter } from "../../../utils/events";
+import { filterEvents, hasLiveRegistration, isOpenToAll, mergeEvents, type EventFilter } from "../../../utils/events";
 import { textStyles } from "../../../constants/typography";
 import { spacing } from "../../../constants/spacing";
 import { radii } from "../../../constants/radii";
@@ -57,10 +58,12 @@ export default function EventsScreen() {
   // The poster goes to the next open event the viewer hasn't signed up for,
   // only on the unfiltered view: once someone searches, every match is equal.
   const browsing = filter === "all" && search.trim() === "";
-  const featured = browsing ? results.find((e) => isOpenToAll(e) && !e.registration) : undefined;
+  const featured = browsing ? results.find((e) => isOpenToAll(e) && !hasLiveRegistration(e)) : undefined;
   const rest = featured ? results.filter((e) => e.id !== featured.id) : results;
 
   const loading = feedQuery.isLoading || discoverQuery.isLoading;
+  // Only an error when neither query produced anything: one survivor still has events to show.
+  const loadFailed = !feedQuery.data && !discoverQuery.data && (feedQuery.isError || discoverQuery.isError);
   const refreshing = feedQuery.isRefetching || discoverQuery.isRefetching;
   const open = (slug: string) => router.push(`/event/${slug}`);
 
@@ -125,6 +128,13 @@ export default function EventsScreen() {
 
         {loading ? (
           <EventsSkeleton />
+        ) : loadFailed ? (
+          <LoadErrorState
+            onRetry={() => {
+              void feedQuery.refetch();
+              void discoverQuery.refetch();
+            }}
+          />
         ) : results.length === 0 ? (
           <View style={styles.empty}>
             <Icon name="compass-outline" size={32} color={c.textPrimary} />

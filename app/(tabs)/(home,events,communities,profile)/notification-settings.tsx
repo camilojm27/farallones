@@ -1,9 +1,10 @@
 import React from "react";
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Button, Divider, ScreenHeader, SectionHeader } from "../../../components/ui";
 import { Icon, type IconName } from "../../../components/ui/Icon";
+import { ToggleRow } from "../../../components/ToggleRow";
 import {
   useNotificationPreferences,
   useUpdateNotificationPreferences,
@@ -45,6 +46,12 @@ const CATEGORIES: {
     icon: "car-outline",
     label: "notifications.settings.categories.transport.label",
     hint: "notifications.settings.categories.transport.hint",
+  },
+  {
+    key: "organizer",
+    icon: "shield-checkmark-outline",
+    label: "notifications.settings.categories.organizer.label",
+    hint: "notifications.settings.categories.organizer.hint",
   },
 ];
 
@@ -101,13 +108,16 @@ export default function NotificationSettingsScreen() {
           <Text style={styles.intro}>{t("notifications.settings.intro")}</Text>
 
           <SectionHeader title={t("notifications.settings.pushSection")} style={styles.sectionHeader} />
-          {CATEGORIES.map(({ key, icon, label, hint }) => (
+          {CATEGORIES
+            // FARA-66 — organizer notices only matter to someone in a community.
+            .filter(({ key }) => key !== "organizer" || communities.length > 0)
+            .map(({ key, icon, label, hint }) => (
             <ToggleRow
               key={key}
               icon={icon}
               label={t(label)}
               hint={t(hint)}
-              value={categories[key].push}
+              value={categories[key]?.push ?? true}
               onChange={(push) => save({ categories: { [key]: { push } } })}
             />
           ))}
@@ -156,39 +166,6 @@ export default function NotificationSettingsScreen() {
   );
 }
 
-function ToggleRow({
-  icon,
-  label,
-  hint,
-  value,
-  onChange,
-}: {
-  icon: IconName;
-  label: string;
-  hint?: string;
-  value: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <View style={styles.row}>
-      <Icon name={icon} size={20} color={c.textPrimary} />
-      <View style={styles.rowText}>
-        <Text style={styles.rowLabel}>{label}</Text>
-        {hint ? <Text style={styles.rowHint}>{hint}</Text> : null}
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ true: c.brand, false: c.borderStrong }}
-        thumbColor={c.surface}
-        accessibilityLabel={label}
-      />
-    </View>
-  );
-}
-
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: c.background },
@@ -200,8 +177,4 @@ const makeStyles = (c: ThemeTokens) =>
     hint: { ...textStyles.paragraphSmall, color: c.textSecondary, marginBottom: spacing.sm },
     empty: { ...textStyles.paragraphSmall, color: c.textSecondary, fontStyle: "italic", marginVertical: spacing.sm },
     footnote: { ...textStyles.paragraphXSmall, color: c.textSecondary, marginTop: spacing.lg },
-    row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md },
-    rowText: { flex: 1, gap: 2 },
-    rowLabel: { ...textStyles.labelSmall, color: c.textPrimary },
-    rowHint: { ...textStyles.paragraphXSmall, color: c.textSecondary },
   });

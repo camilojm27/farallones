@@ -17,7 +17,8 @@ import { Icon } from '../../../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import { VisibilityBadge } from '../../../../../components/VisibilityBadge';
 import { RoleBadge } from '../../../../../components/RoleBadge';
-import { Badge, Button, IconButton, ListItem, SectionHeader } from '../../../../../components/ui';
+import { shareMessage } from '../../../../../utils/share';
+import { Badge, Button, IconButton, ListItem, Notice, SectionHeader } from '../../../../../components/ui';
 import { textStyles } from '../../../../../constants/typography';
 import { spacing } from '../../../../../constants/spacing';
 import { radii } from '../../../../../constants/radii';
@@ -63,7 +64,11 @@ export default function CommunityDetailScreen() {
   const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
-    const { slug, requestSent } = useLocalSearchParams<{ slug: string; requestSent?: string }>();
+    const { slug, requestSent, verificationPending } = useLocalSearchParams<{
+        slug: string;
+        requestSent?: string;
+        verificationPending?: string;
+    }>();
     const [refreshing, setRefreshing] = useState(false);
     const requestAlertShownRef = useRef(false);
 
@@ -80,8 +85,15 @@ export default function CommunityDetailScreen() {
                 t('community.requestSentTitle'),
                 t('community.requestSentMessage'),
             );
+        } else if (verificationPending === '1' && !requestAlertShownRef.current) {
+            // FARA-68 — joined through an invite, data still to be verified.
+            requestAlertShownRef.current = true;
+            Alert.alert(
+                t('community.verificationPendingTitle'),
+                t('community.verificationPendingMessage'),
+            );
         }
-    }, [requestSent, t]);
+    }, [requestSent, verificationPending, t]);
 
     const onRefresh = useCallback(async () => {
         setRefreshing(true);
@@ -194,13 +206,29 @@ export default function CommunityDetailScreen() {
                             onPress={() => router.back()}
                             accessibilityLabel={t('common.back')}
                         />
-                        {canEdit ? (
-                            <IconButton
-                                icon="create-outline"
-                                variant="onImage"
-                                onPress={() => router.push(`/community/${slug}/edit`)}
-                                accessibilityLabel={t('common.edit')}
-                            />
+                        {canEdit || community?.share_url ? (
+                            <View style={styles.headerActions}>
+                                {community?.share_url ? (
+                                    <IconButton
+                                        icon="share-outline"
+                                        variant="onImage"
+                                        onPress={() => {
+                                            if (community.share_url) {
+                                                void shareMessage(t('community.shareMessage', { name: community.name, url: community.share_url }));
+                                            }
+                                        }}
+                                        accessibilityLabel={t('community.share')}
+                                    />
+                                ) : null}
+                                {canEdit ? (
+                                    <IconButton
+                                        icon="create-outline"
+                                        variant="onImage"
+                                        onPress={() => router.push(`/community/${slug}/edit`)}
+                                        accessibilityLabel={t('common.edit')}
+                                    />
+                                ) : null}
+                            </View>
                         ) : (
                             <View style={styles.iconButtonSpacer} />
                         )}
@@ -267,6 +295,14 @@ export default function CommunityDetailScreen() {
                                     />
                                 )}
                             </>
+                        ) : viewer?.membership_verification === 'pending_verification' ? (
+                            <Notice
+                                kind="warning"
+                                title={t('community.verificationPendingTitle')}
+                                message={t('community.verificationPendingMessage')}
+                            />
+                        ) : viewer?.membership_verification === 'rejected' ? (
+                            <Notice kind="negative" message={t('community.verificationRejectedMessage')} />
                         ) : viewer?.pending_join_request?.status === 'pending' ? (
                             <Button title={t('community.cancelRequest')} variant="secondary" loading={actionLoading}
                                 onPress={() => Alert.alert(t('community.cancelRequest'), t('community.cancelRequestMessage'), [
@@ -427,6 +463,7 @@ const makeStyles = (c: ThemeTokens) =>
         flexDirection: 'row',
         justifyContent: 'space-between',
     },
+    headerActions: { flexDirection: 'row', gap: spacing.sm },
     iconButtonSpacer: { width: 40, height: 40 },
     body: {
         paddingHorizontal: spacing.screen,

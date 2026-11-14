@@ -1,8 +1,11 @@
-import React, { useContext } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
     Image,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
     StyleSheet,
     Text,
     View,
@@ -11,9 +14,13 @@ import { useLocalSearchParams, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
-import { Button, IconButton } from '../../components/ui';
+import { Button, IconButton, Notice } from '../../components/ui';
+import { ToggleRow } from '../../components/ToggleRow';
+import { DynamicProfileField } from '../../components/DynamicProfileField';
 import { AuthContext } from '../../context/AuthContext';
-import { useConsumeInvite, useInvitePreview } from '../../hooks/useInvite';
+import { useConsumeInvite, useInviteJoinForm, useInvitePreview } from '../../hooks/useInvite';
+import { buildExtraData, fieldId, missingFieldErrors, requiredFieldErrors, type DynamicValue } from '../../utils/joinForm';
+import type { InviteErrorCode } from '../../types';
 import { roleLabel } from '../../utils/labels';
 import { useThemedStyles } from '../../hooks/useThemedStyles';
 import { useTheme } from '../../hooks/useTheme';
@@ -31,8 +38,37 @@ export default function InviteRedeemScreen() {
     const { user } = useContext(AuthContext);
     const previewQuery = useInvitePreview(code);
     const consume = useConsumeInvite();
+    const [newsOptIn, setNewsOptIn] = useState(true);
+    const [values, setValues] = useState<Record<string, DynamicValue>>({});
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [generalError, setGeneralError] = useState('');
 
     const preview = previewQuery.data;
+    // FARA-68 — a signed-in user answers only what the community still needs from them.
+    const formQuery = useInviteJoinForm(code, !!user && !!preview);
+    const pendingFields = useMemo(
+        () => (formQuery.data?.field_requirements ?? []).filter((field) => !field.already_satisfied),
+        [formQuery.data?.field_requirements],
+    );
+    const formError = (formQuery.error as any)?.response;
+    const notForYou = formError?.status === 403;
+    const requirementCount = preview?.field_requirements.length ?? 0;
+
+    const errorMessage = (err: any): string => {
+        const response = err?.response;
+        if (!response) return t('errors.network');
+        const errorCode = response.data?.code as InviteErrorCode | undefined;
+        switch (errorCode) {
+            case 'already_member':
+                return t('invite.alreadyMember');
+            case 'invite_exhausted':
+                return t('invite.usedUp');
+            case 'invite_not_for_you':
+                return t('invite.notForYou');
+        }
+        if (response.status === 404) return t('invite.invalid');
+        return response.data?.message ?? t('invite.joinError');
+    };
 
     const handleJoin = () => {
         if (!code) return;
@@ -43,26 +79,35 @@ export default function InviteRedeemScreen() {
             ]);
             return;
         }
-        consume.mutate(code, {
+        const nextErrors = requiredFieldErrors(pendingFields, values, t);
+        setErrors(nextErrors);
+        if (Object.keys(nextErrors).length > 0) return;
+        setGeneralError('');
+
+        consume.mutate({ code, news_opt_in: newsOptIn, extra_data: buildExtraData(pendingFields, values) }, {
             onSuccess: (result) => {
-                router.replace(`/(communities)/community/${result.community.slug}` as any);
+                router.replace({
+                    pathname: `/(communities)/community/${result.community.slug}` as any,
+                    params: result.verification_status === 'pending_verification' ? { verificationPending: '1' } : {},
+                });
             },
             onError: (err: any) => {
-                const status = err?.response?.status;
-                const message =
-                    status === 409
-                        ? err.response.data?.message === 'Already a member'
-                            ? t('invite.alreadyMember')
-                            : t('invite.usedUp')
-                        : status === 404
-                          ? t('invite.invalid')
-                          : err?.response?.data?.message ?? t('invite.joinError');
-                Alert.alert(t('invite.joinErrorTitle'), message);
+                if (err?.response?.status === 422) {
+                    const fieldErrors = missingFieldErrors(err.response.data?.missing_fields, t);
+                    if (Object.keys(fieldErrors).length > 0) {
+                        setErrors(fieldErrors);
+                        setGeneralError(t('join.missingData'));
+                        // The server knows something the form didn't: ask again from scratch.
+                        void formQuery.refetch();
+                        return;
+                    }
+                }
+                Alert.alert(t('invite.joinErrorTitle'), errorMessage(err));
             },
         });
     };
 
-    if (previewQuery.isLoading) {
+    if (previewQuery.isLoading || (!!user && formQuery.isLoading)) {
         return (
             <SafeAreaView style={styles.centered} edges={['top']}>
                 <ActivityIndicator size="large" color={c.brand} />
@@ -70,7 +115,7 @@ export default function InviteRedeemScreen() {
         );
     }
 
-    if (previewQuery.isError || !preview) {
+    if (previewQuery.isError || !preview || formError?.status === 404) {
         return (
             <SafeAreaView style={styles.centered} edges={['top']}>
                 <Icon name="alert-circle-outline" size={40} color={c.textPrimary} />
@@ -93,7 +138,13 @@ export default function InviteRedeemScreen() {
                 />
             </View>
 
-            <View style={styles.body}>
+            <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+            <ScrollView
+                style={styles.flex}
+                contentContainerStyle={styles.body}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+            >
                 <View style={styles.avatarWrap}>
                     {community.avatar_url ? (
                         <Image source={{ uri: community.avatar_url }} style={styles.avatar} />
@@ -118,16 +169,56 @@ export default function InviteRedeemScreen() {
                         {t('invite.joinAs', { role: roleLabel(preview.role_on_join) })}
                     </Text>
                 </View>
-            </View>
+
+                {!user && requirementCount > 0 ? (
+                    <Text style={styles.requirementsHint}>
+                        {t('invite.requirementsHint', { count: requirementCount })}
+                    </Text>
+                ) : null}
+
+                {notForYou ? (
+                    <Notice kind="negative" message={t('invite.notForYou')} style={styles.notice} />
+                ) : null}
+
+                {generalError ? (
+                    <Notice kind="negative" message={generalError} style={styles.notice} />
+                ) : null}
+
+                {pendingFields.length > 0 ? (
+                    <View style={styles.fields}>
+                        <Text style={styles.fieldsIntro}>{t('invite.fieldsIntro')}</Text>
+                        {pendingFields.map((field) => {
+                            const id = fieldId(field);
+                            return (
+                                <DynamicProfileField
+                                    key={id}
+                                    requirement={field}
+                                    value={values[id]}
+                                    onChange={(next) => setValues((prev) => ({ ...prev, [id]: next }))}
+                                    error={errors[id]}
+                                />
+                            );
+                        })}
+                    </View>
+                ) : null}
+            </ScrollView>
 
             <View style={styles.footer}>
+                <ToggleRow
+                    icon="megaphone-outline"
+                    label={t('join.newsOptIn')}
+                    value={newsOptIn}
+                    onChange={setNewsOptIn}
+                />
                 <Button
                     title={t('invite.join')}
                     variant="primary"
                     onPress={handleJoin}
                     loading={consume.isPending}
+                    disabled={notForYou}
                 />
             </View>
+            </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }
@@ -145,7 +236,12 @@ const makeStyles = (c: ThemeTokens) =>
     },
     header: { paddingHorizontal: spacing.screen, paddingVertical: spacing.sm },
     // Left-aligned like every Base hero: artwork, eyebrow, big title, copy.
-    body: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xl },
+    flex: { flex: 1 },
+    body: { flexGrow: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.lg },
+    requirementsHint: { ...textStyles.paragraphSmall, color: c.textSecondary, marginTop: spacing.lg },
+    notice: { marginTop: spacing.lg },
+    fields: { marginTop: spacing.xl },
+    fieldsIntro: { ...textStyles.paragraphMedium, color: c.textSecondary, marginBottom: spacing.md },
     avatarWrap: { marginBottom: spacing.xl },
     avatar: { width: 88, height: 88, borderRadius: radii.lg },
     avatarPlaceholder: {

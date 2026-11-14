@@ -4,9 +4,11 @@
     "close": "Close",
     "back": "Back",
     "edit": "Edit",
-    "continue": "Continue"
+    "continue": "Continue",
+    "retry": "Retry"
   },
   "errors": {
+    "loadFailed": "We couldn't load your information. Check your connection.",
     "network": "We couldn't reach the server. Check your connection.",
     "unexpected": "An unexpected error occurred. Please try again.",
     "credentials": "Please check your credentials."
@@ -112,7 +114,8 @@
     "progress": "You have {{satisfied}} of {{total}} fields. Only {{pending}} left.",
     "allSet": "You have all the required data. Confirm your registration.",
     "submitError": "Error registering",
-    "submit": "Confirm registration"
+    "submit": "Confirm registration",
+    "waitlistNotice": "This event is full. If you continue you'll join the waitlist."
   },
   "profile": {
     "undefined": "Not set",
@@ -372,10 +375,9 @@
     "policyApprovalSub": "An organizer reviews each request before confirming.",
     "autoInvite": "Auto-invite to the community",
     "autoInviteHint": "Whoever registers automatically joins the community.",
-    "capacityCompanions": "Capacity and companions",
+    "capacity": "Capacity",
     "limitCapacity": "Limit capacity",
     "maxSpots": "Max spots",
-    "allowPlusOnes": "Allow companions (+1)",
     "enableWaitlist": "Enable waitlist",
     "waitlistHint": "When full, people enter a queue.",
     "requiredFields": "Required fields",
@@ -431,7 +433,6 @@
     "reject": "Reject",
     "approve": "Approve",
     "noRequests": "No pending requests.",
-    "profileData": "Provided {{count}} profile field(s).",
     "noInvites": "No active invites.",
     "shareMessage": "Join {{name}} on Farallones: {{url}}\n\nIf you don't have the app yet, install it and use the code: {{code}}",
     "revokeTitle": "Revoke invite",
@@ -494,9 +495,12 @@
     "sendError": "We couldn't send the request. Please try again.",
     "messageLabel": "Message for the admins",
     "messagePlaceholder": "Briefly tell them why you'd like to join",
-    "submit": "Send request"
+    "submit": "Send request",
+    "newsOptIn": "Notify me about new events from this community"
   },
   "community": {
+    "share": "Share community",
+    "shareMessage": "Join {{name}} on Farallones: {{url}}",
     "requestSentTitle": "Request sent",
     "requestSentMessage": "We'll let you know when an admin reviews your request.",
     "privateTitle": "Private community",
@@ -521,6 +525,9 @@
     "cancelled": "Cancelled",
     "cancelRequest": "Cancel request",
     "cancelRequestMessage": "Cancel your request to join this community?",
+    "verificationPendingTitle": "Verification pending",
+    "verificationPendingMessage": "You've been accepted. An organizer still needs to verify your details.",
+    "verificationRejectedMessage": "The verification of your details was rejected. Contact the community organizer.",
     "cancelRequestError": "Could not cancel the request.",
     "deleteTitle": "Delete community",
     "deleteMessage": "The community will be deleted and become unavailable to its members. Continue?",
@@ -556,9 +563,20 @@
     "greeting": "Hi, {{name}}",
     "notifications": "Notifications",
     "nextUp": "Up next",
-    "discoverSubtitle": "Open to everyone, no community required"
+    "discoverSubtitle": "Open to everyone, no community required",
+    "toReview": "To review",
+    "pendingJoinRequests_one": "{{count}} request",
+    "pendingJoinRequests_other": "{{count}} requests",
+    "pendingRegistrations_one": "{{count}} registration",
+    "pendingRegistrations_other": "{{count}} registrations",
+    "pendingVerifications_one": "{{count}} verification",
+    "pendingVerifications_other": "{{count}} verifications"
   },
   "event": {
+    "share": "Share event",
+    "shareMessage": "{{title}} — {{date}}\n{{url}}",
+    "publishedShare": "Event published. Share it with your community.",
+    "shareAction": "Share",
     "loadError": "Couldn't load the event",
     "cancelEventTitle": "Cancel event",
     "cancelEventMessage": "The event will be marked as cancelled for all attendees. Continue?",
@@ -579,6 +597,9 @@
     "draftBanner": "This event is a draft. Publish it from “Edit event”.",
     "confirmPending": "Done! Your registration is recorded and pending organizer verification.",
     "confirmConfirmed": "Done! Your registration is confirmed.",
+    "confirmWaitlist": "You're on the waitlist. We'll let you know if a spot opens up.",
+    "confirmPendingApproval": "Your registration was received. The organizer needs to approve it.",
+    "endedNote": "This event has already ended.",
     "verifyPending": "Waiting for organizer verification",
     "verifyRejected": "Verification rejected",
     "verifyPendingDesc": "The organizer is reviewing your data. This may take up to 24 hours.",
@@ -605,8 +626,17 @@
     "segNotGoing": "Not going",
     "reviewPendingApproval": "Pending approval",
     "reviewPendingVerification": "Pending verification",
-    "reviewExtraData": "Provided {{count}} extra field(s).",
-    "actionError": "Could not complete the action. Please try again."
+    "actionError": "Could not complete the action. Please try again.",
+    "viewAttendeeList": "View attendee list",
+    "seeFullList": "See full list",
+    "joinWaitlist": "Join waitlist",
+    "eventFull": "Event full",
+    "leaveWaitlist": "Leave the waitlist",
+    "leaveWaitlistTitle": "Leave the waitlist?",
+    "leaveWaitlistMessage": "You'll lose your place in line. If you change your mind, you'll need to register again.",
+    "cancelRegistration": "Cancel registration",
+    "cancelRegistrationTitle": "Cancel your registration?",
+    "cancelRegistrationMessage": "If you change your mind, you'll need to register again."
   },
   "invite": {
     "loginTitle": "Sign in",
@@ -621,7 +651,11 @@
     "invalidBody": "This code doesn't exist, was fully used, or expired.",
     "kicker": "You've been invited to join",
     "joinAs": "You'll join as {{role}}",
-    "join": "Join the community"
+    "join": "Join the community",
+    "notForYou": "This invite is for someone else. Ask whoever sent it for one of your own.",
+    "requirementsHint_one": "This community will ask you for {{count}} detail when you join.",
+    "requirementsHint_other": "This community will ask you for {{count}} details when you join.",
+    "fieldsIntro": "To join, fill in these details:"
   },
   "verifications": {
     "title": "Verifications",
@@ -740,7 +774,10 @@
     "shapeKeys": {
       "name": "Name",
       "phone": "Phone",
-      "relationship": "Relationship"
+      "relationship": "Relationship",
+      "document_type": "Document type",
+      "document_number": "Number",
+      "country_code": "Country"
     }
   },
   "image": {
@@ -820,11 +857,15 @@
         },
         "transport": {
           "label": "Transport",
-          "hint": "When your seat is confirmed or removed."
+          "hint": "When your seat is confirmed or removed, or when someone requests or releases a seat in your vehicle."
         },
         "community_news": {
           "label": "Alert on my phone",
           "hint": "For new events from the communities you turned on."
+        },
+        "organizer": {
+          "label": "Community management",
+          "hint": "When there are requests or registrations to review."
         }
       }
     },
@@ -834,5 +875,22 @@
       "allow": "Turn on",
       "notNow": "Not now"
     }
+  },
+  "attendees": {
+    "title": "Attendee list",
+    "gateNoPermission": "Only organizers can see the attendee list.",
+    "loadError": "We couldn't load the attendee list.",
+    "retry": "Retry",
+    "empty": "No one has registered yet.",
+    "groupGoing": "Confirmed ({{count}})",
+    "groupMaybe": "Maybe ({{count}})",
+    "groupPendingApproval": "Pending approval ({{count}})",
+    "groupWaitlist": "Waitlist ({{count}})"
+  },
+  "extraData": {
+    "yes": "Yes",
+    "no": "No",
+    "call": "Call",
+    "identityDocument": "Identity document"
   }
 }

@@ -17,34 +17,13 @@ import { spacing } from "../../../../../constants/spacing";
 import { textStyles } from "../../../../../constants/typography";
 import { radii } from "../../../../../constants/radii";
 import { Button, Notice, ScreenHeader } from "../../../../../components/ui";
+import { ToggleRow } from "../../../../../components/ToggleRow";
 import { DynamicProfileField } from "../../../../../components/DynamicProfileField";
 import { useCommunityJoinForm, useRequestJoinCommunity } from "../../../../../hooks/useCommunity";
-import type { RegistrationRequirement } from "../../../../../types";
+import { buildExtraData as buildExtraDataFor, fieldId, missingFieldErrors, requiredFieldErrors, type DynamicValue } from "../../../../../utils/joinForm";
 import { useThemedStyles } from "../../../../../hooks/useThemedStyles";
 import { useTheme } from "../../../../../hooks/useTheme";
 import type { ThemeTokens } from "../../../../../theme";
-
-type DynamicValue = string | number | string[] | Record<string, string> | null | undefined;
-
-function fieldId(field: RegistrationRequirement): string {
-  return field.field_key ?? `custom:${field.custom_field_id}`;
-}
-
-function isPresent(value: unknown): boolean {
-  if (value === undefined || value === null) return false;
-  if (typeof value === "string") return value.trim().length > 0;
-  if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === "object") return Object.values(value as object).some((v) => isPresent(v));
-  return true;
-}
-
-function fieldLabel(field: RegistrationRequirement): string {
-  return field.label
-    .replace(/^profile\.fields\./, "")
-    .replace(/\.label$/, "")
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-}
 
 export default function CommunityJoinScreen() {
   const { tokens: c } = useTheme();
@@ -55,6 +34,7 @@ export default function CommunityJoinScreen() {
   const requestJoin = useRequestJoinCommunity(slug ?? "");
 
   const [message, setMessage] = useState("");
+  const [newsOptIn, setNewsOptIn] = useState(true);
   const [values, setValues] = useState<Record<string, DynamicValue>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState("");
@@ -68,38 +48,12 @@ export default function CommunityJoinScreen() {
   const satisfiedCount = requirements.length - pendingFields.length;
 
   const validate = (): boolean => {
-    const nextErrors: Record<string, string> = {};
-    for (const field of pendingFields) {
-      const id = fieldId(field);
-      if (field.is_required && !isPresent(values[id])) {
-        nextErrors[id] = t("join.fieldRequired", { field: fieldLabel(field) });
-      }
-    }
+    const nextErrors = requiredFieldErrors(pendingFields, values, t);
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
 
-  const buildExtraData = (): Record<string, unknown> => {
-    const extraData: Record<string, unknown> = {};
-    const customFields: Record<string, unknown> = {};
-
-    for (const field of pendingFields) {
-      const value = values[fieldId(field)];
-      if (!isPresent(value)) continue;
-
-      if (field.field_key) {
-        extraData[field.field_key] = value;
-      } else if (field.custom_field_slug) {
-        customFields[field.custom_field_slug] = value;
-      }
-    }
-
-    if (Object.keys(customFields).length > 0) {
-      extraData.custom_fields = customFields;
-    }
-
-    return extraData;
-  };
+  const buildExtraData = (): Record<string, unknown> => buildExtraDataFor(pendingFields, values);
 
   const submit = async () => {
     if (!validate()) return;
@@ -110,6 +64,7 @@ export default function CommunityJoinScreen() {
         message: message.trim() || null,
         extra_data: buildExtraData(),
         source: "mobile_app",
+        news_opt_in: newsOptIn,
       });
       router.replace({
         pathname: `/community/${slug}` as any,
@@ -119,12 +74,7 @@ export default function CommunityJoinScreen() {
       if (err?.response?.status === 422) {
         const missing = err.response.data?.missing_fields ?? [];
         if (Array.isArray(missing) && missing.length > 0) {
-          const nextErrors: Record<string, string> = {};
-          for (const item of missing) {
-            const id = item.field_key ?? `custom:${item.custom_field_id}`;
-            nextErrors[id] = t("join.dataRequired");
-          }
-          setErrors(nextErrors);
+          setErrors(missingFieldErrors(missing, t));
           setGeneralError(t("join.missingData"));
           return;
         }
@@ -225,6 +175,13 @@ export default function CommunityJoinScreen() {
               textAlignVertical="top"
             />
           </View>
+
+          <ToggleRow
+            icon="megaphone-outline"
+            label={t("join.newsOptIn")}
+            value={newsOptIn}
+            onChange={setNewsOptIn}
+          />
 
           <Button
             title={t("join.submit")}

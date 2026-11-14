@@ -35,6 +35,7 @@ const sampleEvent = (overrides: Partial<EventDetail>): EventDetail => ({
   title: "Caminata al Páramo de las Hermosas",
   description: null,
   cover_image_url: "https://picsum.photos/seed/farallones-paramo/900/700",
+  share_url: null,
   community: { id: 1, slug: "sample", name: "Senderistas del Valle" },
   creator_id: 1,
   mode: "in_person",
@@ -48,6 +49,7 @@ const sampleEvent = (overrides: Partial<EventDetail>): EventDetail => ({
   capacity: null,
   attendee_count: 24,
   requires_transport: false,
+  has_ended: false,
   ...overrides,
 });
 
