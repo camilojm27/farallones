@@ -83,15 +83,11 @@ export default function RegisterScreen() {
     const payload: RegisterForEventPayload = { extra_data: extraData };
 
     registerMutation.mutate(payload, {
-      onSuccess: (response) => {
-        if (response.verification_status === "pending_verification") {
-          router.replace({
-            pathname: `/event/${slug}` as any,
-            params: { registered: "1", pending: "1" },
-          });
-        } else {
-          router.replace(`/event/${slug}`);
-        }
+      onSuccess: () => {
+        router.replace({
+          pathname: `/event/${slug}` as any,
+          params: { registered: "1" },
+        });
       },
       onError: (err: any) => {
         if (err.response?.status === 422) {
@@ -107,6 +103,11 @@ export default function RegisterScreen() {
             const serverErrors = err.response.data?.errors;
             setGeneralError(serverErrors ? Object.values(serverErrors).flat().join("\n") : t("eventRegister.registerError"));
           }
+        } else if (!err.response) {
+          setGeneralError(t("errors.network"));
+        } else if (err.response.status === 409 || err.response.status === 403) {
+          // Full, already registered, ended, not allowed: the backend localizes the reason.
+          setGeneralError(err.response.data?.message || t("eventRegister.genericError"));
         } else {
           setGeneralError(t("eventRegister.genericError"));
         }
@@ -133,6 +134,7 @@ export default function RegisterScreen() {
   }
 
   const allSatisfied = pendingFields.length === 0;
+  const joinsWaitlist = !!form.capacity_status?.would_be_waitlist;
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -147,6 +149,10 @@ export default function RegisterScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {joinsWaitlist && (
+            <Notice kind="info" message={t("eventRegister.waitlistNotice")} style={styles.notice} />
+          )}
+
           {!allSatisfied && (
             <Notice
               kind="info"

@@ -14,11 +14,13 @@ import { AuthContext } from "../../../context/AuthContext";
 import { spacing } from "../../../constants/spacing";
 import { textStyles } from "../../../constants/typography";
 import { radii } from "../../../constants/radii";
-import { Avatar, Button, Card, IconButton, SectionHeader } from "../../../components/ui";
+import { Avatar, Button, Card, IconButton, ListItem, SectionHeader } from "../../../components/ui";
 import { Icon, type IconName } from "../../../components/ui/Icon";
+import { LoadErrorState } from "../../../components/LoadErrorState";
 import { useFeed } from "../../../hooks/useFeed";
 import { useUnreadNotificationCount } from "../../../hooks/useNotifications";
 import type { Community } from "../../../types";
+import { pendingReviewSummary } from "../../../utils/pendingReviews";
 import { EventHeroCard, EventRow, EventTile } from "../../../components/EventCards";
 import { useThemedStyles } from "../../../hooks/useThemedStyles";
 import { useTheme } from "../../../hooks/useTheme";
@@ -40,7 +42,9 @@ export default function Home() {
   const communities = feed?.communities ?? [];
   const upcoming = feed?.upcoming_events ?? [];
   const discover = feed?.discover ?? [];
+  const pendingReviews = feed?.pending_reviews ?? [];
   const isLoading = feedQuery.isLoading;
+  const loadFailed = feedQuery.isError && !feedQuery.data;
   const openEvent = (slug: string) => router.push(`/event/${slug}`);
 
   return (
@@ -85,8 +89,26 @@ export default function Home() {
 
         {isLoading ? (
           <FeedSkeleton />
+        ) : loadFailed ? (
+          <LoadErrorState onRetry={() => void feedQuery.refetch()} />
         ) : (
           <>
+            {pendingReviews.length > 0 && (
+              <>
+                <SectionHeader title={t("home.toReview")} />
+                {pendingReviews.map((review, index) => (
+                  <ListItem
+                    key={review.community.id}
+                    leading="shield-checkmark-outline"
+                    title={review.community.name}
+                    description={pendingReviewSummary(review, t)}
+                    onPress={() => router.push(`/community/${review.community.slug}/admin`)}
+                    divider={index < pendingReviews.length - 1}
+                  />
+                ))}
+              </>
+            )}
+
             <SectionHeader title={t("home.yourCommunities")} />
             {communities.length === 0 ? (
               <EmptyCard

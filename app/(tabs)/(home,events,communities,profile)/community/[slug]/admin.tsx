@@ -33,6 +33,7 @@ import { useThemedStyles } from '../../../../../hooks/useThemedStyles';
 import { useTheme } from '../../../../../hooks/useTheme';
 import type { ThemeTokens } from '../../../../../theme';
 import { inviteUrl } from '../../../../../utils/deepLinks';
+import { ExtraDataList } from '../../../../../components/ExtraDataList';
 
 type Tab = 'requests' | 'invites' | 'more';
 
@@ -65,7 +66,10 @@ export default function CommunityAdminScreen() {
     const communityQuery = useCommunity(slug);
     const community = communityQuery.data;
 
-    const [tab, setTab] = useState<Tab>('more');
+    // FARA-66 — reviewers land on the requests tab. Derived once the
+    // community has loaded (nothing renders before that), so it never flashes.
+    const [chosenTab, setTab] = useState<Tab | null>(null);
+    const tab: Tab = chosenTab ?? (community?.viewer?.can_review_requests ? 'requests' : 'more');
 
     const allowed = canManage(community?.viewer);
 
@@ -149,11 +153,7 @@ function RequestsTab({ slug }: { slug: string }) {
                         <Text style={styles.cardDate}>{adminDate(req.created_at)}</Text>
                     </View>
                     {req.message ? <Text style={styles.cardMessage}>“{req.message}”</Text> : null}
-                    {Object.keys(req.extra_data ?? {}).length > 0 ? (
-                        <Text style={styles.cardMeta}>
-                            {t('admin.profileData', { count: Object.keys(req.extra_data).length })}
-                        </Text>
-                    ) : null}
+                    <ExtraDataList data={req.extra_data} style={{ marginTop: spacing.sm }} />
                     <View style={styles.actionRow}>
                         <Button
                             title={t('admin.reject')}

@@ -32,11 +32,25 @@ export function useEvent(slug: string | undefined) {
     });
 }
 
-export function useEventAttendees(slug: string | undefined) {
+/** Public roster (first name + last initial). For viewers without attendee details. */
+export function useEventAttendees(slug: string | undefined, enabled = true) {
     return useQuery({
-        queryKey: slug ? eventKeys.attendees(slug) : ['events', 'none', 'attendees'],
+        queryKey: slug ? [...eventKeys.attendees(slug), 'public'] : ['events', 'none', 'attendees', 'public'],
         queryFn: () => EventService.listAttendees(slug as string),
-        enabled: !!slug,
+        enabled: !!slug && enabled,
+    });
+}
+
+/**
+ * Detailed roster for reviewers. Pass the event's
+ * `viewer.can_see_attendee_details` as `enabled`. Shares the attendees key
+ * prefix, so every existing invalidation refreshes it too.
+ */
+export function useEventAttendeeDetails(slug: string | undefined, enabled = true) {
+    return useQuery({
+        queryKey: slug ? [...eventKeys.attendees(slug), 'details'] : ['events', 'none', 'attendees', 'details'],
+        queryFn: () => EventService.listAttendeeDetails(slug as string),
+        enabled: !!slug && enabled,
     });
 }
 

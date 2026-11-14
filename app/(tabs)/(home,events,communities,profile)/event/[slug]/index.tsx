@@ -21,6 +21,7 @@ import { Badge, Button, Avatar, IconButton, ListItem, Notice, SectionHeader, She
 import {
   useEvent,
   useEventAttendees,
+  useEventAttendeeDetails,
   useUpdateAttendance,
   useEventRegistrationForm,
   useRegisterForEvent,
@@ -34,10 +35,13 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../../../../../i18n";
 import { attendanceLabel } from "../../../../../utils/labels";
-import { isOpenToAll, spotsLeft } from "../../../../../utils/events";
+import { isOpenToAll, registrationOutcome, spotsLeft, type RegistrationOutcome } from "../../../../../utils/events";
 import { AccessChip, imageScrim } from "../../../../../components/EventCards";
 
-import type { EventAttendee } from "../../../../../types";
+import { shareMessage } from "../../../../../utils/share";
+import { ExtraDataList } from "../../../../../components/ExtraDataList";
+
+import type { EventAttendee, PublicEventAttendee } from "../../../../../types";
 import { useThemedStyles } from "../../../../../hooks/useThemedStyles";
 import { useTheme } from "../../../../../hooks/useTheme";
 import type { ThemeTokens } from "../../../../../theme";
@@ -78,10 +82,36 @@ function statusVariant(status: string): "success" | "warning" | "error" | "defau
   return map[status] ?? "default";
 }
 
-const visibleAttendees = (attendees: EventAttendee[]) =>
-  attendees.filter(
-    (a) => a.verification_status === "approved" || a.verification_status === null,
-  );
+/** One row of the attendees section, whichever roster shape it came from. */
+interface RosterRow {
+  id: number;
+  name: string | null;
+  status: string;
+}
+
+/** Public roster: "Ana Q." — the backend already limits it to confirmed going/maybe. */
+const publicRoster = (attendees: PublicEventAttendee[]): RosterRow[] =>
+  attendees.map((a) => ({
+    id: a.id,
+    name: a.user
+      ? [a.user.first_name, a.user.last_initial ? `${a.user.last_initial}.` : null].filter(Boolean).join(" ")
+      : null,
+    status: a.status,
+  }));
+
+/** Reviewers get every live row; the section shows the same confirmed going/maybe set as everyone else. */
+const detailedRoster = (attendees: EventAttendee[]): RosterRow[] =>
+  attendees
+    .filter(
+      (a) =>
+        (a.status === "going" || a.status === "maybe") &&
+        (a.verification_status === "approved" || a.verification_status === null),
+    )
+    .map((a) => ({
+      id: a.id,
+      name: a.user ? `${a.user.first_name} ${a.user.last_name}`.trim() : null,
+      status: a.status,
+    }));
 
 const pendingReviewAttendees = (attendees: EventAttendee[]) =>
   attendees.filter(
@@ -92,18 +122,24 @@ export default function EventDetailScreen() {
   const tabBarClearance = useTabBarClearance();
   const styles = useThemedStyles(makeStyles);
   const { tokens: c } = useTheme();
-  const { slug, registered, pending } = useLocalSearchParams<{
+  const { slug, registered, published } = useLocalSearchParams<{
     slug: string;
     registered?: string;
-    pending?: string;
+    published?: string;
   }>();
   const { t } = useTranslation();
   const [refreshing, setRefreshing] = useState(false);
   const [organizerMenuOpen, setOrganizerMenuOpen] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(registered === "1");
+  const [showPublished, setShowPublished] = useState(published === "1");
 
   const eventQuery = useEvent(slug);
-  const attendeesQuery = useEventAttendees(slug);
+  // The roster's shape depends on the viewer: reviewers get contact details
+  // and extra_data, everyone else first name + last initial.
+  const canSeeDetails = !!eventQuery.data?.viewer?.can_see_attendee_details;
+  const publicAttendeesQuery = useEventAttendees(slug, !!eventQuery.data && !canSeeDetails);
+  const detailedAttendeesQuery = useEventAttendeeDetails(slug, canSeeDetails);
+  const attendeesQuery = canSeeDetails ? detailedAttendeesQuery : publicAttendeesQuery;
   const updateAttendance = useUpdateAttendance(slug!);
   const communitySlug = eventQuery.data?.community?.slug;
   const cancelEvent = useCancelEvent(slug!, communitySlug);
@@ -111,8 +147,8 @@ export default function EventDetailScreen() {
   const reviewAttendee = useReviewEventAttendee(slug!);
 
   const event = eventQuery.data;
-  const attendees = attendeesQuery.data ?? [];
-  const visible = visibleAttendees(attendees);
+  const attendees = canSeeDetails ? detailedAttendeesQuery.data ?? [] : [];
+  const visible = canSeeDetails ? detailedRoster(attendees) : publicRoster(publicAttendeesQuery.data ?? []);
   const canApprove = (attendee: EventAttendee) =>
     (attendee.status !== 'pending_approval' || !!event?.viewer?.can_review_approvals) &&
     (attendee.verification_status !== 'pending_verification' || !!event?.viewer?.can_verify_attendees);
@@ -123,10 +159,21 @@ export default function EventDetailScreen() {
   const loading = eventQuery.isLoading;
   const error = eventQuery.error;
 
-  const isRegistered = !!event?.registration;
-  const spots = event ? spotsLeft(event) : null;
+  const shareEvent = () => {
+    if (event?.share_url) {
+      void shareMessage(
+        t("event.shareMessage", { title: event.title, date: formatDate(event.starts_at), url: event.share_url }),
+      );
+    }
+  };
+
   const reg = event?.registration;
+  // A cancelled row is a tombstone: the viewer can register again (the backend reuses it).
+  const isRegistered = !!reg && reg.status !== "cancelled_by_user";
+  const spots = event ? spotsLeft(event) : null;
   const canChangeStatus = !!reg && ["going", "maybe", "not_going"].includes(reg.status);
+  // Read from the refetched registration so the notice says what actually happened.
+  const outcome = showConfirmation ? registrationOutcome(reg) : null;
 
   // Only fetch the registration form for users who haven't registered yet, so we
   // can decide whether "Asistir" can POST directly or must open the form screen.
@@ -134,16 +181,21 @@ export default function EventDetailScreen() {
   const registerMutation = useRegisterForEvent(slug!);
   const pendingFields = formQuery.data?.requirements?.filter((r) => !r.already_satisfied) ?? [];
   const canDirectRegister = !!formQuery.data && pendingFields.length === 0;
+  // The form endpoint knows about people already waiting; fall back to the seat count.
+  const isFull = formQuery.data ? formQuery.data.capacity_status.would_be_waitlist : spots === 0;
+  const joinsWaitlist = isFull && !!event?.allow_waitlist;
+  const isClosed = isFull && !event?.allow_waitlist;
 
-  // Heartbeat on the primary CTA, per the design guidelines.
+  // Heartbeat on the primary CTA, per the design guidelines — not on a full event.
   const heartbeat = usePulseAnimation(1.04, 1000);
+  const pulses = !isRegistered && !isFull;
   useEffect(() => {
-    if (!isRegistered) {
+    if (pulses) {
       heartbeat.start();
     } else {
       heartbeat.stop();
     }
-  }, [isRegistered]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pulses]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -176,6 +228,30 @@ export default function EventDetailScreen() {
     if (!reg) return;
     updateAttendance.mutate({ attendeeId: reg.id, status }, { onError: reportActionError });
   };
+
+  /** Leave the waitlist or drop a registration still pending approval. */
+  const handleWithdraw = () => {
+    if (!reg) return;
+    const onWaitlist = reg.status === "waitlist";
+    Alert.alert(
+      onWaitlist ? t("event.leaveWaitlistTitle") : t("event.cancelRegistrationTitle"),
+      onWaitlist ? t("event.leaveWaitlistMessage") : t("event.cancelRegistrationMessage"),
+      [
+        { text: t("common.back"), style: "cancel" },
+        {
+          text: onWaitlist ? t("event.leaveWaitlist") : t("event.cancelRegistration"),
+          style: "destructive",
+          onPress: () =>
+            updateAttendance.mutate(
+              { attendeeId: reg.id, status: "cancelled_by_user" },
+              { onError: reportActionError },
+            ),
+        },
+      ],
+    );
+  };
+
+  const openAttendeeList = () => router.push(`/event/${slug}/attendees` as any);
 
   const handleEdit = () => {
     if (communitySlug) {
@@ -281,14 +357,24 @@ export default function EventDetailScreen() {
               onPress={() => router.back()}
               accessibilityLabel={t("common.back")}
             />
-            {(event.viewer?.can_edit || event.viewer?.can_cancel || event.viewer?.can_delete) && (
-              <IconButton
-                icon="ellipsis-horizontal"
-                variant="onImage"
-                onPress={() => setOrganizerMenuOpen(true)}
-                accessibilityLabel={t("common.edit")}
-              />
-            )}
+            <View style={styles.heroActions}>
+              {event.share_url ? (
+                <IconButton
+                  icon="share-outline"
+                  variant="onImage"
+                  onPress={shareEvent}
+                  accessibilityLabel={t("event.share")}
+                />
+              ) : null}
+              {(event.viewer?.can_edit || event.viewer?.can_cancel || event.viewer?.can_delete || canSeeDetails) && (
+                <IconButton
+                  icon="ellipsis-horizontal"
+                  variant="onImage"
+                  onPress={() => setOrganizerMenuOpen(true)}
+                  accessibilityLabel={t("common.edit")}
+                />
+              )}
+            </View>
           </SafeAreaView>
         </View>
 
@@ -300,14 +386,25 @@ export default function EventDetailScreen() {
             <Notice kind="info" message={t("event.draftBanner")} style={styles.notice} />
           )}
 
-          {showConfirmation && (
+          {showPublished && event.share_url ? (
+            <View style={[styles.notice, { gap: spacing.sm }]}>
+              <Notice kind="positive" message={t("event.publishedShare")} />
+              <Button
+                title={t("event.shareAction")}
+                icon="share-outline"
+                variant="secondary"
+                onPress={() => {
+                  setShowPublished(false);
+                  shareEvent();
+                }}
+              />
+            </View>
+          ) : null}
+
+          {outcome && (
             <Notice
-              kind="positive"
-              message={
-                pending === "1" || reg?.verification_status === "pending_verification"
-                  ? t("event.confirmPending")
-                  : t("event.confirmConfirmed")
-              }
+              kind={outcome === "going" ? "positive" : "info"}
+              message={confirmationMessage(outcome, t)}
               style={styles.notice}
             />
           )}
@@ -333,7 +430,7 @@ export default function EventDetailScreen() {
             )
           )}
 
-          {reg?.status && (
+          {isRegistered && reg?.status && (
             <View style={styles.statusRow}>
               <Text style={styles.statusRowLabel}>{t("event.yourStatus")}</Text>
               <Badge label={attendanceLabel(reg.status)} variant={statusVariant(reg.status)} />
@@ -401,14 +498,18 @@ export default function EventDetailScreen() {
 
           {visible.length > 0 && (
             <View style={styles.section}>
-              <SectionHeader title={t("event.attendeesCount", { count: visible.length })} />
+              <SectionHeader
+                title={t("event.attendeesCount", { count: visible.length })}
+                actionLabel={canSeeDetails ? t("event.seeFullList") : undefined}
+                onAction={canSeeDetails ? openAttendeeList : undefined}
+              />
               {visible.map((a) => (
                 <View key={a.id} style={styles.attendeeRow}>
-                  <Avatar name={a.user?.first_name ? `${a.user.first_name} ${a.user.last_name}` : undefined} size={40} />
+                  <Avatar name={a.name ?? undefined} size={40} />
                   <Text style={styles.attendeeName}>
-                    {a.user ? `${a.user.first_name} ${a.user.last_name}` : t("event.userFallback")}
+                    {a.name ?? t("event.userFallback")}
                   </Text>
-                  {a.user === null && (
+                  {a.name === null && (
                     <Badge label={attendanceLabel(a.status)} variant={statusVariant(a.status)} />
                   )}
                 </View>
@@ -425,6 +526,8 @@ export default function EventDetailScreen() {
           <Text style={styles.bottomNote}>{t("event.cancelledBanner")}</Text>
         ) : event.status === "draft" ? (
           event.viewer?.can_edit ? <Button title={t("event.editPublish")} onPress={handleEdit} variant="primary" style={styles.attendButton} /> : null
+        ) : event.has_ended ? (
+          <Text style={styles.bottomNote}>{t("event.endedNote")}</Text>
         ) : !isRegistered && event.viewer?.can_register === false ? (
           // Only members can register: say so, and offer the way in.
           <View style={styles.ctaRow}>
@@ -458,10 +561,11 @@ export default function EventDetailScreen() {
             </View>
             <Animated.View style={heartbeat.animatedStyle}>
               <Button
-                title={t("event.attend")}
+                title={isClosed ? t("event.eventFull") : joinsWaitlist ? t("event.joinWaitlist") : t("event.attend")}
                 onPress={handleAttend}
                 variant="primary"
                 size="medium"
+                disabled={isClosed}
                 loading={registerMutation.isPending}
                 style={styles.attendButton}
               />
@@ -476,6 +580,17 @@ export default function EventDetailScreen() {
               loading={updateAttendance.isPending}
             />
           </>
+        ) : reg!.status === "waitlist" || reg!.status === "pending_approval" ? (
+          <View style={styles.queuedRow}>
+            <Text style={styles.bottomNote}>{statusNote(reg!.status, t)}</Text>
+            <Button
+              title={reg!.status === "waitlist" ? t("event.leaveWaitlist") : t("event.cancelRegistration")}
+              onPress={handleWithdraw}
+              variant="secondary"
+              size="medium"
+              loading={updateAttendance.isPending}
+            />
+          </View>
         ) : (
           <Text style={styles.bottomNote}>{statusNote(reg!.status, t)}</Text>
         )}
@@ -483,10 +598,21 @@ export default function EventDetailScreen() {
       <Sheet visible={organizerMenuOpen} onClose={() => setOrganizerMenuOpen(false)} title={t('event.organizerMenu')}>
         {event.viewer?.can_edit && <ListItem leading="create-outline" title={t('event.editEvent')} onPress={() => { setOrganizerMenuOpen(false); handleEdit(); }} />}
         {event.viewer?.can_cancel && event.status !== 'cancelled' && <ListItem leading="close-circle-outline" title={t('event.cancelEventConfirm')} onPress={() => { setOrganizerMenuOpen(false); handleCancelEvent(); }} />}
+        {canSeeDetails && <ListItem leading="people-outline" title={t('event.viewAttendeeList')} onPress={() => { setOrganizerMenuOpen(false); openAttendeeList(); }} />}
         {event.viewer?.can_delete && <ListItem leading="trash-outline" title={t('event.deleteEventTitle')} onPress={() => { setOrganizerMenuOpen(false); handleDeleteEvent(); }} />}
       </Sheet>
     </View>
   );
+}
+
+function confirmationMessage(outcome: RegistrationOutcome, t: TFunction): string {
+  const map: Record<RegistrationOutcome, string> = {
+    pending_verification: t("event.confirmPending"),
+    waitlist: t("event.confirmWaitlist"),
+    pending_approval: t("event.confirmPendingApproval"),
+    going: t("event.confirmConfirmed"),
+  };
+  return map[outcome];
 }
 
 function statusNote(status: string, t: TFunction): string {
@@ -535,11 +661,7 @@ function ReviewAttendeeCard({
         </View>
       </View>
       <Badge label={reason} variant="warning" />
-      {attendee.extra_data && Object.keys(attendee.extra_data).length > 0 ? (
-        <Text style={styles.reviewMeta}>
-          {t("event.reviewExtraData", { count: Object.keys(attendee.extra_data).length })}
-        </Text>
-      ) : null}
+      <ExtraDataList data={attendee.extra_data} />
       <View style={styles.reviewActions}>
         <Button
           title={t("event.reject")}
@@ -688,6 +810,10 @@ const makeStyles = (c: ThemeTokens) =>
     height: "100%",
     backgroundColor: c.brand,
   },
+  heroActions: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
   heroControls: {
     position: "absolute",
     top: 0,
@@ -811,6 +937,9 @@ const makeStyles = (c: ThemeTokens) =>
     minWidth: 140,
   },
   // The action bar: what you get on the left, the action on the right.
+  queuedRow: {
+    gap: spacing.sm,
+  },
   ctaRow: {
     flexDirection: "row",
     alignItems: "center",

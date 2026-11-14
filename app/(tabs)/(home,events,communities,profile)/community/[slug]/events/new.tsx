@@ -171,7 +171,6 @@ function EventForm({
     const [autoInvite, setAutoInvite] = useState(!!event?.auto_invite_to_community_on_register);
     const [capacityEnabled, setCapacityEnabled] = useState(event?.capacity != null);
     const [capacity, setCapacity] = useState(event?.capacity != null ? String(event.capacity) : '');
-    const [allowPlusOnes, setAllowPlusOnes] = useState(!!event?.allow_plus_ones);
     const [allowWaitlist, setAllowWaitlist] = useState(!!event?.allow_waitlist);
     const [requiresTransport, setRequiresTransport] = useState(!!event?.requires_transport);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -217,7 +216,7 @@ function EventForm({
         auto_invite_to_community_on_register: showAutoInvite ? autoInvite : false,
         capacity: capacityEnabled ? Number(capacity) : null,
         requires_transport: requiresTransport,
-        allow_plus_ones: allowPlusOnes,
+        allow_plus_ones: event?.allow_plus_ones ?? false,
         allow_waitlist: allowWaitlist,
     });
 
@@ -248,8 +247,8 @@ function EventForm({
                 await saveEvent.mutateAsync({ slug: saved.slug, payload: { cover_key: key } });
                 setPreparedCover(null);
             }
-            if (publish) await publishEvent.mutateAsync(saved.slug);
-            router.replace(`/event/${saved.slug}`);
+            const published = publish ? await publishEvent.mutateAsync(saved.slug) : null;
+            router.replace(published?.share_url ? `/event/${saved.slug}?published=1` : `/event/${saved.slug}`);
         } catch (error) {
             reportError(error, t(publish ? 'eventForm.publishError' : 'eventForm.saveError'));
         } finally {
@@ -392,8 +391,8 @@ function EventForm({
                         )}
                     </SectionCard>
 
-                    {/* 4. Capacidad y acompañantes */}
-                    <SectionCard title={t('eventForm.capacityCompanions')} icon="people-outline">
+                    {/* 4. Capacidad */}
+                    <SectionCard title={t('eventForm.capacity')} icon="people-outline">
                         <ToggleRow
                             label={t('eventForm.limitCapacity')}
                             value={capacityEnabled}
@@ -409,11 +408,6 @@ function EventForm({
                                 errors={errors.capacity ? [errors.capacity] : []}
                             />
                         )}
-                        <ToggleRow
-                            label={t('eventForm.allowPlusOnes')}
-                            value={allowPlusOnes}
-                            onChange={setAllowPlusOnes}
-                        />
                         <ToggleRow
                             label={t('eventForm.enableWaitlist')}
                             hint={t('eventForm.waitlistHint')}

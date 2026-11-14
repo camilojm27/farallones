@@ -1,5 +1,5 @@
 import axios from '../utils/axios';
-import type { InviteConsumeResult, InvitePreview } from '../types';
+import type { CommunityJoinFormResponse, InviteConsumeResult, InvitePreview } from '../types';
 
 interface SingleResource<T> {
     data: T;
@@ -20,10 +20,25 @@ export const InviteService = {
         return response.data.data;
     },
 
-    consume: async (code: string): Promise<InviteConsumeResult> => {
+    /** FARA-68 — the signed-in user's requirements for this invite (`already_satisfied` per field). */
+    joinForm: async (code: string): Promise<CommunityJoinFormResponse> => {
+        const response = await axios.get<SingleResource<CommunityJoinFormResponse>>(
+            `/invites/${InviteService.normalizeCode(code)}/join-form`,
+        );
+        return response.data.data;
+    },
+
+    /**
+     * `news_opt_in` (FARA-66) sets the new membership's "new events" opt-in;
+     * `extra_data` (FARA-68) answers the community's requirements.
+     */
+    consume: async (
+        code: string,
+        payload: { news_opt_in?: boolean; extra_data?: Record<string, unknown> } = {},
+    ): Promise<InviteConsumeResult> => {
         const response = await axios.post<SingleResource<InviteConsumeResult>>(
             `/invites/${InviteService.normalizeCode(code)}/consume`,
-            {},
+            payload,
         );
         return response.data.data;
     },

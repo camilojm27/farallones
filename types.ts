@@ -27,6 +27,7 @@ export interface CommunityViewer {
     // cached payloads still typecheck; treat missing as false in the UI.
     can_edit?: boolean;
     can_delete?: boolean;
+    membership_verification?: 'approved' | 'pending_verification' | 'rejected' | null;
     pending_join_request?: { id: number; status: string } | null;
     can_review_requests?: boolean;
     can_verify_members?: boolean;
@@ -51,6 +52,8 @@ export interface Community {
     description: string;
     visibility: CommunityVisibility;
     cover_image_url?: string | null;
+    /** Public landing URL; null when the backend says it is not shareable. */
+    share_url: string | null;
     avatar_url?: string | null;
     member_count?: number;
     settings?: Record<string, unknown>;
@@ -118,9 +121,14 @@ export interface CommunityMember {
 // Legacy alias used by older screens
 export type Event = CommunityEvent;
 
-export type EventAttendeeStatus = 'going' | 'maybe' | 'not_going' | 'pending_approval' | 'waitlist' | 'rejected';
+export type EventAttendeeStatus = 'going' | 'maybe' | 'not_going' | 'pending_approval' | 'waitlist' | 'rejected' | 'cancelled_by_user';
 export type VerificationStatus = 'approved' | 'pending_verification' | 'rejected' | null;
 
+/**
+ * Detailed attendee row: contact details and the frozen `extra_data`
+ * snapshot. Only reviewers (`viewer.can_see_attendee_details`) get it from
+ * the roster; approve/reject/register also return it.
+ */
 export interface EventAttendee {
     id: number;
     event_id?: number;
@@ -131,12 +139,27 @@ export interface EventAttendee {
         last_name: string;
         username: string;
         email?: string;
+        phone_number?: string | null;
         country_code?: string | null;
     } | null;
     status: EventAttendeeStatus;
     verification_status: VerificationStatus;
     review_note?: string | null;
     extra_data?: Record<string, unknown>;
+}
+
+/**
+ * Public roster row for viewers without `viewer.can_see_attendee_details`:
+ * confirmed `going` / `maybe` attendees only, first name + last initial.
+ */
+export interface PublicEventAttendee {
+    id: number;
+    status: Extract<EventAttendeeStatus, 'going' | 'maybe'>;
+    user: {
+        id: number;
+        first_name: string;
+        last_initial: string | null;
+    } | null;
 }
 
 export type EventMode = 'in_person' | 'virtual' | 'hybrid';
@@ -147,6 +170,10 @@ export type EventVisibility =
 export type EventRegistrationPolicy = 'auto' | 'requires_approval';
 
 export interface EventDetail extends CommunityEvent {
+    /** Public landing URL; null for drafts and anything private. */
+    share_url: string | null;
+    /** `ends_at` is in the past; ended events never accept registrations. */
+    has_ended: boolean;
     capacity: number | null;
     attendee_count: number;
     requires_transport: boolean;
@@ -163,6 +190,7 @@ export interface EventDetail extends CommunityEvent {
         can_cancel?: boolean;
         can_delete?: boolean;
         can_register: boolean;
+        can_see_attendee_details?: boolean;
     };
     registration?: {
         id: number;
@@ -232,8 +260,12 @@ export interface InvitePreview {
     };
     role_on_join: CommunityRoleKey;
     expires_at: string | null;
-    field_requirements: RegistrationRequirement[];
+    /** FARA-68 — definitions only (no one's values): what joining will ask for. */
+    field_requirements: Pick<RegistrationRequirement, 'type' | 'field_key' | 'custom_field_id' | 'label' | 'is_required' | 'verification_level' | 'data_type'>[];
 }
+
+/** FARA-68 — machine-readable reasons on 403/409 from invite consume / join form. */
+export type InviteErrorCode = 'already_member' | 'invite_exhausted' | 'invite_not_for_you';
 
 export interface InviteConsumeResult {
     community: { id: number; slug: string; name: string };
@@ -294,6 +326,8 @@ export interface CommunityJoinRequestPayload {
     message?: string | null;
     extra_data?: Record<string, unknown>;
     source?: string | null;
+    /** FARA-66 — "notify me about new events", applied when the request is approved. */
+    news_opt_in?: boolean;
 }
 
 // --------------------------------------------------------------------------
@@ -423,13 +457,23 @@ export interface RegisterForEventResponse {
 }
 
 export interface UpdateAttendancePayload {
-    status: 'maybe' | 'not_going' | 'going';
+    /** `cancelled_by_user` also withdraws from the waitlist or a pending approval. */
+    status: 'maybe' | 'not_going' | 'going' | 'cancelled_by_user';
+}
+
+/** FARA-66 — what the viewer can review in one community (counts > 0 only). */
+export interface PendingReview {
+    community: { id: number; slug: string; name: string };
+    join_requests: number;
+    event_registrations: number;
+    member_verifications: number;
 }
 
 export interface FeedResponse {
     communities: Community[];
     upcoming_events: EventDetail[];
     discover: EventDetail[];
+    pending_reviews?: PendingReview[];
 }
 
 export type FieldRequirementScope = 'community' | 'event';
@@ -501,7 +545,7 @@ export interface UserVehicle {
 
 /** FARA-26 — what an inbox entry opens in the app. */
 export interface NotificationResourceRef {
-    type: 'community' | 'event' | 'event_transport' | string;
+    type: 'community' | 'community_admin' | 'event' | 'event_transport' | 'invite' | string;
     id: number;
     slug: string;
 }
@@ -527,7 +571,7 @@ export interface NotificationPage {
 }
 
 /** FARA-26 — categories the user can mute per channel. The inbox always keeps history. */
-export type NotificationCategory = 'requests' | 'reminders' | 'transport' | 'event_changes' | 'community_news';
+export type NotificationCategory = 'requests' | 'reminders' | 'transport' | 'event_changes' | 'community_news' | 'organizer';
 
 export interface NotificationChannels {
     push: boolean;
