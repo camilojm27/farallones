@@ -466,7 +466,7 @@
     "seatOfDriver": "{{name}}'s seat",
     "seatAvailable": "Seat available",
     "seatsFree": "{{available}} of {{offered}} seats are free.",
-    "leavesAt": " Leaves at {{time}}.",
+    "leavesAt": " Leaves at {{time}}",
     "confirmed": "Confirmed",
     "pendingApproval": "Pending approval",
     "cancelSeat": "Cancel seat",

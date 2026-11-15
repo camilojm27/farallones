@@ -11,7 +11,7 @@ import { useEvent } from "../../../../../hooks/useEvent";
 import { useEventVehicles, useTakeSeat, useApproveSeat, useCancelSeat, useDeactivateOffer } from "../../../../../hooks/useTransport";
 import { useThemedStyles } from "../../../../../hooks/useThemedStyles";
 import { useTheme } from "../../../../../hooks/useTheme";
-import { groupOffers, transportCount, transportSituation } from "../../../../../utils/transport";
+import { closeSentence, groupOffers, transportCount, transportSituation } from "../../../../../utils/transport";
 import { formatClock } from "../../../../../utils/eventPresentation";
 import { spacing } from "../../../../../constants/spacing";
 import { textStyles } from "../../../../../constants/typography";
@@ -69,7 +69,7 @@ export default function TransportScreen() {
     const offer = situation.offer;
     sentence = t(({ confirmed: "transport.situationconfirmed", requested: "transport.situationrequested", cancelled: "transport.situationcancelled" } as const)[situation.kind], { name: offer.driver.first_name || t("transport.thisDriver") });
     if (situation.kind === "confirmed") {
-      if (offer.pickup_time) sentence += t("transport.leavesAt", { time: formatClock(offer.pickup_time, i18n.language) });
+      if (offer.pickup_time) sentence += closeSentence(t("transport.leavesAt", { time: formatClock(offer.pickup_time, i18n.language) }));
       if (offer.pickup_location) sentence += t("transport.fromPoint", { point: offer.pickup_location });
     }
   }

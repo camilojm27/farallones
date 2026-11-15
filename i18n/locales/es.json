@@ -466,7 +466,7 @@
     "seatOfDriver": "Cupo de {{name}}",
     "seatAvailable": "Cupo disponible",
     "seatsFree": "Quedan {{available}} de {{offered}} cupos.",
-    "leavesAt": " Sale a las {{time}}.",
+    "leavesAt": " Sale a las {{time}}",
     "confirmed": "Confirmado",
     "pendingApproval": "Pendiente de aprobación",
     "cancelSeat": "Cancelar cupo",

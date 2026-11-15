@@ -48,3 +48,8 @@ export function buildPickupTime(time: string, startsAt: string | null): string |
     date.setHours(+match[1], +match[2], 0, 0);
     return date.toISOString();
 }
+
+/** Ends a sentence once: Spanish clock times already end in a period ("4:45 a.m."). */
+export function closeSentence(text: string): string {
+    return text.endsWith('.') ? text : `${text}.`;
+}
