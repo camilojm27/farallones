@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Native splash image: the mark on transparent, a quarter of the canvas
+     wide. app.json shows it 288 wide on Noche, so the mark is 72 wide: the
+     same size as the in-app splash (app/splash.tsx), and inside the circle
+     Android 12+ keeps of a splash icon. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect x="384" y="428.8" width="256" height="69.12" rx="17.92" fill="#F5B800"/>
+  <rect x="384" y="526.08" width="256" height="69.12" rx="17.92" fill="#6B4C9A"/>
+</svg>

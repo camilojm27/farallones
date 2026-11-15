@@ -24,11 +24,11 @@ function getKind(c: ThemeTokens, kind: NoticeKind) {
     case "negative":
       return { bg: c.dangerSubtle, fg: c.dangerText, icon: "alert-circle" as const };
     default:
-      return { bg: c.brandSubtle, fg: c.brand, icon: "information-circle" as const };
+      return { bg: c.brandSubtle, fg: c.brandStrong, icon: "information-circle" as const };
   }
 }
 
-/** Base's inline notification: a tinted block with an icon, never a border. */
+/** An inline notice: a tinted block with an icon and a sentence, never a border. */
 export function Notice({ message, title, kind = "info", style }: NoticeProps) {
   const { tokens: c } = useTheme();
   const { bg, fg, icon } = getKind(c, kind);
@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: spacing.md,
     padding: spacing.lg,
-    borderRadius: radii.sm,
+    borderRadius: radii.field,
     alignItems: "flex-start",
   },
   text: {

@@ -1,24 +1,22 @@
 import { useTabBarClearance } from '../../../../../hooks/useTabBarClearance';
-import React, { useCallback, useContext, useState } from 'react';
-import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    RefreshControl,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import React, { useCallback, useContext, useMemo, useState } from 'react';
+import { Alert, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Icon, type IconName } from '../../../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
-import { RoleBadge } from '../../../../../components/RoleBadge';
-import { textStyles } from '../../../../../constants/typography';
 import { spacing } from '../../../../../constants/spacing';
-import { radii } from '../../../../../constants/radii';
-import { ListItem, ScreenHeader, Sheet } from '../../../../../components/ui';
+import {
+    ConfirmSheet,
+    EmptyState,
+    Input,
+    ScreenHeader,
+    SkeletonRows,
+    useToast,
+} from '../../../../../components/ui';
+import { LoadErrorState } from '../../../../../components/LoadErrorState';
+import { MemberRow } from '../../../../../components/communityAdmin/MemberRow';
+import { MemberActionsSheet } from '../../../../../components/communityAdmin/MemberActionsSheet';
+import { apiMessage, personName } from '../../../../../components/communityAdmin/format';
 import { AuthContext } from '../../../../../context/AuthContext';
 import { useCommunity, useCommunityMembers } from '../../../../../hooks/useCommunity';
 import {
@@ -27,37 +25,30 @@ import {
     useTransferOwnership,
     useUpdateMemberRole,
 } from '../../../../../hooks/useCommunityAdmin';
-import { roleLabel, memberStatusLabel } from '../../../../../utils/labels';
+import { roleLabel } from '../../../../../utils/labels';
 import type { CommunityMember, CommunityRoleKey } from '../../../../../types';
 import { useThemedStyles } from '../../../../../hooks/useThemedStyles';
 import { useTheme } from '../../../../../hooks/useTheme';
 import type { ThemeTokens } from '../../../../../theme';
 
-function fullName(member: CommunityMember, deletedLabel: string) {
-    const u = member.user;
-    if (!u) return deletedLabel;
-    const name = `${u.first_name ?? ''} ${u.last_name ?? ''}`.trim();
-    return name || u.username || u.email;
-}
-
-function initials(member: CommunityMember) {
-    const u = member.user;
-    if (!u) return '?';
-    const a = (u.first_name?.[0] ?? '').toUpperCase();
-    const b = (u.last_name?.[0] ?? '').toUpperCase();
-    return a + b || u.username?.[0]?.toUpperCase() || '?';
-}
+/** Past this many members the list gets a search field. */
+const SEARCH_THRESHOLD = 12;
+/** Time for one sheet to slide away before the next one opens. */
+const SHEET_SWAP_DELAY = 350;
 
 export default function MembersScreen() {
     const tabBarClearance = useTabBarClearance();
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
+    const { tokens: c } = useTheme();
+    const styles = useThemedStyles(makeStyles);
     const { t } = useTranslation();
+    const toast = useToast();
     const { slug } = useLocalSearchParams<{ slug: string }>();
     const { user } = useContext(AuthContext);
     const deletedLabel = t('members.deletedUser');
     const [refreshing, setRefreshing] = useState(false);
     const [selected, setSelected] = useState<CommunityMember | null>(null);
+    const [removing, setRemoving] = useState<CommunityMember | null>(null);
+    const [query, setQuery] = useState('');
 
     const communityQuery = useCommunity(slug);
     const membersQuery = useCommunityMembers(slug);
@@ -75,10 +66,7 @@ export default function MembersScreen() {
     const hasAnyAction = canManageRoles || canRemove || canBan || canTransfer;
 
     const actionPending =
-        updateRole.isPending ||
-        removeMember.isPending ||
-        banMember.isPending ||
-        transferOwnership.isPending;
+        updateRole.isPending || removeMember.isPending || banMember.isPending || transferOwnership.isPending;
 
     const onRefresh = useCallback(async () => {
         setRefreshing(true);
@@ -86,74 +74,107 @@ export default function MembersScreen() {
         setRefreshing(false);
     }, [communityQuery, membersQuery]);
 
-    const members = membersQuery.data ?? [];
+    const members = useMemo(() => membersQuery.data ?? [], [membersQuery.data]);
     const total = communityQuery.data?.member_count ?? members.length;
+    const nameOf = useCallback((member: CommunityMember) => personName(member.user, deletedLabel), [deletedLabel]);
+
+    const visible = useMemo(() => {
+        const needle = query.trim().toLocaleLowerCase();
+        if (!needle) return members;
+        return members.filter((m) =>
+            [nameOf(m), m.user?.username ?? ''].some((v) => v.toLocaleLowerCase().includes(needle)),
+        );
+    }, [members, query, nameOf]);
 
     const closeSheet = () => setSelected(null);
+    const fail = (err: unknown, fallback: string) => toast.show(apiMessage(err, fallback));
 
-    const handleError = (err: any, fallback: string) =>
-        Alert.alert(t('members.errorTitle'), err?.response?.data?.message ?? fallback);
+    // Who can act on whom is unchanged: never yourself, never the owner
+    // (ownership only moves through a transfer).
+    const isManageable = (member: CommunityMember) =>
+        hasAnyAction && member.user_id !== user?.id && member.role_key !== 'owner';
 
     const onChangeRole = (member: CommunityMember, roleKey: CommunityRoleKey) => {
         updateRole.mutate(
             { userId: member.user_id, roleKey },
-            { onSuccess: closeSheet, onError: (e) => handleError(e, t('members.errorRole')) },
+            {
+                onSuccess: () => {
+                    closeSheet();
+                    toast.show(t('members.roleChangedToast', { name: nameOf(member), role: roleLabel(roleKey).toLowerCase() }));
+                },
+                onError: (e) => fail(e, t('members.errorRole')),
+            },
         );
     };
+
+    const runBan = (member: CommunityMember, action: 'ban' | 'unban') =>
+        banMember.mutate(
+            { userId: member.user_id, action },
+            {
+                onSuccess: () => {
+                    closeSheet();
+                    toast.show(t(action === 'ban' ? 'members.bannedToast' : 'members.unbannedToast', { name: nameOf(member) }));
+                },
+                onError: (e) => fail(e, t('members.errorBan')),
+            },
+        );
 
     const onToggleBan = (member: CommunityMember) => {
         if (member.status === 'banned' ? !viewer?.can_unban_members : !viewer?.can_ban_members) return;
-        const action = member.status === 'banned' ? 'unban' : 'ban';
-        banMember.mutate(
-            { userId: member.user_id, action },
-            { onSuccess: closeSheet, onError: (e) => handleError(e, t('members.errorBan')) },
-        );
+        if (member.status === 'banned') {
+            runBan(member, 'unban');
+            return;
+        }
+        // Banning shuts someone out for good: system alert.
+        Alert.alert(t('members.banTitle'), t('members.banMessage', { name: nameOf(member) }), [
+            { text: t('common.cancel'), style: 'cancel' },
+            { text: t('members.banConfirm'), style: 'destructive', onPress: () => runBan(member, 'ban') },
+        ]);
     };
 
     const onRemove = (member: CommunityMember) => {
-        Alert.alert(
-            t('members.removeTitle'),
-            t('members.removeMessage', { name: fullName(member, deletedLabel) }),
-            [
-                { text: t('common.cancel'), style: 'cancel' },
-                {
-                    text: t('members.removeConfirm'),
-                    style: 'destructive',
-                    onPress: () =>
-                        removeMember.mutate(member.user_id, {
-                            onSuccess: closeSheet,
-                            onError: (e) => handleError(e, t('members.errorRemove')),
-                        }),
-                },
-            ],
-        );
+        closeSheet();
+        // One modal at a time: let the actions sheet slide away before the
+        // confirmation slides in (iOS drops a modal presented mid-dismiss).
+        setTimeout(() => setRemoving(member), SHEET_SWAP_DELAY);
+    };
+
+    const confirmRemove = () => {
+        const member = removing;
+        if (!member) return;
+        setRemoving(null);
+        removeMember.mutate(member.user_id, {
+            onSuccess: () => toast.show(t('members.removedToast', { name: nameOf(member) })),
+            onError: (e) => fail(e, t('members.errorRemove')),
+        });
     };
 
     const onTransfer = (member: CommunityMember) => {
-        Alert.alert(
-            t('members.transferTitle'),
-            t('members.transferMessage', { name: fullName(member, deletedLabel) }),
-            [
-                { text: t('common.cancel'), style: 'cancel' },
-                {
-                    text: t('members.transferConfirm'),
-                    style: 'destructive',
-                    onPress: () =>
-                        transferOwnership.mutate(member.user_id, {
-                            onSuccess: closeSheet,
-                            onError: (e) => handleError(e, t('members.errorTransfer')),
-                        }),
-                },
-            ],
-        );
+        // Irreversible for the viewer: system alert.
+        Alert.alert(t('members.transferTitle'), t('members.transferMessage', { name: nameOf(member) }), [
+            { text: t('common.cancel'), style: 'cancel' },
+            {
+                text: t('members.transferConfirm'),
+                style: 'destructive',
+                onPress: () =>
+                    transferOwnership.mutate(member.user_id, {
+                        onSuccess: () => {
+                            closeSheet();
+                            toast.show(t('members.transferredToast', { name: nameOf(member) }));
+                        },
+                        onError: (e) => fail(e, t('members.errorTransfer')),
+                    }),
+            },
+        ]);
     };
 
     const openMember = (member: CommunityMember) => {
-        if (!hasAnyAction) return;
-        if (member.user_id === user?.id) return; // no self-management
-        if (member.role_key === 'owner') return; // owner is managed via transfer only
+        if (!isManageable(member)) return;
         setSelected(member);
     };
+
+    const loading = membersQuery.isLoading && !refreshing;
+    const failed = membersQuery.isError && !membersQuery.data;
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
@@ -164,250 +185,87 @@ export default function MembersScreen() {
                 subtitle={t('members.people', { count: total })}
             />
 
-            {membersQuery.isLoading && !refreshing ? (
-                <View style={styles.centered}>
-                    <ActivityIndicator size="large" color={c.brand} />
+            {loading ? (
+                <View style={styles.listContent}>
+                    <SkeletonRows count={6} />
+                </View>
+            ) : failed ? (
+                <View style={styles.listContent}>
+                    <LoadErrorState onRetry={() => void membersQuery.refetch()} />
                 </View>
             ) : (
                 <FlatList
-                    data={members}
+                    data={visible}
                     keyExtractor={(item) => String(item.id)}
                     contentContainerStyle={[styles.listContent, { paddingBottom: tabBarClearance }]}
+                    keyboardShouldPersistTaps="handled"
                     refreshControl={
-                        <RefreshControl
-                            refreshing={refreshing}
-                            onRefresh={onRefresh}
-                            colors={[c.brand]}
-                            tintColor={c.brand}
-                        />
+                        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[c.brand]} tintColor={c.brand} />
                     }
-                    renderItem={({ item }) => {
-                        const manageable =
-                            hasAnyAction && item.user_id !== user?.id && item.role_key !== 'owner';
-                        return (
-                            <TouchableOpacity
-                                style={styles.memberRow}
-                                onPress={() => openMember(item)}
-                                activeOpacity={manageable ? 0.6 : 1}
-                                disabled={!manageable}
-                            >
-                                <View style={styles.avatar}>
-                                    <Text style={styles.avatarText}>{initials(item)}</Text>
-                                </View>
-                                <View style={styles.memberInfo}>
-                                    <Text style={styles.memberName} numberOfLines={1}>
-                                        {fullName(item, deletedLabel)}
-                                    </Text>
-                                    <View style={styles.memberMetaRow}>
-                                        {item.user?.username ? (
-                                            <Text style={styles.memberUsername}>
-                                                @{item.user.username}
-                                            </Text>
-                                        ) : null}
-                                        {item.verification_status === 'pending_verification' ? (
-                                            <Text style={styles.pendingTag}>{t('members.pending')}</Text>
-                                        ) : null}
-                                        {item.status !== 'active' ? (
-                                            <Text style={styles.statusTag}>
-                                                {memberStatusLabel(item.status)}
-                                            </Text>
-                                        ) : null}
-                                    </View>
-                                </View>
-                                <RoleBadge role={item.role_key} size="sm" />
-                                {manageable ? (
-                                    <Icon
-                                        name="ellipsis-horizontal"
-                                        size={18}
-                                        color={c.textSecondary}
-                                    />
-                                ) : null}
-                            </TouchableOpacity>
-                        );
-                    }}
+                    ListHeaderComponent={
+                        members.length > SEARCH_THRESHOLD ? (
+                            <Input
+                                value={query}
+                                onChangeText={setQuery}
+                                placeholder={t('members.searchPlaceholder')}
+                                accessibilityLabel={t('members.searchPlaceholder')}
+                                autoCorrect={false}
+                                returnKeyType="search"
+                                clearButtonMode="while-editing"
+                            />
+                        ) : undefined
+                    }
+                    renderItem={({ item }) => (
+                        <MemberRow
+                            member={item}
+                            name={nameOf(item)}
+                            manageable={isManageable(item)}
+                            onPress={() => openMember(item)}
+                        />
+                    )}
                     ListEmptyComponent={
-                        <View style={styles.empty}>
-                            <Icon name="people-outline" size={32} color={c.textPrimary} />
-                            <Text style={styles.emptyText}>{t('members.empty')}</Text>
-                        </View>
+                        query.trim() ? (
+                            <EmptyState title={t('members.noMatches', { query: query.trim() })} />
+                        ) : (
+                            <EmptyState title={t('members.empty')} message={t('members.emptyHint')} />
+                        )
                     }
                 />
             )}
 
-            <Sheet
-                visible={!!selected}
+            <MemberActionsSheet
+                member={selected}
+                name={selected ? nameOf(selected) : ''}
                 onClose={closeSheet}
-                title={selected ? fullName(selected, deletedLabel) : undefined}
-            >
-                {selected ? (
-                    <View style={styles.sheetBody}>
-                        {canManageRoles ? (
-                            <>
-                                <Text style={styles.sheetLabel}>{t('members.roleLabel')}</Text>
-                                <View style={styles.chipRow}>
-                                    {(['member', 'moderator', 'admin'] as CommunityRoleKey[]).map(
-                                        (r) => {
-                                            const active = selected.role_key === r;
-                                            return (
-                                                <TouchableOpacity
-                                                    key={r}
-                                                    style={[styles.chip, active && styles.chipActive]}
-                                                    onPress={() => !active && onChangeRole(selected, r)}
-                                                    disabled={actionPending}
-                                                >
-                                                    <Text
-                                                        style={[
-                                                            styles.chipText,
-                                                            active && styles.chipTextActive,
-                                                        ]}
-                                                    >
-                                                        {roleLabel(r)}
-                                                    </Text>
-                                                </TouchableOpacity>
-                                            );
-                                        },
-                                    )}
-                                </View>
-                            </>
-                        ) : null}
+                disabled={actionPending}
+                canManageRoles={canManageRoles}
+                canTransfer={canTransfer}
+                canBanThis={
+                    !!selected &&
+                    !!(selected.status === 'banned' ? viewer?.can_unban_members : viewer?.can_ban_members)
+                }
+                canRemove={canRemove}
+                onChangeRole={onChangeRole}
+                onToggleBan={onToggleBan}
+                onRemove={onRemove}
+                onTransfer={onTransfer}
+            />
 
-                        {canTransfer &&
-                        selected.status === 'active' &&
-                        selected.verification_status === 'approved' ? (
-                            <ActionRow
-                                icon="swap-horizontal-outline"
-                                label={t('members.transfer')}
-                                onPress={() => onTransfer(selected)}
-                                disabled={actionPending}
-                            />
-                        ) : null}
-
-                        {(selected.status === 'banned' ? viewer?.can_unban_members : viewer?.can_ban_members) ? (
-                            <ActionRow
-                                icon={
-                                    selected.status === 'banned'
-                                        ? 'lock-open-outline'
-                                        : 'ban-outline'
-                                }
-                                label={
-                                    selected.status === 'banned'
-                                        ? t('members.unban')
-                                        : t('members.ban')
-                                }
-                                onPress={() => onToggleBan(selected)}
-                                disabled={actionPending}
-                            />
-                        ) : null}
-
-                        {canRemove && selected.status !== 'removed' ? (
-                            <ActionRow
-                                icon="person-remove-outline"
-                                label={t('members.remove')}
-                                destructive
-                                onPress={() => onRemove(selected)}
-                                disabled={actionPending}
-                            />
-                        ) : null}
-
-                        {actionPending ? (
-                            <ActivityIndicator color={c.brand} style={{ marginTop: 12 }} />
-                        ) : null}
-                    </View>
-                ) : null}
-            </Sheet>
+            <ConfirmSheet
+                visible={!!removing}
+                onClose={() => setRemoving(null)}
+                title={t('members.removeTitle')}
+                message={removing ? t('members.removeMessage', { name: nameOf(removing) }) : ''}
+                confirmLabel={t('members.removeConfirm')}
+                confirmVariant="danger"
+                onConfirm={confirmRemove}
+            />
         </SafeAreaView>
     );
 }
 
-function ActionRow({
-    icon,
-    label,
-    onPress,
-    destructive,
-    disabled,
-}: {
-    icon: IconName;
-    label: string;
-    onPress: () => void;
-    destructive?: boolean;
-    disabled?: boolean;
-}) {
-    return (
-        <ListItem
-            leading={icon}
-            title={label}
-            onPress={onPress}
-            disabled={disabled}
-            destructive={destructive}
-            trailing={null}
-        />
-    );
-}
-
 const makeStyles = (c: ThemeTokens) =>
-  StyleSheet.create({
-    container: { flex: 1, backgroundColor: c.background },
-    centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-    listContent: { paddingHorizontal: spacing.screen, paddingBottom: spacing['4xl'] },
-    memberRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.md,
-        minHeight: 72,
-        paddingVertical: spacing.md,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: c.border,
-    },
-    avatar: {
-        width: 48,
-        height: 48,
-        borderRadius: radii.pill,
-        backgroundColor: c.brandSubtleStrong,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight: spacing.xs,
-    },
-    avatarText: { ...textStyles.labelMedium, color: c.brandStrong },
-    memberInfo: { flex: 1 },
-    memberName: { ...textStyles.labelMedium, color: c.textPrimary },
-    memberMetaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm, marginTop: 2 },
-    memberUsername: { ...textStyles.paragraphSmall, color: c.textSecondary },
-    pendingTag: {
-        ...textStyles.labelXSmall,
-        color: c.warningText,
-        backgroundColor: c.warningSubtle,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: 1,
-        borderRadius: radii.xs,
-        overflow: 'hidden',
-    },
-    statusTag: {
-        ...textStyles.labelXSmall,
-        color: c.dangerText,
-        backgroundColor: c.dangerSubtle,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: 1,
-        borderRadius: radii.xs,
-        overflow: 'hidden',
-    },
-    empty: { alignItems: 'center', paddingVertical: spacing['4xl'], gap: spacing.md },
-    emptyText: { ...textStyles.paragraphMedium, color: c.textSecondary },
-    sheetBody: { paddingBottom: spacing.md },
-    sheetLabel: {
-        ...textStyles.labelSmall,
-        color: c.textPrimary,
-        marginBottom: spacing.sm,
-    },
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
-    // Base chips: gray pill at rest, inverted to ink when selected.
-    chip: {
-        minHeight: 36,
-        justifyContent: 'center',
-        paddingHorizontal: spacing.lg,
-        borderRadius: radii.pill,
-        backgroundColor: c.surfaceMuted,
-    },
-    chipActive: { backgroundColor: c.textPrimary },
-    chipText: { ...textStyles.labelSmall, color: c.textPrimary },
-    chipTextActive: { color: c.textInverse },
-});
+    StyleSheet.create({
+        container: { flex: 1, backgroundColor: c.background },
+        listContent: { paddingHorizontal: spacing.screen, paddingTop: spacing.sm },
+    });

@@ -9,6 +9,7 @@ const mockSign = jest.fn();
 const mockUpload = jest.fn();
 const mockReplace = jest.fn();
 let mockEditSlug: string | undefined;
+let mockPastEvents: unknown[] = [];
 const mockEvent = {
     slug: 'walk', title: 'Hike', status: 'draft', mode: 'in_person', timezone: 'America/Bogota',
     starts_at: '2027-12-10T13:15:00Z', ends_at: '2027-12-10T18:00:00Z',
@@ -17,8 +18,12 @@ const mockEvent = {
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ slug: 'andes', event: mockEditSlug }), useRouter: () => ({ replace: mockReplace, back: jest.fn() }) }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-jest.mock('../../i18n', () => ({ __esModule: true, default: { t: () => Array.from({ length: 12 }, (_, i) => `month-${i + 1}`) } }));
-jest.mock('../../hooks/useCommunity', () => ({ useCommunity: () => ({ data: { viewer: { can_create_events: true } } }) }));
+jest.mock('../../i18n', () => ({ __esModule: true, default: { language: 'es', t: () => Array.from({ length: 12 }, (_, i) => `month-${i + 1}`) } }));
+jest.mock('../../hooks/useCommunity', () => ({
+    useCommunity: () => ({ data: { viewer: { can_create_events: true } } }),
+    useCommunityEvents: () => ({ data: mockPastEvents }),
+}));
+jest.mock('../brand', () => ({ DateBlock: () => null }));
 jest.mock('../../hooks/useEvent', () => ({
     useEvent: () => ({ data: mockEditSlug ? mockEvent : undefined }),
     useSaveEvent: () => ({ mutateAsync: mockSave }),
@@ -36,14 +41,19 @@ jest.mock('../FormTextField', () => ({ __esModule: true, default: ({ label, ...p
     const { TextInput } = jest.requireActual('react-native');
     return <TextInput accessibilityLabel={label} {...props} />;
 } }));
-jest.mock('../ui', () => ({ ScreenHeader: () => null, ListItem: () => null, Button: ({ title, onPress, disabled }: any) => {
+jest.mock('../ui', () => ({
+    ScreenHeader: () => null, ListItem: () => null, Sheet: () => null,
+    IconButton: ({ onPress, accessibilityLabel }: any) => {
+        const { Pressable } = jest.requireActual('react-native');
+        return <Pressable onPress={onPress} accessibilityLabel={accessibilityLabel} />;
+    }, Button: ({ title, onPress, disabled }: any) => {
     const { Pressable, Text } = jest.requireActual('react-native');
     return <Pressable onPress={onPress} disabled={disabled}><Text>{title}</Text></Pressable>;
 } }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }: any) => children }));
 
 beforeEach(() => {
-    jest.clearAllMocks(); mockEditSlug = undefined;
+    jest.clearAllMocks(); mockEditSlug = undefined; mockPastEvents = [];
     jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     mockSave.mockResolvedValue(mockEvent);
     mockSign.mockResolvedValue({ key: 'events/1/cover/new.jpg' });
@@ -55,14 +65,15 @@ it('retries a failed cover upload using the created event, then publishes its re
     mockSign.mockRejectedValueOnce(new Error('Offline'));
     const screen = await render(<EventFormScreen />);
     await fireEvent.changeText(screen.getByLabelText('eventForm.titleLabel'), 'Hike');
-    await fireEvent.press(screen.getByText('choose-cover'));
     const nextYear = new Date().getFullYear() + 1;
-    for (const field of ['eventForm.startLabel', 'eventForm.endLabel']) {
-        await fireEvent.press(screen.getByLabelText(field));
-        await fireEvent.press(screen.getByLabelText(`eventForm.wheelYear: ${nextYear}`));
-        if (field === 'eventForm.endLabel') await fireEvent.press(screen.getByLabelText('eventForm.wheelHour: 09'));
-        await fireEvent.press(screen.getByText('eventForm.done'));
-    }
+    await fireEvent.press(screen.getByLabelText('eventForm.dayBlockA11y'));
+    await fireEvent.press(screen.getByLabelText(`eventForm.wheelYear: ${nextYear}`));
+    await fireEvent.press(screen.getByText('eventForm.done'));
+    await fireEvent.press(screen.getByLabelText('eventForm.timeBlockA11y'));
+    await fireEvent.press(screen.getByText('eventForm.done'));
+    await fireEvent.press(screen.getByText('common.continue'));
+    await fireEvent.press(screen.getByText('common.continue'));
+    await fireEvent.press(screen.getByText('choose-cover'));
     await fireEvent.press(screen.getByText('eventForm.publish'));
     await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
     expect(mockSave.mock.calls[0][0].slug).toBeUndefined();
@@ -78,11 +89,24 @@ it('retries a failed cover upload using the created event, then publishes its re
 it('preserves the instant and event timezone when an existing start date is confirmed', async () => {
     mockEditSlug = 'walk';
     const screen = await render(<EventFormScreen />);
-    await fireEvent.press(screen.getByLabelText('eventForm.startLabel'));
+    await fireEvent.press(screen.getByLabelText('eventForm.dayBlockA11y'));
     await fireEvent.press(screen.getByText('eventForm.done'));
-    await fireEvent.press(screen.getByText('eventForm.saveChanges'));
+    await fireEvent.press(screen.getByLabelText('eventForm.timeBlockA11y'));
+    await fireEvent.press(screen.getByText('eventForm.done'));
+    await fireEvent.press(screen.getByText('eventForm.saveDraft'));
     await waitFor(() => expect(mockSave).toHaveBeenCalled());
     const payload = mockSave.mock.calls[0][0].payload;
     expect(new Date(payload.starts_at).getTime()).toBe(new Date(mockEvent.starts_at).getTime());
     expect(payload.timezone).toBe('America/Bogota');
+});
+
+it('validates per step and shows the copy-from-previous chips only when creating', async () => {
+    mockPastEvents = [{ id: 1, slug: 'old', title: 'Old hike', description: null, mode: 'in_person', location: { name: 'Pance', address: null }, visibility: 'members_only', starts_at: '2020-01-01T10:00:00Z', ends_at: '2020-01-01T14:00:00Z' }];
+    const screen = await render(<EventFormScreen />);
+    await fireEvent.press(screen.getByText('Old hike'));
+    expect(screen.getByLabelText('eventForm.titleLabel').props.value).toBe('Old hike');
+    await fireEvent.press(screen.getByText('common.continue'));
+    // The date was left empty, so step 1 refuses to continue.
+    expect(screen.getByText('eventForm.vStart')).toBeTruthy();
+    expect(screen.queryByText('eventForm.question2')).toBeNull();
 });

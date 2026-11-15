@@ -7,9 +7,11 @@ interface IconButtonProps {
   icon: IconName;
   onPress: () => void;
   accessibilityLabel: string;
-  /** `filled` sits on a gray disc (Base's back button); `plain` is the bare glyph. */
+  /** `filled` sits on a Bruma disc (the back button); `plain` is the bare glyph. */
   variant?: "filled" | "plain" | "onImage";
   size?: number;
+  /** Overrides the glyph color, for controls printed straight on a poster. */
+  color?: string;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }
@@ -21,13 +23,14 @@ export function IconButton({
   accessibilityLabel,
   variant = "filled",
   size = 40,
+  color: colorOverride,
   disabled = false,
   style,
 }: IconButtonProps) {
   const { tokens: c } = useTheme();
   const bg =
     variant === "filled" ? c.surfaceMuted : variant === "onImage" ? c.overlayOnImage : "transparent";
-  const color = variant === "onImage" ? c.onImage : c.textPrimary;
+  const color = colorOverride ?? (variant === "onImage" ? c.onImage : c.textPrimary);
 
   return (
     <Pressable

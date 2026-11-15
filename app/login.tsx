@@ -4,10 +4,8 @@ import {
   StyleSheet,
   Platform,
   TouchableOpacity,
-  KeyboardAvoidingView,
-  ScrollView,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { AuthNight } from "../components/auth/AuthNight";
 import React, { useMemo, useState, useContext } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -51,6 +49,7 @@ export default function Login() {
   const {
     control,
     handleSubmit,
+    setFocus,
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(schema),
@@ -68,13 +67,8 @@ export default function Login() {
       setUser(user);
       router.replace((returnTo ?? "/(home)") as any);
     } catch (error: any) {
-      if (error.response?.status === 422) {
-        const errors = error.response.data?.errors;
-        if (errors) {
-          setGeneralError(Object.values(errors).flat().join("\n"));
-        } else {
-          setGeneralError(error.response.data?.message ?? t("errors.credentials"));
-        }
+      if (error.response?.status === 422 || error.response?.status === 401) {
+        setGeneralError(t(["auth.login.credentials", "errors.credentials"]));
       } else if (!error.response) {
         setGeneralError(t("errors.network"));
       } else {
@@ -86,20 +80,9 @@ export default function Login() {
   }
 
   return (
-    <SafeAreaView style={styles.wrapper}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.flex}
-      >
-        <ScrollView
-          contentContainerStyle={styles.container}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+    <AuthNight>
         <AuthHeader
-          icon="compass"
           title={t("auth.login.title")}
-          subtitle={t("auth.login.subtitle")}
         />
 
         {generalError ? (
@@ -109,8 +92,16 @@ export default function Login() {
         <Controller
           control={control}
           name="email"
-          render={({ field: { onChange, onBlur, value } }) => (
+          render={({ field: { onChange, onBlur, value, ref } }) => (
             <FormTextField
+              ref={ref}
+              autoComplete="email"
+              textContentType="emailAddress"
+              autoCorrect={false}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => setFocus("password")}
+
               label={t("auth.fields.email")}
               value={value}
               onBlur={onBlur}
@@ -123,8 +114,15 @@ export default function Login() {
         <Controller
           control={control}
           name="password"
-          render={({ field: { onChange, onBlur, value } }) => (
+          render={({ field: { onChange, onBlur, value, ref } }) => (
             <FormTextField
+              ref={ref}
+              autoComplete="current-password"
+              textContentType="password"
+              autoCorrect={false}
+              returnKeyType="go"
+              onSubmitEditing={() => void handleSubmit(handleLogin)()}
+
               label={t("auth.fields.password")}
               value={value}
               onBlur={onBlur}
@@ -135,7 +133,7 @@ export default function Login() {
           )}
         />
         <TouchableOpacity
-          style={styles.forgotPassword}
+          accessibilityRole="button" style={styles.forgotPassword}
           onPress={() => router.push("/forgot-password")}
         >
           <Text style={styles.forgotPasswordText}>{t("auth.login.forgot")}</Text>
@@ -150,37 +148,22 @@ export default function Login() {
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>{t("auth.login.noAccount")}</Text>
-          <TouchableOpacity onPress={() => router.push({ pathname: "/register", params: returnTo ? { returnTo } : {} })}>
+          <TouchableOpacity accessibilityRole="button" style={{ minHeight: 48, justifyContent: "center" }} onPress={() => router.push({ pathname: "/register", params: returnTo ? { returnTo } : {} })}>
             <Text style={styles.footerLink}>{t("auth.login.registerLink")}</Text>
           </TouchableOpacity>
         </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </AuthNight>
   );
 }
 
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
-  wrapper: {
-    backgroundColor: c.background,
-    flex: 1,
-  },
-  flex: {
-    flex: 1,
-  },
-  container: {
-    flexGrow: 1,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing["2xl"],
-    paddingBottom: spacing.xl,
-  },
   notice: {
     marginBottom: spacing.xl,
   },
   footer: {
     flexDirection: "row",
-    justifyContent: "center",
+    justifyContent: "flex-start",
     alignItems: "center",
     flexWrap: "wrap",
     marginTop: spacing.xl,
@@ -191,17 +174,18 @@ const makeStyles = (c: ThemeTokens) =>
   },
   footerLink: {
     ...textStyles.labelMedium,
-    color: c.brand,
+    color: c.brandStrong,
     marginLeft: spacing.xs,
   },
   forgotPassword: {
     alignSelf: "flex-start",
     marginTop: -spacing.sm,
     marginBottom: spacing.xl,
-    paddingVertical: spacing.xs,
+    minHeight: 48,
+    justifyContent: "center",
   },
   forgotPasswordText: {
     ...textStyles.labelSmall,
-    color: c.brand,
+    color: c.brandStrong,
   },
 });

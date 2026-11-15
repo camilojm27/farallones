@@ -4,10 +4,8 @@ import {
   StyleSheet,
   Platform,
   TouchableOpacity,
-  KeyboardAvoidingView,
-  ScrollView,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { AuthNight } from "../components/auth/AuthNight";
 import React, { useMemo, useState, useContext } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -62,6 +60,8 @@ export default function Register() {
   const {
     control,
     handleSubmit,
+    setFocus,
+    setError,
     formState: { errors },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(schema),
@@ -80,12 +80,11 @@ export default function Register() {
       router.replace((returnTo ?? "/(home)") as any);
     } catch (error: any) {
       if (error.response?.status === 422) {
-        const errors = error.response.data?.errors;
-        if (errors) {
-          setGeneralError(Object.values(errors).flat().join("\n"));
-        } else {
-          setGeneralError(error.response.data?.message ?? t("auth.register.checkData"));
+        const apiErrors = error.response.data?.errors;
+        for (const name of Object.keys(data) as (keyof RegisterFormData)[]) {
+          if (apiErrors?.[name]?.[0]) setError(name, { message: apiErrors[name][0] });
         }
+        setGeneralError(t(apiErrors?.email ? "auth.register.emailTaken" : "auth.register.checkData"));
       } else if (!error.response) {
         setGeneralError(t("errors.network"));
       } else {
@@ -97,20 +96,9 @@ export default function Register() {
   }
 
   return (
-    <SafeAreaView style={styles.wrapper}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.flex}
-      >
-        <ScrollView
-          contentContainerStyle={styles.container}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+    <AuthNight>
           <AuthHeader
-            icon="trail-sign"
             title={t("auth.register.title")}
-            subtitle={t("auth.register.subtitle")}
           />
 
           {generalError ? (
@@ -120,8 +108,17 @@ export default function Register() {
           <Controller
             control={control}
             name="first_name"
-            render={({ field: { onChange, onBlur, value } }) => (
+            render={({ field: { onChange, onBlur, value, ref } }) => (
               <FormTextField
+                ref={ref}
+                autoComplete="given-name"
+                textContentType="givenName"
+                autoCorrect={false}
+                autoCapitalize="words"
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => setFocus("last_name")}
+
                 label={t("auth.fields.firstName")}
                 value={value}
                 onBlur={onBlur}
@@ -133,8 +130,17 @@ export default function Register() {
           <Controller
             control={control}
             name="last_name"
-            render={({ field: { onChange, onBlur, value } }) => (
+            render={({ field: { onChange, onBlur, value, ref } }) => (
               <FormTextField
+                ref={ref}
+                autoComplete="family-name"
+                textContentType="familyName"
+                autoCorrect={false}
+                autoCapitalize="words"
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => setFocus("email")}
+
                 label={t("auth.fields.lastName")}
                 value={value}
                 onBlur={onBlur}
@@ -146,8 +152,16 @@ export default function Register() {
           <Controller
             control={control}
             name="email"
-            render={({ field: { onChange, onBlur, value } }) => (
+            render={({ field: { onChange, onBlur, value, ref } }) => (
               <FormTextField
+                ref={ref}
+                autoComplete="email"
+                textContentType="emailAddress"
+                autoCorrect={false}
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => setFocus("password")}
+
                 label={t("auth.fields.email")}
                 value={value}
                 onBlur={onBlur}
@@ -160,8 +174,16 @@ export default function Register() {
           <Controller
             control={control}
             name="password"
-            render={({ field: { onChange, onBlur, value } }) => (
+            render={({ field: { onChange, onBlur, value, ref } }) => (
               <FormTextField
+                ref={ref}
+                autoComplete="new-password"
+                textContentType="newPassword"
+                autoCorrect={false}
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => setFocus("password_confirmation")}
+
                 label={t("auth.fields.password")}
                 value={value}
                 onBlur={onBlur}
@@ -174,8 +196,15 @@ export default function Register() {
           <Controller
             control={control}
             name="password_confirmation"
-            render={({ field: { onChange, onBlur, value } }) => (
+            render={({ field: { onChange, onBlur, value, ref } }) => (
               <FormTextField
+                ref={ref}
+                autoComplete="new-password"
+                textContentType="newPassword"
+                autoCorrect={false}
+                returnKeyType="go"
+                onSubmitEditing={() => void handleSubmit(handleRegister)()}
+
                 label={t("auth.fields.passwordConfirm")}
                 value={value}
                 onBlur={onBlur}
@@ -200,37 +229,22 @@ export default function Register() {
 
           <View style={styles.footer}>
             <Text style={styles.footerText}>{t("auth.register.haveAccount")}</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/login", params: returnTo ? { returnTo } : {} })}>
+            <TouchableOpacity accessibilityRole="button" style={{ minHeight: 48, justifyContent: "center" }} onPress={() => router.push({ pathname: "/login", params: returnTo ? { returnTo } : {} })}>
               <Text style={styles.footerLink}>{t("auth.register.loginLink")}</Text>
             </TouchableOpacity>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </AuthNight>
   );
 }
 
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
-  wrapper: {
-    backgroundColor: c.background,
-    flex: 1,
-  },
-  flex: {
-    flex: 1,
-  },
-  container: {
-    flexGrow: 1,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing["2xl"],
-    paddingBottom: spacing.xl,
-  },
   notice: {
     marginBottom: spacing.xl,
   },
   footer: {
     flexDirection: "row",
-    justifyContent: "center",
+    justifyContent: "flex-start",
     alignItems: "center",
     flexWrap: "wrap",
     marginTop: spacing.xl,
@@ -241,7 +255,7 @@ const makeStyles = (c: ThemeTokens) =>
   },
   footerLink: {
     ...textStyles.labelMedium,
-    color: c.brand,
+    color: c.brandStrong,
     marginLeft: spacing.xs,
   },
   submit: {

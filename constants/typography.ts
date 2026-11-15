@@ -1,56 +1,93 @@
 import type { TextStyle } from 'react-native';
 
-export const typography = {
-  sizes: {
-    xs: 12,
-    sm: 14,
-    base: 16,
-    lg: 18,
-    xl: 20,
-    '2xl': 24,
-    '3xl': 28,
-    '4xl': 32,
-    '5xl': 36,
-  },
-  weights: {
-    regular: '400' as const,
-    medium: '500' as const,
-    semibold: '600' as const,
-    bold: '700' as const,
-    extrabold: '800' as const,
-  },
-  lineHeights: {
-    tight: 1.2,
-    normal: 1.5,
-    relaxed: 1.75,
-  },
+/**
+ * Font family names, exactly as `loadAppFonts()` registers them. With custom
+ * fonts the weight lives in the family name, so a style picks a family and
+ * never sets `fontWeight` on top (that makes the platform fake a bold).
+ *
+ * - Anybody, in two wide cuts generated from the variable font
+ *   (`assets/fonts/`, OFL): what is read from afar. Once or twice a screen.
+ * - Chivo for everything else: 400 to read, 600 for field labels and row
+ *   titles, 700 for buttons and emphasis.
+ */
+export const fonts = {
+    /** Anybody Expanded ExtraBold (width 135). */
+    display: 'AnybodyExpanded-ExtraBold',
+    /** Anybody SemiExpanded ExtraBold (width 125). */
+    displayCompact: 'AnybodySemiExpanded-ExtraBold',
+    regular: 'Chivo_400Regular',
+    semibold: 'Chivo_600SemiBold',
+    bold: 'Chivo_700Bold',
 } as const;
 
-type TextPreset = Pick<TextStyle, 'fontSize' | 'lineHeight' | 'fontWeight' | 'letterSpacing'>;
+export type FontFamily = (typeof fonts)[keyof typeof fonts];
 
 /**
- * The type scale, modeled on Uber's Base. Every preset fixes size, line
- * height and weight together, so a screen asks for a role ("a section
- * heading", "a list row title") rather than assembling numbers.
+ * Anybody headlines stop growing at 1.3× the system text size so a poster
+ * never breaks. Pass it as `maxFontSizeMultiplier` on display text.
+ */
+export const DISPLAY_MAX_FONT_SCALE = 1.3;
+
+/** Kept for older call sites; prefer `textStyles` and `fonts`. */
+export const typography = {
+    sizes: {
+        xs: 12,
+        sm: 14,
+        base: 16,
+        lg: 18,
+        xl: 20,
+        '2xl': 24,
+        '3xl': 28,
+        '4xl': 32,
+        '5xl': 36,
+    },
+    lineHeights: {
+        tight: 1.2,
+        normal: 1.5,
+        relaxed: 1.75,
+    },
+} as const;
+
+type TextPreset = Pick<TextStyle, 'fontFamily' | 'fontSize' | 'lineHeight' | 'letterSpacing'>;
+
+/** Anybody runs tight: −2.5 % of the size for the wide cut, −2 % for the compact one. */
+const tight = (size: number, ratio: number) => Math.round(-size * ratio * 100) / 100;
+
+/**
+ * The type scale (guide, section 4). Every preset fixes family, size and line
+ * height together, so a screen asks for a role ("a poster title", "a row
+ * title") rather than assembling numbers.
  *
- * - `display` / `heading*` — bold, tightly tracked, used once or twice a screen.
- * - `label*` — semibold UI text: buttons, list titles, tabs, chips.
- * - `paragraph*` — regular reading text and descriptions.
+ * - `display` / `heading*` — Anybody. Used once or twice a screen.
+ * - `label*` — Chivo 600/700: buttons, row titles, field labels, chips.
+ * - `paragraph*` — Chivo 400: reading text and descriptions.
  */
 export const textStyles = {
-  display: { fontSize: 36, lineHeight: 44, fontWeight: '700', letterSpacing: -0.8 },
-  headingLarge: { fontSize: 32, lineHeight: 40, fontWeight: '700', letterSpacing: -0.6 },
-  headingMedium: { fontSize: 28, lineHeight: 36, fontWeight: '700', letterSpacing: -0.5 },
-  headingSmall: { fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.3 },
-  headingXSmall: { fontSize: 20, lineHeight: 28, fontWeight: '700', letterSpacing: -0.2 },
+    /** The day in the "My plans" header. */
+    display: { fontFamily: fonts.display, fontSize: 54, lineHeight: 52, letterSpacing: tight(54, 0.025) },
+    /** A full-screen poster title. */
+    headingLarge: { fontFamily: fonts.display, fontSize: 36, lineHeight: 36, letterSpacing: tight(36, 0.025) },
+    /** The question of a form step. */
+    headingMedium: { fontFamily: fonts.display, fontSize: 32, lineHeight: 33, letterSpacing: tight(32, 0.025) },
+    /** A poster title on a card. */
+    headingSmall: { fontFamily: fonts.displayCompact, fontSize: 24, lineHeight: 26, letterSpacing: tight(24, 0.02) },
+    /** A sheet title. */
+    headingXSmall: { fontFamily: fonts.displayCompact, fontSize: 22, lineHeight: 24, letterSpacing: tight(22, 0.02) },
 
-  labelLarge: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
-  labelMedium: { fontSize: 16, lineHeight: 20, fontWeight: '600' },
-  labelSmall: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
-  labelXSmall: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+    /** Main button, section titles. */
+    labelLarge: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22 },
+    /** Row title, a highlighted figure. */
+    labelMedium: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20 },
+    /** Field label, chips. */
+    labelSmall: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18 },
+    /** Tab labels, small counters. */
+    labelXSmall: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16 },
 
-  paragraphLarge: { fontSize: 18, lineHeight: 28, fontWeight: '400' },
-  paragraphMedium: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
-  paragraphSmall: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
-  paragraphXSmall: { fontSize: 12, lineHeight: 18, fontWeight: '400' },
+    paragraphLarge: { fontFamily: fonts.regular, fontSize: 18, lineHeight: 28 },
+    /** Reading text. */
+    paragraphMedium: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 },
+    /** Supporting text. */
+    paragraphSmall: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
+    /** Notes. */
+    paragraphXSmall: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
 } as const satisfies Record<string, TextPreset>;

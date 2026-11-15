@@ -1,92 +1,46 @@
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-  Modal,
-  KeyboardAvoidingView,
-  TextInput,
-  ActivityIndicator,
-  RefreshControl,
-} from "react-native";
-import React, { useContext, useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { AuthContext, User } from "../../../context/AuthContext";
-import { loadUser, updateUser } from "../../../services/AuthService";
 import { router } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Icon } from "../../../components/ui/Icon";
-import { spacing } from "../../../constants/spacing";
-import { textStyles } from "../../../constants/typography";
-import { radii } from "../../../constants/radii";
-import { Button, Avatar, Badge, Divider, IconButton, ListItem, Notice, SectionHeader, Sheet } from "../../../components/ui";
-import { DynamicProfileField } from "../../../components/DynamicProfileField";
-import { CountrySelector } from "../../../components/CountrySelector";
-import { flagEmoji, findCountry } from "../../../constants/countries";
-import {
-  useProfileData,
-  useUpdateProfileData,
-  useDeleteProfileField,
-  useIdentityDocuments,
-  useCreateIdentityDocument,
-  useDeleteIdentityDocument,
-  useSetPrimaryIdentityDocument,
-  useVehicles,
-  useCreateVehicle,
-  useDeleteVehicle,
-} from "../../../hooks/useProfile";
-import type {
-  IdentityDocument,
-  ProfileFieldDefinition,
-  RegistrationRequirement,
-  UserVehicle,
-  VehicleType,
-} from "../../../types";
-import { vehicleTypeLabel, countryName, fieldLabel, shapeKeyLabel } from "../../../utils/labels";
-import i18n from "../../../i18n";
-import { useThemedStyles } from "../../../hooks/useThemedStyles";
+import { AuthContext } from "../../../context/AuthContext";
+import { loadUser } from "../../../services/AuthService";
+import { LoadErrorState } from "../../../components/LoadErrorState";
+import { ProfileHeader } from "../../../components/profile/ProfileHeader";
+import { MissingDataBlock } from "../../../components/profile/MissingDataBlock";
+import { ProfileGroup, ProfileGroupSkeleton, ProfileRow } from "../../../components/profile/ProfileGroup";
+import { FieldEditSheet } from "../../../components/profile/FieldEditSheet";
+import { AddDocumentSheet, DocumentSheet } from "../../../components/profile/DocumentSheets";
+import { AddVehicleSheet, VehicleSheet } from "../../../components/profile/VehicleSheets";
+import { AccountSheet } from "../../../components/profile/AccountSheet";
+import { useIdentityDocuments, useProfileData, useVehicles } from "../../../hooks/useProfile";
 import { useTheme } from "../../../hooks/useTheme";
-import type { ThemeTokens } from "../../../theme";
+import { useThemedStyles } from "../../../hooks/useThemedStyles";
 import { useTabBarClearance } from "../../../hooks/useTabBarClearance";
+import { countryName, fieldLabel } from "../../../utils/labels";
+import {
+  DOCUMENT_STEP,
+  documentDetail,
+  documentTitle,
+  formatProfileValue,
+  groupProfileFields,
+  missingProfileData,
+  vehicleDetail,
+} from "../../../utils/profile";
+import { findCountry } from "../../../constants/countries";
+import { textStyles } from "../../../constants/typography";
+import { spacing } from "../../../constants/spacing";
+import type { IdentityDocument, ProfileFieldDefinition, UserVehicle } from "../../../types";
+import type { ThemeTokens } from "../../../theme";
 
-const VEHICLE_TYPE_VALUES: VehicleType[] = ["car", "motorcycle", "van", "suv", "pickup"];
+/** The completion flow: the missing data it walks through and where it is. */
+type Flow = { steps: string[]; index: number };
 
-
-function formatValue(value: unknown): string {
-  const notSet = i18n.t("profile.undefined");
-  if (value === null || value === undefined || value === "") return notSet;
-  if (typeof value === "object") {
-    return Object.entries(value as Record<string, unknown>)
-      .filter(([, v]) => v !== null && v !== undefined && v !== "")
-      .map(([k, v]) => `${shapeKeyLabel(k)}: ${String(v)}`)
-      .join("\n") || notSet;
-  }
-  return String(value);
-}
-
-function defToRequirement(def: ProfileFieldDefinition, value: unknown): RegistrationRequirement {
-  const rules = def.validation_rules ?? {};
-  const enumOpts = (rules as { enum?: unknown }).enum;
-  return {
-    type: "global",
-    field_key: def.field_key,
-    custom_field_id: null,
-    label: fieldLabel(def.i18n_label_key, def.field_key),
-    is_required: false,
-    verification_level: "self_declared",
-    display_order: 0,
-    constraints: {},
-    data_type: def.data_type,
-    options: def.data_type === "enum" && Array.isArray(enumOpts) ? (enumOpts as string[]) : null,
-    is_pii: def.is_pii,
-    validation_rules: rules,
-    already_satisfied: value !== null && value !== undefined && value !== "",
-    current_value: value,
-  };
-}
-
+/**
+ * Perfil: where a person keeps, once, the data communities and outings ask
+ * for, so joining or registering is one tap. The Noche header says who sees
+ * it; then what is still missing (the one strong block), then the data grouped
+ * by purpose. Every edit happens in a sheet.
+ */
 export default function Profile() {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -97,995 +51,238 @@ export default function Profile() {
   const documentsQuery = useIdentityDocuments();
   const vehiclesQuery = useVehicles();
 
-  const [editingField, setEditingField] = useState<ProfileFieldDefinition | null>(null);
+  const [editing, setEditing] = useState<ProfileFieldDefinition | null>(null);
+  const [flow, setFlow] = useState<Flow | null>(null);
   const [addDocumentOpen, setAddDocumentOpen] = useState(false);
+  const [openDocument, setOpenDocument] = useState<IdentityDocument | null>(null);
   const [addVehicleOpen, setAddVehicleOpen] = useState(false);
-  const [isEditModalVisible, setIsEditModalVisible] = useState(false);
-  const [editModalKey, setEditModalKey] = useState(0);
+  const [openVehicle, setOpenVehicle] = useState<UserVehicle | null>(null);
+  const [accountKey, setAccountKey] = useState<number | null>(null);
+
+  const definitions = useMemo(() => profileQuery.data?.definitions ?? [], [profileQuery.data]);
+  const values = useMemo(() => profileQuery.data?.data ?? {}, [profileQuery.data]);
+  const documents = documentsQuery.data ?? [];
+  const vehicles = vehiclesQuery.data ?? [];
+  const groups = useMemo(() => groupProfileFields(definitions), [definitions]);
+  const missing = useMemo(
+    () => missingProfileData(definitions, values, documentsQuery.data ? documents.length : 1),
+    // `documents` is derived from the query data.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [definitions, values, documentsQuery.data],
+  );
 
   const isLoading = profileQuery.isLoading || documentsQuery.isLoading || vehiclesQuery.isLoading;
+  const loadFailed = profileQuery.isError && !profileQuery.data;
+  const refreshing = profileQuery.isRefetching || documentsQuery.isRefetching || vehiclesQuery.isRefetching;
 
-  const handleRefresh = () => {
-    profileQuery.refetch();
-    documentsQuery.refetch();
-    vehiclesQuery.refetch();
+  const refresh = () => {
+    void profileQuery.refetch();
+    void documentsQuery.refetch();
+    void vehiclesQuery.refetch();
   };
+
+  // The step of the completion flow on screen, if any.
+  const flowStep = flow ? flow.steps[flow.index] : null;
+  const flowDefinition = flowStep && flowStep !== DOCUMENT_STEP
+    ? definitions.find((def) => def.field_key === flowStep) ?? null
+    : null;
+  const advanceFlow = () =>
+    setFlow((current) =>
+      current && current.index + 1 < current.steps.length ? { ...current, index: current.index + 1 } : null,
+    );
+  const sheetDefinition = flowDefinition ?? editing;
+
+  const openAccount = () => setAccountKey((key) => (key ?? 0) + 1);
 
   if (!user) {
     return (
-      <View style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color={c.brand} />
+      <View style={styles.container}>
+        <ProfileGroupSkeleton />
       </View>
     );
   }
 
-  return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[styles.scrollContent, { paddingBottom: tabBarClearance }]}
-      refreshControl={
-        <RefreshControl refreshing={false} onRefresh={handleRefresh} tintColor={c.brand} />
-      }
-    >
-      <View style={styles.topBar}>
-        <IconButton
-          icon="settings-outline"
-          accessibilityLabel={t("profile.settings")}
-          onPress={() => router.push("/settings")}
-        />
-      </View>
-      <ProfileHeader user={user} />
-
-      {isLoading ? (
-        <View style={styles.loading}>
-          <ActivityIndicator size="small" color={c.brand} />
-        </View>
-      ) : (
-        <>
-          <PersonalDataSection
-            definitions={profileQuery.data?.definitions ?? []}
-            values={profileQuery.data?.data ?? {}}
-            onEdit={(def) => setEditingField(def)}
-          />
-
-          <IdentityDocumentsSection
-            documents={documentsQuery.data ?? []}
-            onAdd={() => setAddDocumentOpen(true)}
-            userCountry={user.country_code ?? "CO"}
-          />
-
-          <VehiclesSection
-            vehicles={vehiclesQuery.data ?? []}
-            onAdd={() => setAddVehicleOpen(true)}
-          />
-        </>
-      )}
-
-      <Divider variant="thick" style={styles.band} />
-      <View style={styles.section}>
-        <SectionHeader title={t("profile.account")} />
-        <View style={styles.card}>
-          <ListItem leading="create-outline" title={t("profile.editProfile")} divider onPress={() => { setIsEditModalVisible(true); setEditModalKey((k) => k + 1); }} />
-          <ListItem leading="settings-outline" title={t("profile.settings")} onPress={() => router.push("/settings")} />
-        </View>
-      </View>
-
-      <ProfileFieldEditor
-        key={editingField?.field_key ?? '_none'}
-        definition={editingField}
-        currentValue={editingField ? profileQuery.data?.data?.[editingField.field_key] : null}
-        onClose={() => setEditingField(null)}
+  const fieldRows = (defs: ProfileFieldDefinition[]) =>
+    defs.map((def) => (
+      <ProfileRow
+        key={def.field_key}
+        label={fieldLabel(def.i18n_label_key, def.field_key)}
+        value={formatProfileValue(def, values[def.field_key])}
+        onPress={() => setEditing(def)}
       />
-
-      <AddIdentityDocumentSheet
-        visible={addDocumentOpen}
-        onClose={() => setAddDocumentOpen(false)}
-        defaultCountry={user.country_code ?? "CO"}
-      />
-
-      <AddVehicleSheet
-        visible={addVehicleOpen}
-        onClose={() => setAddVehicleOpen(false)}
-      />
-
-      <EditProfileModal
-        key={editModalKey}
-        visible={isEditModalVisible}
-        onClose={() => setIsEditModalVisible(false)}
-        onSaved={async () => {
-          const updated = await loadUser();
-          setUser(updated);
-        }}
-        user={user}
-      />
-    </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-/** Base's account header: the name set large on the left, the avatar on the right. */
-function ProfileHeader({ user }: { user: User }) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <View style={styles.header}>
-      <View style={styles.headerTop}>
-        <View style={styles.headerName}>
-          <Text style={styles.userName} accessibilityRole="header">
-            {user.first_name} {user.last_name}
-          </Text>
-          {user.username ? <Text style={styles.userUsername}>@{user.username}</Text> : null}
-        </View>
-        <Avatar name={`${user.first_name} ${user.last_name}`} size={64} />
-      </View>
-      <View style={styles.headerMeta}>
-        {user.phone_number ? (
-          <View style={styles.metaChip}>
-            <Icon name="call-outline" size={14} color={c.textPrimary} />
-            <Text style={styles.metaChipText}>{user.phone_number}</Text>
-          </View>
-        ) : null}
-        {user.country_code ? (
-          <View style={styles.metaChip}>
-            <Text style={styles.metaChipText}>
-              {flagEmoji(user.country_code)} {countryName(user.country_code, findCountry(user.country_code)?.name)}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
-function PersonalDataSection({
-  definitions,
-  values,
-  onEdit,
-}: {
-  definitions: ProfileFieldDefinition[];
-  values: Record<string, unknown>;
-  onEdit: (def: ProfileFieldDefinition) => void;
-}) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-  const { t } = useTranslation();
-  const sorted = useMemo(
-    () => [...definitions].sort((a, b) => a.field_key.localeCompare(b.field_key)),
-    [definitions],
-  );
-
-  if (definitions.length === 0) {
-    return (
-      <View style={styles.section}>
-        <SectionHeader title={t("profile.personalData")} />
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyText}>{t("profile.noCatalog")}</Text>
-        </View>
-      </View>
-    );
-  }
+    ));
 
   return (
-    <View style={styles.section}>
-      <SectionHeader title={t("profile.personalData")} />
-      <View style={styles.card}>
-        {sorted.map((def, idx) => {
-          const value = values[def.field_key];
-          const hasValue = value !== null && value !== undefined && value !== "";
-          return (
-            <TouchableOpacity
-              key={def.field_key}
-              onPress={() => onEdit(def)}
-              activeOpacity={0.7}
-              style={[styles.row, idx < sorted.length - 1 && styles.rowDivider]}
-            >
-              <View style={styles.rowText}>
-                <View style={styles.rowLabelLine}>
-                  <Text style={styles.rowLabel}>{fieldLabel(def.i18n_label_key, def.field_key)}</Text>
-                  {def.is_pii ? (
-                    <Icon name="lock-closed" size={12} color={c.textSecondary} />
-                  ) : null}
-                </View>
-                <Text style={[styles.rowValue, !hasValue && styles.rowValueMuted]} numberOfLines={2}>
-                  {hasValue ? formatValue(value) : t("profile.undefined")}
-                </Text>
-              </View>
-              <Icon name="chevron-forward" size={20} color={c.textMuted} />
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
+    <View style={styles.container}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={{ paddingBottom: tabBarClearance }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.onNightMuted} />}
+      >
+        <ProfileHeader user={user} onSettings={() => router.push("/settings")} />
 
-function IdentityDocumentsSection({
-  documents,
-  onAdd,
-  userCountry,
-}: {
-  documents: IdentityDocument[];
-  onAdd: () => void;
-  userCountry: string;
-}) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-  const { t } = useTranslation();
-  const setPrimary = useSetPrimaryIdentityDocument();
-  const removeDoc = useDeleteIdentityDocument();
-
-  const handleDelete = (doc: IdentityDocument) => {
-    Alert.alert(
-      t("profile.deleteDocTitle"),
-      t("profile.deleteDocMessage", { type: doc.document_type, number: doc.document_number }),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        { text: t("profile.delete"), style: "destructive", onPress: () => removeDoc.mutate(doc.id) },
-      ],
-    );
-  };
-
-  return (
-    <View style={styles.section}>
-      <SectionHeader title={t("profile.identityDocs")} actionLabel={t("profile.add")} onAction={onAdd} />
-      {documents.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Icon name="card-outline" size={24} color={c.textPrimary} />
-          <Text style={styles.emptyText}>{t("profile.noDocs")}</Text>
-        </View>
-      ) : (
-        <View style={styles.card}>
-          {documents.map((doc, idx) => (
-            <View key={doc.id} style={[styles.row, idx < documents.length - 1 && styles.rowDivider]}>
-              <View style={styles.rowText}>
-                <View style={styles.rowLabelLine}>
-                  <Text style={styles.rowLabel}>
-                    {doc.country_code} · {doc.document_type}
-                  </Text>
-                  {doc.is_primary ? <Badge label={t("profile.primary")} variant="highlight" /> : null}
-                  {doc.verified_at ? <Badge label={t("profile.verified")} variant="info" /> : null}
-                </View>
-                <Text style={styles.rowValue}>{doc.document_number}</Text>
-              </View>
-              <View style={styles.rowActions}>
-                {!doc.is_primary ? (
-                  <IconButton
-                    icon="star-outline"
-                    accessibilityLabel={t("profile.markPrimary")}
-                    onPress={() => setPrimary.mutate(doc.id)}
-                    size={36}
-                  />
-                ) : null}
-                <IconButton
-                  icon="trash-outline"
-                  accessibilityLabel={t("profile.delete")}
-                  onPress={() => handleDelete(doc)}
-                  size={36}
-                />
-              </View>
-            </View>
-          ))}
-        </View>
-      )}
-    </View>
-  );
-}
-
-function VehiclesSection({
-  vehicles,
-  onAdd,
-}: {
-  vehicles: UserVehicle[];
-  onAdd: () => void;
-}) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-  const { t } = useTranslation();
-  const removeVehicle = useDeleteVehicle();
-
-  const handleDelete = (vehicle: UserVehicle) => {
-    Alert.alert(
-      t("profile.deleteVehicleTitle"),
-      t("profile.deleteVehicleMessage", { plate: vehicle.plate }),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        { text: t("profile.delete"), style: "destructive", onPress: () => removeVehicle.mutate(vehicle.id) },
-      ],
-    );
-  };
-
-  return (
-    <View style={styles.section}>
-      <SectionHeader title={t("profile.vehicles")} actionLabel={t("profile.add")} onAction={onAdd} />
-      {vehicles.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Icon name="car-outline" size={24} color={c.textPrimary} />
-          <Text style={styles.emptyText}>{t("profile.noVehicles")}</Text>
-        </View>
-      ) : (
-        <View style={styles.card}>
-          {vehicles.map((vehicle, idx) => {
-            const typeLabel = vehicleTypeLabel(vehicle.vehicle_type);
-            return (
-              <View key={vehicle.id} style={[styles.row, idx < vehicles.length - 1 && styles.rowDivider]}>
-                <View style={styles.rowText}>
-                  <View style={styles.rowLabelLine}>
-                    <Text style={styles.rowLabel}>{vehicle.plate}</Text>
-                    <Badge label={typeLabel} />
-                  </View>
-                  <Text style={styles.rowValue}>
-                    {[vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(" · ") || t("profile.seatsCount", { count: vehicle.capacity })}
-                  </Text>
-                </View>
-                <IconButton
-                  icon="trash-outline"
-                  accessibilityLabel={t("profile.delete")}
-                  onPress={() => handleDelete(vehicle)}
-                  size={36}
-                />
-              </View>
-            );
-          })}
-        </View>
-      )}
-    </View>
-  );
-}
-
-function ProfileFieldEditor({
-  definition,
-  currentValue,
-  onClose,
-}: {
-  definition: ProfileFieldDefinition | null;
-  currentValue: unknown;
-  onClose: () => void;
-}) {
-  const styles = useThemedStyles(makeStyles);
-  const { t } = useTranslation();
-  const update = useUpdateProfileData();
-  const remove = useDeleteProfileField();
-  const [value, setValue] = useState<unknown>(currentValue);
-
-  if (!definition) return null;
-
-  const handleSave = async () => {
-    try {
-      await update.mutateAsync({ [definition.field_key]: value });
-      onClose();
-    } catch (err: any) {
-      Alert.alert(t("profile.saveError"), err?.response?.data?.message ?? t("profile.tryAgain"));
-    }
-  };
-
-  const handleClear = () => {
-    Alert.alert(t("profile.clearTitle"), t("profile.clearMessage"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("profile.clear"),
-        style: "destructive",
-        onPress: async () => {
-          await remove.mutateAsync(definition.field_key);
-          onClose();
-        },
-      },
-    ]);
-  };
-
-  return (
-    <Sheet visible={!!definition} onClose={onClose} title={fieldLabel(definition.i18n_label_key, definition.field_key)}>
-      <View style={styles.sheetBody}>
-        <DynamicProfileField
-          requirement={defToRequirement(definition, currentValue)}
-          value={value as never}
-          onChange={(next) => setValue(next)}
-        />
-        <Button title={t("profile.save")} onPress={handleSave} loading={update.isPending} />
-        {currentValue !== null && currentValue !== undefined && currentValue !== "" ? (
-          <Button
-            title={t("profile.clearTitle")}
-            variant="ghost"
-            onPress={handleClear}
-            style={{ marginTop: spacing.sm }}
-          />
-        ) : null}
-      </View>
-    </Sheet>
-  );
-}
-
-function AddIdentityDocumentSheet({
-  visible,
-  onClose,
-  defaultCountry,
-}: {
-  visible: boolean;
-  onClose: () => void;
-  defaultCountry: string;
-}) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-  const { t } = useTranslation();
-  const create = useCreateIdentityDocument();
-  const [country, setCountry] = useState(defaultCountry);
-  const [docType, setDocType] = useState("");
-  const [docNumber, setDocNumber] = useState("");
-  const [makePrimary, setMakePrimary] = useState(false);
-
-  const handleSubmit = async () => {
-    if (!country.trim() || !docType.trim() || !docNumber.trim()) {
-      Alert.alert(t("profile.incompleteTitle"), t("profile.docIncompleteMessage"));
-      return;
-    }
-    try {
-      await create.mutateAsync({
-        country_code: country.trim().toUpperCase(),
-        document_type: docType.trim().toUpperCase(),
-        document_number: docNumber.trim(),
-        is_primary: makePrimary,
-      });
-      setCountry(defaultCountry);
-      setDocType("");
-      setDocNumber("");
-      setMakePrimary(false);
-      onClose();
-    } catch (err: any) {
-      Alert.alert(t("profile.saveError"), err?.response?.data?.message ?? t("profile.tryAgain"));
-    }
-  };
-
-  return (
-    <Sheet visible={visible} onClose={onClose} title={t("profile.newDoc")}>
-      <View style={styles.sheetBody}>
-        <FormField label={t("profile.country")}>
-          <CountrySelector value={country} onChange={setCountry} />
-        </FormField>
-        <FormField label={t("profile.docTypeLabel")}>
-          <TextInput
-            style={styles.input}
-            value={docType}
-            onChangeText={setDocType}
-            autoCapitalize="characters"
-            maxLength={16}
-          />
-        </FormField>
-        <FormField label={t("profile.number")}>
-          <TextInput
-            style={styles.input}
-            value={docNumber}
-            onChangeText={setDocNumber}
-            keyboardType="default"
-          />
-        </FormField>
-        <TouchableOpacity onPress={() => setMakePrimary((v) => !v)} style={styles.checkboxRow}>
-          <Icon
-            name={makePrimary ? "checkbox" : "square-outline"}
-            size={20}
-            color={makePrimary ? c.brand : c.textSecondary}
-          />
-          <Text style={styles.checkboxLabel}>{t("profile.markPrimary")}</Text>
-        </TouchableOpacity>
-        <Button title={t("profile.saveDoc")} onPress={handleSubmit} loading={create.isPending} />
-      </View>
-    </Sheet>
-  );
-}
-
-function AddVehicleSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-  const { t } = useTranslation();
-  const create = useCreateVehicle();
-  const [plate, setPlate] = useState("");
-  const [color, setColor] = useState("");
-  const [vehicleType, setVehicleType] = useState<VehicleType>("car");
-  const [capacity, setCapacity] = useState("4");
-  const [make, setMake] = useState("");
-  const [model, setModel] = useState("");
-  const [year, setYear] = useState("");
-  const [typePickerOpen, setTypePickerOpen] = useState(false);
-  const [yearPickerOpen, setYearPickerOpen] = useState(false);
-
-  const currentYear = new Date().getFullYear();
-  const yearOptions = Array.from({ length: 40 }, (_, i) => currentYear - i);
-
-  const reset = () => {
-    setPlate("");
-    setColor("");
-    setVehicleType("car");
-    setCapacity("4");
-    setMake("");
-    setModel("");
-    setYear("");
-  };
-
-  const handleSubmit = async () => {
-    if (!plate.trim()) {
-      Alert.alert(t("profile.incompleteTitle"), t("profile.plateRequired"));
-      return;
-    }
-    const capacityInt = parseInt(capacity, 10);
-    if (!capacityInt || capacityInt < 1) {
-      Alert.alert(t("profile.invalidCapacityTitle"), t("profile.invalidCapacityMessage"));
-      return;
-    }
-    try {
-      await create.mutateAsync({
-        plate: plate.trim().toUpperCase(),
-        color: color.trim() || null,
-        vehicle_type: vehicleType,
-        capacity: capacityInt,
-        make: make.trim() || null,
-        model: model.trim() || null,
-        year: year.trim() ? parseInt(year, 10) : null,
-      });
-      reset();
-      onClose();
-    } catch (err: any) {
-      const status = err?.response?.status;
-      const message =
-        status === 422
-          ? Object.values(err.response.data?.errors ?? {}).flat().join("\n") || t("profile.invalidData")
-          : err?.response?.data?.message ?? t("profile.tryAgain");
-      Alert.alert(t("profile.saveError"), message);
-    }
-  };
-
-  const typeLabel = vehicleTypeLabel(vehicleType);
-
-  return (
-    <Sheet visible={visible} onClose={onClose} title={t("profile.newVehicle")}>
-      <View style={styles.sheetBody}>
-        <FormField label={t("profile.plate")}>
-          <TextInput
-            style={styles.input}
-            value={plate}
-            onChangeText={setPlate}
-            autoCapitalize="characters"
-            placeholder="ABC12D"
-            placeholderTextColor={c.inputPlaceholder}
-            maxLength={16}
-          />
-        </FormField>
-        <FormField label={t("profile.type")}>
-          <TouchableOpacity
-            onPress={() => setTypePickerOpen(true)}
-            activeOpacity={0.7}
-            style={[styles.input, styles.pickerRow]}
-          >
-            <Text style={styles.pickerText}>{typeLabel}</Text>
-            <Icon name="chevron-down" size={18} color={c.textPrimary} />
-          </TouchableOpacity>
-        </FormField>
-        <FormField label={t("profile.capacityPassengers")}>
-          <TextInput
-            style={styles.input}
-            value={capacity}
-            onChangeText={setCapacity}
-            keyboardType="number-pad"
-          />
-        </FormField>
-        <FormField label={t("profile.color")}>
-          <TextInput style={styles.input} value={color} onChangeText={setColor} />
-        </FormField>
-        <FormField label={t("profile.make")}>
-          <TextInput style={styles.input} value={make} onChangeText={setMake} />
-        </FormField>
-        <FormField label={t("profile.model")}>
-          <TextInput style={styles.input} value={model} onChangeText={setModel} />
-        </FormField>
-        <FormField label={t("profile.year")}>
-          <TouchableOpacity
-            onPress={() => setYearPickerOpen(true)}
-            activeOpacity={0.7}
-            style={[styles.input, styles.pickerRow]}
-          >
-            <Text style={[styles.pickerText, !year && styles.pickerPlaceholder]}>
-              {year || t("profile.selectYear")}
-            </Text>
-            <Icon name="chevron-down" size={18} color={c.textPrimary} />
-          </TouchableOpacity>
-        </FormField>
-        <Button title={t("profile.saveVehicle")} onPress={handleSubmit} loading={create.isPending} />
-      </View>
-
-      <Sheet visible={typePickerOpen} onClose={() => setTypePickerOpen(false)} title={t("profile.vehicleType")}>
-        <View style={styles.sheetBody}>
-          {VEHICLE_TYPE_VALUES.map((value) => (
-            <TouchableOpacity
-              key={value}
-              style={styles.option}
-              onPress={() => {
-                setVehicleType(value);
-                setTypePickerOpen(false);
+        {!isLoading && !loadFailed && missing.steps.length > 0 && (
+          <View style={styles.missing}>
+            <MissingDataBlock
+              count={missing.steps.length}
+              onComplete={() => {
+                setEditing(null);
+                setFlow({ steps: missing.steps, index: 0 });
               }}
-            >
-              <Text style={styles.optionText}>{vehicleTypeLabel(value)}</Text>
-              {vehicleType === value ? (
-                <Icon name="checkmark" size={20} color={c.brand} />
-              ) : null}
-            </TouchableOpacity>
-          ))}
-        </View>
-      </Sheet>
-
-      <Sheet visible={yearPickerOpen} onClose={() => setYearPickerOpen(false)} title={t("profile.vehicleYear")}>
-        <View style={styles.sheetBody}>
-          {yearOptions.map((y) => {
-            const label = String(y);
-            return (
-              <TouchableOpacity
-                key={y}
-                style={styles.option}
-                onPress={() => {
-                  setYear(label);
-                  setYearPickerOpen(false);
-                }}
-              >
-                <Text style={styles.optionText}>{label}</Text>
-                {year === label ? (
-                  <Icon name="checkmark" size={20} color={c.brand} />
-                ) : null}
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </Sheet>
-    </Sheet>
-  );
-}
-
-function FormField({ label, children }: { label: string; children: React.ReactNode }) {
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <View style={styles.formField}>
-      <Text style={styles.formLabel}>{label}</Text>
-      {children}
-    </View>
-  );
-}
-
-function EditProfileModal({
-  visible,
-  onClose,
-  onSaved,
-  user,
-}: {
-  visible: boolean;
-  onClose: () => void;
-  onSaved: () => Promise<void>;
-  user: User;
-}) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-  const { t } = useTranslation();
-  const [firstName, setFirstName] = useState(user.first_name || "");
-  const [lastName, setLastName] = useState(user.last_name || "");
-  const [username, setUsername] = useState(user.username || "");
-  const [phoneNumber, setPhoneNumber] = useState(user.phone_number || "");
-  const [email, setEmail] = useState(user.email || "");
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [editError, setEditError] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleUpdate = async () => {
-    setEditError("");
-    setIsLoading(true);
-    try {
-      if (newPassword) {
-        if (newPassword.length < 8) {
-          setEditError(t("profile.passwordMin"));
-          return;
-        }
-        if (newPassword !== confirmPassword) {
-          setEditError(t("profile.passwordsMismatch"));
-          return;
-        }
-        if (!currentPassword) {
-          setEditError(t("profile.currentPasswordRequired"));
-          return;
-        }
-      }
-
-      const payload: Record<string, unknown> = {
-        first_name: firstName,
-        last_name: lastName,
-        username: username || null,
-        email,
-        phone_number: phoneNumber || null,
-      };
-      if (newPassword && currentPassword) {
-        payload.current_password = currentPassword;
-        payload.password = newPassword;
-        payload.password_confirmation = confirmPassword;
-      }
-
-      await updateUser(payload);
-      await onSaved();
-      onClose();
-    } catch (err: any) {
-      if (err.response?.status === 422) {
-        const errors = err.response.data.errors || err.response.data.message;
-        setEditError(
-          typeof errors === "object"
-            ? Object.values(errors).flat().join("\n")
-            : String(errors),
-        );
-      } else {
-        setEditError(err.response?.data?.message ?? t("profile.genericError"));
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      {/* A modal window never resizes for the keyboard; lift the form ourselves. */}
-      <KeyboardAvoidingView style={styles.modalOverlay} behavior="padding">
-        <View style={styles.modalContent}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{t("profile.editProfile")}</Text>
-            <IconButton icon="close" accessibilityLabel={t("common.close")} onPress={onClose} />
+            />
           </View>
-          <ScrollView style={styles.modalBody} keyboardShouldPersistTaps="handled">
-            {editError ? (
-              <Notice kind="negative" message={editError} style={styles.modalNotice} />
-            ) : null}
-            <FormField label={t("profile.firstName")}>
-              <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} />
-            </FormField>
-            <FormField label={t("profile.lastName")}>
-              <TextInput style={styles.input} value={lastName} onChangeText={setLastName} />
-            </FormField>
-            <FormField label={t("profile.username")}>
-              <TextInput style={styles.input} value={username} onChangeText={setUsername} autoCapitalize="none" />
-            </FormField>
-            <FormField label={t("profile.email")}>
-              <TextInput
-                style={styles.input}
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-            </FormField>
-            <FormField label={t("profile.phoneE164")}>
-              <TextInput
-                style={styles.input}
-                value={phoneNumber}
-                onChangeText={setPhoneNumber}
-                keyboardType="phone-pad"
-                placeholder="+573000000000"
-                placeholderTextColor={c.inputPlaceholder}
-              />
-            </FormField>
-            <SectionHeader title={t("profile.changePassword")} />
-            <FormField label={t("profile.currentPassword")}>
-              <TextInput style={styles.input} value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry />
-            </FormField>
-            <FormField label={t("profile.newPassword")}>
-              <TextInput style={styles.input} value={newPassword} onChangeText={setNewPassword} secureTextEntry />
-            </FormField>
-            <FormField label={t("profile.confirmPassword")}>
-              <TextInput style={styles.input} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
-            </FormField>
-            <Button title={t("profile.saveChanges")} loading={isLoading} onPress={handleUpdate} />
-            <Button title={t("common.cancel")} variant="ghost" onPress={onClose} style={{ marginTop: spacing.sm }} />
-            <View style={{ height: spacing["2xl"] }} />
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        )}
+
+        <ProfileGroup
+          title={t("profile.groups.contact")}
+          privacy={t("profile.privacy.contact")}
+          actionLabel={t("common.edit")}
+          onAction={openAccount}
+        >
+          <ProfileRow label={t("profile.email")} value={user.email || null} onPress={openAccount} />
+          <ProfileRow label={t("profile.phone")} value={user.phone_number || null} onPress={openAccount} />
+          <ProfileRow
+            label={t("profile.country")}
+            value={user.country_code ? countryName(user.country_code, findCountry(user.country_code)?.name) : null}
+            onPress={openAccount}
+          />
+        </ProfileGroup>
+
+        {isLoading ? (
+          <>
+            <ProfileGroupSkeleton />
+            <ProfileGroupSkeleton />
+          </>
+        ) : loadFailed ? (
+          <LoadErrorState onRetry={refresh} />
+        ) : (
+          <>
+            {definitions.length === 0 ? (
+              <ProfileGroup title={t("profile.groups.personal")} privacy={t("profile.noCatalog")} />
+            ) : (
+              <>
+                {groups.personal.length > 0 && (
+                  <ProfileGroup title={t("profile.groups.personal")} privacy={t("profile.privacy.personal")}>
+                    {fieldRows(groups.personal)}
+                  </ProfileGroup>
+                )}
+                {groups.safety.length > 0 && (
+                  <ProfileGroup title={t("profile.groups.safety")} privacy={t("profile.privacy.safety")}>
+                    {fieldRows(groups.safety)}
+                  </ProfileGroup>
+                )}
+              </>
+            )}
+
+            <ProfileGroup
+              title={t("profile.groups.documents")}
+              privacy={t("profile.privacy.documents")}
+              actionLabel={t("profile.add")}
+              onAction={() => setAddDocumentOpen(true)}
+            >
+              {documentsQuery.isError && !documentsQuery.data ? (
+                <LoadErrorState onRetry={() => void documentsQuery.refetch()} />
+              ) : documents.length === 0 ? (
+                <ProfileRow
+                  label={t("profile.identityDoc")}
+                  value={null}
+                  onPress={() => setAddDocumentOpen(true)}
+                />
+              ) : (
+                documents.map((doc) => (
+                  <ProfileRow
+                    key={doc.id}
+                    label={documentTitle(doc)}
+                    value={documentDetail(doc)}
+                    onPress={() => setOpenDocument(doc)}
+                  />
+                ))
+              )}
+            </ProfileGroup>
+
+            <ProfileGroup
+              title={t("profile.groups.vehicles")}
+              privacy={vehicles.length === 0 ? t("profile.noVehicles") : t("profile.privacy.vehicles")}
+              actionLabel={t("profile.add")}
+              onAction={() => setAddVehicleOpen(true)}
+            >
+              {vehiclesQuery.isError && !vehiclesQuery.data ? (
+                <LoadErrorState onRetry={() => void vehiclesQuery.refetch()} />
+              ) : (
+                vehicles.map((vehicle) => (
+                  <ProfileRow
+                    key={vehicle.id}
+                    label={vehicle.plate}
+                    value={vehicleDetail(vehicle)}
+                    onPress={() => setOpenVehicle(vehicle)}
+                  />
+                ))
+              )}
+            </ProfileGroup>
+          </>
+        )}
+
+        <Text style={styles.footnote}>{t("profile.footnote")}</Text>
+      </ScrollView>
+
+      {sheetDefinition && (
+        <FieldEditSheet
+          key={`${sheetDefinition.field_key}-${flow?.index ?? "single"}`}
+          definition={sheetDefinition}
+          currentValue={values[sheetDefinition.field_key]}
+          step={flow && flowDefinition ? { index: flow.index, total: flow.steps.length } : undefined}
+          onClose={() => {
+            setEditing(null);
+            setFlow(null);
+          }}
+          onDone={() => (flowDefinition ? advanceFlow() : setEditing(null))}
+        />
+      )}
+
+      <AddDocumentSheet
+        visible={addDocumentOpen || flowStep === DOCUMENT_STEP}
+        onClose={() => {
+          setAddDocumentOpen(false);
+          if (flowStep === DOCUMENT_STEP) setFlow(null);
+        }}
+        defaultCountry={user.country_code ?? "CO"}
+        isFirst={documents.length === 0}
+      />
+      <DocumentSheet
+        key={`document-${openDocument?.id ?? "none"}`}
+        document={openDocument}
+        onClose={() => setOpenDocument(null)}
+      />
+      <AddVehicleSheet visible={addVehicleOpen} onClose={() => setAddVehicleOpen(false)} />
+      <VehicleSheet key={`vehicle-${openVehicle?.id ?? "none"}`} vehicle={openVehicle} onClose={() => setOpenVehicle(null)} />
+
+      {accountKey !== null && (
+        <AccountSheet
+          key={accountKey}
+          visible
+          onClose={() => setAccountKey(null)}
+          onSaved={async () => setUser(await loadUser())}
+          user={user}
+        />
+      )}
+    </View>
   );
 }
 
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: c.background,
-  },
-  centered: {
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  scrollContent: {},
-  loading: {
-    paddingVertical: spacing.xl,
-    alignItems: "center",
-  },
-  header: {
-    paddingHorizontal: spacing.screen,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.sm,
-  },
-  headerTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.lg,
-  },
-  headerName: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  userName: {
-    ...textStyles.headingLarge,
-    color: c.textPrimary,
-  },
-  userUsername: {
-    ...textStyles.paragraphMedium,
-    color: c.textSecondary,
-  },
-  headerMeta: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-    marginTop: spacing.lg,
-  },
-  metaChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-    backgroundColor: c.surfaceMuted,
-  },
-  metaChipText: {
-    ...textStyles.labelSmall,
-    color: c.textPrimary,
-  },
-  section: {
-    paddingHorizontal: spacing.screen,
-  },
-  band: {
-    marginTop: spacing.xl,
-  },
-  // Rows sit straight on the page, separated by hairlines — Base's list.
-  card: {},
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    minHeight: 64,
-    paddingVertical: spacing.md,
-  },
-  rowDivider: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.border,
-  },
-  rowText: {
-    flex: 1,
-    gap: 2,
-  },
-  rowLabelLine: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-  },
-  rowLabel: {
-    ...textStyles.labelMedium,
-    color: c.textPrimary,
-  },
-  rowValue: {
-    ...textStyles.paragraphSmall,
-    color: c.textSecondary,
-  },
-  rowValueMuted: {
-    color: c.textMuted,
-  },
-  rowActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  emptyCard: {
-    backgroundColor: c.surfaceMuted,
-    borderRadius: radii.md,
-    padding: spacing.lg,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  emptyText: {
-    ...textStyles.paragraphSmall,
-    color: c.textPrimary,
-    flex: 1,
-  },
-  topBar: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    paddingHorizontal: spacing.screen,
-    paddingTop: spacing.sm,
-  },
-  sheetBody: {
-    paddingBottom: spacing.xl,
-    gap: spacing.lg,
-  },
-  formField: {
-    gap: spacing.sm,
-  },
-  formLabel: {
-    ...textStyles.labelSmall,
-    color: c.textPrimary,
-  },
-  input: {
-    ...textStyles.paragraphMedium,
-    lineHeight: undefined,
-    backgroundColor: c.inputBackground,
-    borderRadius: radii.sm,
-    minHeight: 48,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    color: c.textPrimary,
-  },
-  checkboxRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  checkboxLabel: {
-    ...textStyles.paragraphMedium,
-    color: c.textPrimary,
-  },
-  pickerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  pickerText: {
-    ...textStyles.paragraphMedium,
-    color: c.textPrimary,
-  },
-  pickerPlaceholder: {
-    color: c.inputPlaceholder,
-  },
-  option: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: 56,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.border,
-  },
-  optionText: {
-    ...textStyles.labelMedium,
-    color: c.textPrimary,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: c.scrim,
-    justifyContent: "flex-end",
-  },
-  modalContent: {
-    backgroundColor: c.surface,
-    borderTopLeftRadius: radii.lg,
-    borderTopRightRadius: radii.lg,
-    maxHeight: "94%",
-    paddingTop: spacing.lg,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.sm,
-  },
-  modalTitle: {
-    ...textStyles.headingSmall,
-    color: c.textPrimary,
-  },
-  modalBody: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-  },
-  modalNotice: {
-    marginBottom: spacing.lg,
-  },
-});
+    container: {
+      flex: 1,
+      backgroundColor: c.background,
+    },
+    missing: {
+      paddingHorizontal: spacing.screen,
+      marginTop: spacing.xl,
+    },
+    footnote: {
+      ...textStyles.paragraphSmall,
+      color: c.textSecondary,
+      paddingHorizontal: spacing.screen,
+      marginTop: spacing.xl,
+    },
+  });

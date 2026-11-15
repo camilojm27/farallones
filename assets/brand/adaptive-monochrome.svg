@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Android themed-icon layer: the same mark in one ink on transparent. The
+     launcher only reads the alpha and tints it. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect x="332" y="395" width="360" height="97.2" rx="25.2" fill="#FFFFFF"/>
+  <rect x="332" y="531.8" width="360" height="97.2" rx="25.2" fill="#FFFFFF"/>
+</svg>

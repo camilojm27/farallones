@@ -5,6 +5,7 @@ import EditCommunityScreen from '../../app/(tabs)/(home,events,communities,profi
 
 const mockUpdate = jest.fn();
 const mockBack = jest.fn();
+const mockToast = jest.fn();
 const mockCommunity = { name: 'Andes', description: 'Hiking', slug: 'andes', visibility: 'public_request', avatar_url: 'https://images.test/avatar.jpg', viewer: { is_owner: false, can_edit: true } };
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ slug: 'andes' }), useRouter: () => ({ back: mockBack }) }));
@@ -27,11 +28,11 @@ jest.mock('../FormTextField', () => ({ __esModule: true, default: ({ label, ...p
     const { TextInput } = jest.requireActual('react-native');
     return <TextInput accessibilityLabel={label} {...props} />;
 } }));
-jest.mock('../ui', () => ({ ScreenHeader: () => null, Button: ({ title, onPress, disabled }: any) => {
+jest.mock('../ui', () => ({ ScreenHeader: () => null, Notice: () => null, Skeleton: () => null, Avatar: () => null, useToast: () => ({ show: mockToast }), Button: ({ title, onPress, disabled }: any) => {
     const { Pressable, Text } = jest.requireActual('react-native');
     return <Pressable onPress={onPress} disabled={disabled}><Text>{title}</Text></Pressable>;
 } }));
-jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }: any) => children }));
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }: any) => children, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 beforeEach(() => { jest.clearAllMocks(); jest.spyOn(Alert, 'alert').mockImplementation(() => {}); mockUpdate.mockResolvedValue(mockCommunity); });
 afterEach(() => jest.restoreAllMocks());
@@ -43,6 +44,7 @@ it('allows an administrator with can_edit to remove an existing avatar', async (
     await fireEvent.press(screen.getByText('editCommunity.submit'));
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ avatar_key: null })));
     expect(mockBack).toHaveBeenCalled();
+    expect(mockToast).toHaveBeenCalledWith('editCommunity.saved');
 });
 
 it('preserves existing images when only text changes', async () => {

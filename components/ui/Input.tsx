@@ -24,9 +24,10 @@ interface InputProps extends TextInputProps {
 }
 
 /**
- * Base's text field: a flat gray fill with no resting border. Focus and error
- * draw a 2px rule; the rule is always there in the fill color so nothing
- * shifts when it lights up.
+ * The text field (guide, section 5): a white field, 56 high, corner 16, with
+ * a 1.5px strong border at rest and a 2px Montaña rule on focus (red on
+ * error). The inner padding gives back the extra half point, so the text
+ * never shifts when the rule thickens.
  */
 export function Input({
   label,
@@ -54,7 +55,7 @@ export function Input({
         ]}
       >
         <TextInput
-          style={[styles.textInput, style]}
+          style={[styles.textInput, (isFocused || !!error) && styles.textInputThick, style]}
           autoCapitalize="none"
           secureTextEntry={isPassword && !isPasswordVisible}
           onFocus={(e) => {
@@ -95,6 +96,10 @@ export function Input({
   );
 }
 
+const FIELD_HEIGHT = 56;
+const REST_BORDER = 1.5;
+const FOCUS_BORDER = 2;
+
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     container: {
@@ -108,27 +113,34 @@ const makeStyles = (c: ThemeTokens) =>
     inputContainer: {
       flexDirection: "row",
       alignItems: "center",
+      minHeight: FIELD_HEIGHT,
       backgroundColor: c.inputBackground,
-      borderRadius: radii.sm,
+      borderRadius: radii.field,
       borderColor: c.inputBorder,
-      borderWidth: 2,
+      borderWidth: REST_BORDER,
     },
     inputFocused: {
       borderColor: c.inputBorderFocused,
+      borderWidth: FOCUS_BORDER,
     },
     inputError: {
       borderColor: c.dangerText,
+      borderWidth: FOCUS_BORDER,
     },
     textInput: {
       ...textStyles.paragraphMedium,
+      fontSize: 17,
       lineHeight: undefined,
       flex: 1,
-      minHeight: 48,
-      paddingHorizontal: spacing.md,
+      minHeight: FIELD_HEIGHT - REST_BORDER * 2,
+      paddingHorizontal: spacing.lg,
       color: c.textPrimary,
     },
+    textInputThick: {
+      paddingHorizontal: spacing.lg - (FOCUS_BORDER - REST_BORDER),
+    },
     icon: {
-      paddingHorizontal: spacing.md,
+      paddingHorizontal: spacing.lg,
     },
     messageRow: {
       flexDirection: "row",

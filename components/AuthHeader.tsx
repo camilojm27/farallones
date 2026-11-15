@@ -1,60 +1,17 @@
-import { View, Text, StyleSheet } from "react-native";
-import { Icon, type IconName } from "./ui/Icon";
-import { textStyles } from "../constants/typography";
-import { spacing } from "../constants/spacing";
-import { radii } from "../constants/radii";
-import { useTheme } from "../hooks/useTheme";
+import { Text, StyleSheet, View } from "react-native";
+import { textStyles, DISPLAY_MAX_FONT_SCALE } from "../constants/typography";
 import { useThemedStyles } from "../hooks/useThemedStyles";
 import type { ThemeTokens } from "../theme";
 
-interface AuthHeaderProps {
-  icon: IconName;
-  title: string;
-  subtitle?: string;
-}
-
-/**
- * The top of every auth screen: the brand mark, then a large left-aligned
- * heading — Base's onboarding layout rather than a centered splash.
- */
-export function AuthHeader({ icon, title, subtitle }: AuthHeaderProps) {
-  const { tokens: c } = useTheme();
+export function AuthHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   const styles = useThemedStyles(makeStyles);
-
-  return (
-    <View style={styles.header}>
-      <View style={styles.mark}>
-        <Icon name={icon} size={28} color={c.onBrand} />
-      </View>
-      <Text style={styles.title} accessibilityRole="header">
-        {title}
-      </Text>
-      {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
-    </View>
-  );
+  return <View style={styles.header}>
+    <Text accessibilityRole="header" maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE} style={styles.title}>{title}</Text>
+    {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+  </View>;
 }
-
-const makeStyles = (c: ThemeTokens) =>
-  StyleSheet.create({
-    header: {
-      marginBottom: spacing["2xl"],
-    },
-    mark: {
-      width: 56,
-      height: 56,
-      borderRadius: radii.md,
-      backgroundColor: c.brand,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: spacing.xl,
-    },
-    title: {
-      ...textStyles.headingLarge,
-      color: c.textPrimary,
-    },
-    subtitle: {
-      ...textStyles.paragraphMedium,
-      color: c.textSecondary,
-      marginTop: spacing.sm,
-    },
-  });
+const makeStyles = (c: ThemeTokens) => StyleSheet.create({
+  header: { gap: 12, marginBottom: 24 },
+  title: { ...textStyles.headingSmall, color: c.textPrimary },
+  subtitle: { ...textStyles.paragraphMedium, color: c.textSecondary },
+});

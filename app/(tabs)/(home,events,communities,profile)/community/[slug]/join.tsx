@@ -1,268 +1,203 @@
-import React, { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams, router } from "expo-router";
-import { Icon } from "../../../../../components/ui/Icon";
-import { useTranslation } from "react-i18next";
-import { spacing } from "../../../../../constants/spacing";
-import { textStyles } from "../../../../../constants/typography";
-import { radii } from "../../../../../constants/radii";
-import { Button, Notice, ScreenHeader } from "../../../../../components/ui";
-import { ToggleRow } from "../../../../../components/ToggleRow";
-import { DynamicProfileField } from "../../../../../components/DynamicProfileField";
-import { useCommunityJoinForm, useRequestJoinCommunity } from "../../../../../hooks/useCommunity";
-import { buildExtraData as buildExtraDataFor, fieldId, missingFieldErrors, requiredFieldErrors, type DynamicValue } from "../../../../../utils/joinForm";
-import { useThemedStyles } from "../../../../../hooks/useThemedStyles";
-import { useTheme } from "../../../../../hooks/useTheme";
-import type { ThemeTokens } from "../../../../../theme";
+import React, { useMemo, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { spacing } from '../../../../../constants/spacing';
+import { textStyles } from '../../../../../constants/typography';
+import { radii } from '../../../../../constants/radii';
+import { Avatar, Button, Notice, ScreenHeader, Skeleton, SkeletonRows, useToast } from '../../../../../components/ui';
+import { ToggleRow } from '../../../../../components/ToggleRow';
+import FormTextField from '../../../../../components/FormTextField';
+import { DynamicProfileField } from '../../../../../components/DynamicProfileField';
+import { LoadErrorState } from '../../../../../components/LoadErrorState';
+import { PinnedFooter } from '../../../../../components/communityForm/CommunityFields';
+import { useCommunity, useCommunityJoinForm, useRequestJoinCommunity } from '../../../../../hooks/useCommunity';
+import { buildExtraData, fieldId, missingFieldErrors, requiredFieldErrors, type DynamicValue } from '../../../../../utils/joinForm';
+import { useThemedStyles } from '../../../../../hooks/useThemedStyles';
+import type { ThemeTokens } from '../../../../../theme';
 
+/**
+ * Asking to join a community that reviews who comes in: the community as a
+ * row and what happens next, why the data is asked and who sees it, the
+ * fields, and "Pedir ingreso" pinned at the bottom.
+ */
 export default function CommunityJoinScreen() {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-  const { t } = useTranslation();
-  const { slug } = useLocalSearchParams<{ slug: string }>();
-  const formQuery = useCommunityJoinForm(slug);
-  const requestJoin = useRequestJoinCommunity(slug ?? "");
+    const styles = useThemedStyles(makeStyles);
+    const router = useRouter();
+    const toast = useToast();
+    const { t } = useTranslation();
+    const { slug } = useLocalSearchParams<{ slug: string }>();
+    const formQuery = useCommunityJoinForm(slug);
+    // Already cached when coming from the community: gives the avatar.
+    const communityQuery = useCommunity(slug);
+    const requestJoin = useRequestJoinCommunity(slug ?? '');
 
-  const [message, setMessage] = useState("");
-  const [newsOptIn, setNewsOptIn] = useState(true);
-  const [values, setValues] = useState<Record<string, DynamicValue>>({});
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [generalError, setGeneralError] = useState("");
+    const [message, setMessage] = useState('');
+    const [newsOptIn, setNewsOptIn] = useState(true);
+    const [values, setValues] = useState<Record<string, DynamicValue>>({});
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [generalError, setGeneralError] = useState('');
 
-  const form = formQuery.data;
-  const requirements = useMemo(() => form?.field_requirements ?? [], [form?.field_requirements]);
-  const pendingFields = useMemo(
-    () => requirements.filter((field) => !field.already_satisfied),
-    [requirements],
-  );
-  const satisfiedCount = requirements.length - pendingFields.length;
+    const form = formQuery.data;
+    const requirements = useMemo(() => form?.field_requirements ?? [], [form?.field_requirements]);
+    const pendingFields = useMemo(() => requirements.filter((field) => !field.already_satisfied), [requirements]);
+    const satisfiedCount = requirements.length - pendingFields.length;
 
-  const validate = (): boolean => {
-    const nextErrors = requiredFieldErrors(pendingFields, values, t);
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  };
-
-  const buildExtraData = (): Record<string, unknown> => buildExtraDataFor(pendingFields, values);
-
-  const submit = async () => {
-    if (!validate()) return;
-    setGeneralError("");
-
-    try {
-      await requestJoin.mutateAsync({
-        message: message.trim() || null,
-        extra_data: buildExtraData(),
-        source: "mobile_app",
-        news_opt_in: newsOptIn,
-      });
-      router.replace({
-        pathname: `/community/${slug}` as any,
-        params: { requestSent: "1" },
-      });
-    } catch (err: any) {
-      if (err?.response?.status === 422) {
-        const missing = err.response.data?.missing_fields ?? [];
-        if (Array.isArray(missing) && missing.length > 0) {
-          setErrors(missingFieldErrors(missing, t));
-          setGeneralError(t("join.missingData"));
-          return;
+    const submit = async () => {
+        const nextErrors = requiredFieldErrors(pendingFields, values, t);
+        setErrors(nextErrors);
+        if (Object.keys(nextErrors).length > 0) {
+            setGeneralError(t('join.missingData'));
+            return;
         }
+        setGeneralError('');
 
-        const serverErrors = err.response.data?.errors;
-        setGeneralError(
-          serverErrors
-            ? Object.values(serverErrors).flat().join("\n")
-            : err.response.data?.message ?? t("join.checkData"),
+        try {
+            await requestJoin.mutateAsync({
+                message: message.trim() || null,
+                extra_data: buildExtraData(pendingFields, values),
+                source: 'mobile_app',
+                news_opt_in: newsOptIn,
+            });
+            toast.show(t('join.sent'));
+            if (router.canGoBack()) router.back();
+            else router.replace(`/community/${slug}` as any);
+        } catch (err: any) {
+            const status = err?.response?.status;
+            if (status === 422) {
+                const fieldErrors = missingFieldErrors(err.response.data?.missing_fields, t);
+                if (Object.keys(fieldErrors).length > 0) {
+                    setErrors(fieldErrors);
+                    setGeneralError(t('join.missingData'));
+                    return;
+                }
+                const serverErrors = err.response.data?.errors;
+                setGeneralError(
+                    serverErrors ? Object.values(serverErrors).flat().join('\n') : err.response.data?.message ?? t('join.checkData'),
+                );
+                return;
+            }
+            if (status === 409) {
+                setGeneralError(err.response.data?.message ?? t('join.pendingRequest'));
+                return;
+            }
+            setGeneralError(err?.response?.data?.message ?? t('join.sendError'));
+        }
+    };
+
+    if (formQuery.isLoading) {
+        return (
+            <SafeAreaView style={styles.container} edges={['top']}>
+                <ScreenHeader back title={t('join.title')} size="compact" />
+                <View style={styles.content} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                    <SkeletonRows count={1} leading="community" />
+                    <Skeleton width="90%" height={14} />
+                    <Skeleton height={52} radius={radii.field} />
+                    <Skeleton height={52} radius={radii.field} />
+                    <Skeleton height={112} radius={radii.field} />
+                </View>
+            </SafeAreaView>
         );
-        return;
-      }
-
-      if (err?.response?.status === 409) {
-        setGeneralError(err.response.data?.message ?? t("join.pendingRequest"));
-        return;
-      }
-
-      setGeneralError(err?.response?.data?.message ?? t("join.sendError"));
     }
-  };
 
-  if (formQuery.isLoading) {
+    if (!form) {
+        return (
+            <SafeAreaView style={styles.container} edges={['top']}>
+                <ScreenHeader back title={t('join.title')} size="compact" />
+                <LoadErrorState onRetry={() => void formQuery.refetch()} />
+            </SafeAreaView>
+        );
+    }
+
+    const community = form.community;
+    const avatarUrl = communityQuery.data?.avatar_url;
+
     return (
-      <SafeAreaView style={styles.centered} edges={["top"]}>
-        <ActivityIndicator size="large" color={c.brand} />
-      </SafeAreaView>
+        <SafeAreaView style={styles.container} edges={['top']}>
+            <ScreenHeader back title={t('join.title')} size="compact" />
+
+            <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+                <ScrollView
+                    style={styles.flex}
+                    contentContainerStyle={styles.content}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                >
+                    <View style={styles.communityRow}>
+                        <Avatar name={community.name} source={avatarUrl ? { uri: avatarUrl } : null} size={48} shape="community" />
+                        <View style={styles.communityText}>
+                            <Text style={styles.communityName} numberOfLines={2}>{community.name}</Text>
+                            <Text style={styles.support}>{t('join.nextReview')}</Text>
+                        </View>
+                    </View>
+
+                    {pendingFields.length > 0 ? (
+                        <Text style={styles.why}>
+                            {satisfiedCount > 0
+                                ? `${t('join.whyData', { name: community.name })} ${t('join.progress', { satisfied: satisfiedCount, total: requirements.length, pending: pendingFields.length })}`
+                                : t('join.whyData', { name: community.name })}
+                        </Text>
+                    ) : requirements.length > 0 ? (
+                        <Text style={styles.why}>{t('join.allSet', { name: community.name })}</Text>
+                    ) : null}
+
+                    {generalError ? <Notice kind="negative" message={generalError} /> : null}
+
+                    {pendingFields.length > 0 && (
+                        <View>
+                            {pendingFields.map((field) => {
+                                const id = fieldId(field);
+                                return (
+                                    <DynamicProfileField
+                                        key={id}
+                                        requirement={field}
+                                        value={values[id]}
+                                        onChange={(next) => setValues((prev) => ({ ...prev, [id]: next }))}
+                                        error={errors[id]}
+                                    />
+                                );
+                            })}
+                        </View>
+                    )}
+
+                    <FormTextField
+                        label={t('join.messageLabel')}
+                        value={message}
+                        onChangeText={setMessage}
+                        placeholder={t('join.messagePlaceholder')}
+                        multiline
+                        numberOfLines={4}
+                        style={styles.textArea}
+                    />
+
+                    <ToggleRow icon="megaphone-outline" label={t('join.newsOptIn')} value={newsOptIn} onChange={setNewsOptIn} />
+                </ScrollView>
+
+                <PinnedFooter>
+                    <Button title={t('join.submit')} onPress={() => void submit()} loading={requestJoin.isPending} />
+                </PinnedFooter>
+            </KeyboardAvoidingView>
+        </SafeAreaView>
     );
-  }
-
-  if (!form) {
-    return (
-      <SafeAreaView style={styles.centered} edges={["top"]}>
-        <Icon name="alert-circle-outline" size={40} color={c.textPrimary} />
-        <Text style={styles.emptyTitle}>{t("join.loadError")}</Text>
-        <Button title={t("common.back")} variant="secondary" onPress={() => router.back()} style={styles.centerButton} />
-      </SafeAreaView>
-    );
-  }
-
-  return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScreenHeader back />
-
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.intro}>
-            <Text style={styles.kicker}>{t("join.kicker")}</Text>
-            <Text style={styles.communityName} accessibilityRole="header">{form.community.name}</Text>
-            <Text style={styles.introText}>{t("join.intro")}</Text>
-          </View>
-
-          {requirements.length > 0 && (
-            <Notice
-              kind="positive"
-              message={t("join.progress", {
-                satisfied: satisfiedCount,
-                total: requirements.length,
-                pending: pendingFields.length,
-              })}
-              style={styles.notice}
-            />
-          )}
-
-          {generalError ? (
-            <Notice kind="negative" message={generalError} style={styles.notice} />
-          ) : null}
-
-          {pendingFields.map((field) => {
-            const id = fieldId(field);
-            return (
-              <DynamicProfileField
-                key={id}
-                requirement={field}
-                value={values[id]}
-                onChange={(next) => setValues((prev) => ({ ...prev, [id]: next }))}
-                error={errors[id]}
-              />
-            );
-          })}
-
-          <View style={styles.messageBlock}>
-            <Text style={styles.messageLabel}>{t("join.messageLabel")}</Text>
-            <TextInput
-              style={styles.messageInput}
-              value={message}
-              onChangeText={setMessage}
-              placeholder={t("join.messagePlaceholder")}
-              placeholderTextColor={c.inputPlaceholder}
-              multiline
-              textAlignVertical="top"
-            />
-          </View>
-
-          <ToggleRow
-            icon="megaphone-outline"
-            label={t("join.newsOptIn")}
-            value={newsOptIn}
-            onChange={setNewsOptIn}
-          />
-
-          <Button
-            title={t("join.submit")}
-            variant="primary"
-            onPress={submit}
-            loading={requestJoin.isPending}
-            style={styles.submitButton}
-          />
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
-  );
 }
 
 const makeStyles = (c: ThemeTokens) =>
-  StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: c.background,
-  },
-  flex: {
-    flex: 1,
-  },
-  centered: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.md,
-    padding: spacing.xl,
-    backgroundColor: c.background,
-  },
-  centerButton: {
-    minWidth: 160,
-  },
-  scrollContent: {
-    paddingHorizontal: spacing.screen,
-    paddingBottom: spacing["3xl"],
-  },
-  intro: {
-    marginBottom: spacing.xl,
-  },
-  kicker: {
-    ...textStyles.labelSmall,
-    color: c.brand,
-    marginBottom: spacing.xs,
-  },
-  communityName: {
-    ...textStyles.headingLarge,
-    color: c.textPrimary,
-    marginBottom: spacing.sm,
-  },
-  introText: {
-    ...textStyles.paragraphMedium,
-    color: c.textSecondary,
-  },
-  notice: {
-    marginBottom: spacing.lg,
-  },
-  emptyTitle: {
-    ...textStyles.labelLarge,
-    color: c.textPrimary,
-    textAlign: "center",
-  },
-  messageBlock: {
-    marginTop: spacing.sm,
-    marginBottom: spacing.lg,
-  },
-  messageLabel: {
-    ...textStyles.labelSmall,
-    color: c.textPrimary,
-    marginBottom: spacing.sm,
-  },
-  messageInput: {
-    ...textStyles.paragraphMedium,
-    minHeight: 112,
-    backgroundColor: c.inputBackground,
-    borderRadius: radii.sm,
-    padding: spacing.md,
-    color: c.textPrimary,
-  },
-  submitButton: {
-    marginTop: spacing.sm,
-  },
-});
+    StyleSheet.create({
+        container: { flex: 1, backgroundColor: c.background },
+        flex: { flex: 1 },
+        content: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xl, gap: spacing.lg },
+        communityRow: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.md,
+            paddingBottom: spacing.lg,
+            borderBottomWidth: StyleSheet.hairlineWidth,
+            borderBottomColor: c.border,
+        },
+        communityText: { flex: 1, gap: 2 },
+        communityName: { ...textStyles.labelMedium, color: c.textPrimary },
+        support: { ...textStyles.paragraphSmall, color: c.textSecondary },
+        why: { ...textStyles.paragraphMedium, color: c.textSecondary },
+        textArea: { minHeight: 112, paddingTop: spacing.md, paddingBottom: spacing.md, textAlignVertical: 'top' },
+    });

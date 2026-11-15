@@ -1,6 +1,5 @@
 import { View, Text, StyleSheet, ViewStyle, StyleProp } from "react-native";
 import { textStyles } from "../../constants/typography";
-import { spacing } from "../../constants/spacing";
 import { radii } from "../../constants/radii";
 import { useTheme } from "../../hooks/useTheme";
 import type { ThemeTokens } from "../../theme";
@@ -23,7 +22,7 @@ function getVariant(c: ThemeTokens, variant: BadgeVariant): { bg: string; text: 
     case "error":
       return { bg: c.dangerSubtle, text: c.dangerText };
     case "info":
-      return { bg: c.brandSubtle, text: c.brand };
+      return { bg: c.brandSubtle, text: c.brandStrong };
     case "purple":
       return { bg: c.brand, text: c.onBrand };
     case "highlight":
@@ -33,7 +32,7 @@ function getVariant(c: ThemeTokens, variant: BadgeVariant): { bg: string; text: 
   }
 }
 
-/** Base's badge: a small square-cornered label in sentence case. */
+/** A small pill label in sentence case. */
 export function Badge({ label, variant = "default", style }: BadgeProps) {
   const { tokens } = useTheme();
   const { bg, text: textColor } = getVariant(tokens, variant);
@@ -49,9 +48,9 @@ export function Badge({ label, variant = "default", style }: BadgeProps) {
 
 const styles = StyleSheet.create({
   badge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radii.xs,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: radii.pill,
     alignSelf: "flex-start",
   },
   label: {

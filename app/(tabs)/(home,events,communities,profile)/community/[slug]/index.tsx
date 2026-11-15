@@ -18,7 +18,9 @@ import { useTranslation } from 'react-i18next';
 import { VisibilityBadge } from '../../../../../components/VisibilityBadge';
 import { RoleBadge } from '../../../../../components/RoleBadge';
 import { shareMessage } from '../../../../../utils/share';
-import { Badge, Button, IconButton, ListItem, Notice, SectionHeader } from '../../../../../components/ui';
+import { Avatar, Badge, Button, IconButton, ListItem, Notice, SectionHeader } from '../../../../../components/ui';
+import { DateBlock, RidgeCover } from '../../../../../components/brand';
+import { formatClock } from '../../../../../utils/eventPresentation';
 import { textStyles } from '../../../../../constants/typography';
 import { spacing } from '../../../../../constants/spacing';
 import { radii } from '../../../../../constants/radii';
@@ -34,32 +36,8 @@ import { useThemedStyles } from '../../../../../hooks/useThemedStyles';
 import { useTheme } from '../../../../../hooks/useTheme';
 import type { ThemeTokens } from '../../../../../theme';
 
-function eventLocaleTag() {
-    return i18n.language === 'en' ? 'en-US' : 'es-CO';
-}
-
-function getEventDay(value: string | null | undefined) {
-    if (!value) return '';
-    const date = new Date(value);
-    return date.toLocaleDateString(eventLocaleTag(), { day: 'numeric' });
-}
-
-function getEventMonth(value: string | null | undefined) {
-    if (!value) return '';
-    const date = new Date(value);
-    return date.toLocaleDateString(eventLocaleTag(), { month: 'short' }).toUpperCase().replace('.', '');
-}
-
-function getEventTime(value: string | null | undefined) {
-    if (!value) return '';
-    const date = new Date(value);
-    return date.toLocaleTimeString(eventLocaleTag(), { hour: '2-digit', minute: '2-digit' });
-}
-
 export default function CommunityDetailScreen() {
     const tabBarClearance = useTabBarClearance();
-    // A broken avatar image falls back to the initial rather than an empty hole.
-    const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
     const router = useRouter();
@@ -196,7 +174,7 @@ export default function CommunityDetailScreen() {
                             style={styles.coverImage}
                         />
                     ) : (
-                        <View style={styles.coverPlaceholder} />
+                        <RidgeCover seed={community.id} style={styles.coverImage} />
                     )}
 
                     <SafeAreaView style={styles.headerOverlay} edges={['top']}>
@@ -237,19 +215,12 @@ export default function CommunityDetailScreen() {
 
                 <View style={styles.body}>
                     <View style={styles.avatarContainer}>
-                        {community.avatar_url && community.avatar_url !== failedAvatar ? (
-                            <Image
-                                source={{ uri: community.avatar_url }}
-                                style={styles.avatar}
-                                onError={() => setFailedAvatar(community.avatar_url ?? null)}
-                            />
-                        ) : (
-                            <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                                <Text style={styles.avatarInitial}>
-                                    {community.name?.charAt(0).toUpperCase() ?? '?'}
-                                </Text>
-                            </View>
-                        )}
+                        <Avatar
+                            name={community.name}
+                            source={community.avatar_url ? { uri: community.avatar_url } : null}
+                            size={80}
+                            shape="community"
+                        />
                     </View>
 
                     <Text style={styles.title}>{community.name}</Text>
@@ -287,8 +258,9 @@ export default function CommunityDetailScreen() {
                                 {!viewer?.is_owner && (
                                     <Button
                                         title={t('community.leave')}
-                                        variant="danger"
-                                        size="medium"
+                                        variant="ghost"
+                                        size="small"
+                                        textStyle={styles.leaveText}
                                         onPress={handleLeave}
                                         loading={leave.isPending}
                                         disabled={actionLoading}
@@ -363,14 +335,7 @@ export default function CommunityDetailScreen() {
                                     onPress={() => router.push(`/event/${event.slug}`)}
                                     activeOpacity={0.6}
                                 >
-                                    <View style={styles.eventDateBox}>
-                                        <Text style={styles.eventMonthText}>
-                                            {getEventMonth(event.starts_at)}
-                                        </Text>
-                                        <Text style={styles.eventDayText}>
-                                            {getEventDay(event.starts_at)}
-                                        </Text>
-                                    </View>
+                                    <DateBlock iso={event.starts_at} size="row" tone="muted" />
                                     <View style={styles.eventBody}>
                                         {event.status === 'draft' ? (
                                             <Badge label={t('community.draft')} style={styles.statusBadge} />
@@ -383,29 +348,11 @@ export default function CommunityDetailScreen() {
                                         >
                                             {event.title}
                                         </Text>
-                                        <View style={styles.eventMetaRow}>
-                                            <Text style={styles.eventMetaText}>
-                                                <Icon
-                                                    name="time-outline"
-                                                    size={12}
-                                                    color={c.textSecondary}
-                                                />{' '}
-                                                {getEventTime(event.starts_at)}
-                                            </Text>
-                                            {event.location?.name ? (
-                                                <Text
-                                                    style={[styles.eventMetaText, { flex: 1 }]}
-                                                    numberOfLines={1}
-                                                >
-                                                    <Icon
-                                                        name="location-outline"
-                                                        size={12}
-                                                        color={c.textSecondary}
-                                                    />{' '}
-                                                    {event.location.name}
-                                                </Text>
-                                            ) : null}
-                                        </View>
+                                        <Text style={styles.eventMetaText} numberOfLines={1}>
+                                            {event.location?.name
+                                                ? t('eventCard.whenAt', { time: formatClock(event.starts_at, i18n.language), place: event.location.name })
+                                                : formatClock(event.starts_at, i18n.language)}
+                                        </Text>
                                     </View>
                                     {event.viewer?.can_edit ? (
                                         <IconButton
@@ -447,7 +394,7 @@ const makeStyles = (c: ThemeTokens) =>
         textAlign: 'center',
     },
     cover: {
-        height: 200,
+        height: 240,
         width: '100%',
         backgroundColor: c.brand,
     },
@@ -466,6 +413,10 @@ const makeStyles = (c: ThemeTokens) =>
     headerActions: { flexDirection: 'row', gap: spacing.sm },
     iconButtonSpacer: { width: 40, height: 40 },
     body: {
+        marginTop: -radii.poster,
+        borderTopLeftRadius: radii.sheet,
+        borderTopRightRadius: radii.sheet,
+        backgroundColor: c.background,
         paddingHorizontal: spacing.screen,
     },
     avatarContainer: {
@@ -504,6 +455,7 @@ const makeStyles = (c: ThemeTokens) =>
         color: c.textMuted,
         marginBottom: spacing.xl,
     },
+    leaveText: { color: c.dangerText },
     actionContainer: { gap: spacing.sm, marginBottom: spacing.sm },
     membersRow: {
         borderBottomWidth: StyleSheet.hairlineWidth,

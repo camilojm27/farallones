@@ -181,6 +181,8 @@ export interface EventDetail extends CommunityEvent {
     auto_invite_to_community_on_register?: boolean;
     allow_plus_ones?: boolean;
     allow_waitlist?: boolean;
+    /** People waiting for a seat. */
+    waitlist_count?: number;
     viewer?: {
         is_creator: boolean;
         can_edit: boolean;
@@ -197,6 +199,8 @@ export interface EventDetail extends CommunityEvent {
         status: EventAttendeeStatus;
         verification_status: VerificationStatus;
         review_note?: string | null;
+        /** 1 is next in line; null unless the viewer is on the waitlist. */
+        waitlist_position?: number | null;
     } | null;
 }
 
@@ -283,6 +287,8 @@ export interface JoinRequest {
     source: string | null;
     review_note: string | null;
     created_at: string;
+    /** Who is asking; only the review queue includes it. */
+    user?: { id: number; first_name: string; last_name: string } | null;
 }
 
 // --------------------------------------------------------------------------

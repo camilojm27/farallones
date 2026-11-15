@@ -1,18 +1,12 @@
-import React, { useCallback } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import React, { useCallback, useMemo } from "react";
+import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Button, IconButton, ScreenHeader } from "../../../components/ui";
-import { Icon, type IconName } from "../../../components/ui/Icon";
+import { Button, EmptyState, IconButton, ScreenHeader, SectionHeader, SkeletonRows } from "../../../components/ui";
+import { LoadErrorState } from "../../../components/LoadErrorState";
+import { NotificationRow } from "../../../components/notifications/NotificationRow";
+import { inboxSections, notificationWhen, type InboxGroup } from "../../../components/notifications/inbox";
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
@@ -24,30 +18,34 @@ import { useTabBarClearance } from "../../../hooks/useTabBarClearance";
 import type { ThemeTokens } from "../../../theme";
 import type { AppNotification } from "../../../types";
 import { notificationHref } from "../../../utils/notificationLinks";
-import { formatDateTime } from "../../../utils/formatDate";
 import { spacing } from "../../../constants/spacing";
-import { textStyles } from "../../../constants/typography";
-import { radii } from "../../../constants/radii";
 
-function iconFor(type: string): IconName {
-  if (type.startsWith("transport.")) return "car-outline";
-  if (type.startsWith("community.")) return "people-outline";
-  return "calendar-outline";
-}
+const GROUP_TITLES: Record<InboxGroup, string> = {
+  today: "notifications.groups.today",
+  week: "notifications.groups.week",
+  earlier: "notifications.groups.earlier",
+};
 
-/** FARA-26 — the user's notification inbox. */
+/**
+ * FARA-26 — the inbox. A simple bar with the settings button, "Marcar todo
+ * como leído" only while something is unread, and the notices grouped by
+ * time. Tapping one marks it read and opens what it is about.
+ */
 export default function NotificationsScreen() {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const tabBarClearance = useTabBarClearance();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const inbox = useNotificationInbox();
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
 
-  const items = inbox.data?.pages.flatMap((p) => p.data) ?? [];
+  const items = useMemo(() => inbox.data?.pages.flatMap((p) => p.data) ?? [], [inbox.data]);
   const unreadCount = inbox.data?.pages[0]?.meta.unread_count ?? 0;
+  // Recomputed on each fetch; "hace 2 horas" does not need a ticking clock.
+  const now = useMemo(() => new Date(), [inbox.dataUpdatedAt, i18n.language]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sections = useMemo(() => inboxSections(items, now), [items, now]);
 
   const open = useCallback(
     (n: AppNotification) => {
@@ -63,34 +61,34 @@ export default function NotificationsScreen() {
       title={t("notifications.title")}
       back
       size="compact"
+      style={styles.header}
       actions={
-        <>
-          <IconButton
-            icon="settings-outline"
-            accessibilityLabel={t("notifications.settings.title")}
-            onPress={() => router.push("/notification-settings")}
-          />
-          {unreadCount > 0 && (
-          <Button
-            title={t("notifications.markAllRead")}
-            variant="ghost"
-            size="small"
-            loading={markAllRead.isPending}
-            onPress={() => markAllRead.mutate(items[0]?.id)}
-          />
-          )}
-        </>
+        <IconButton
+          icon="settings-outline"
+          accessibilityLabel={t("notifications.settings.title")}
+          onPress={() => router.push("/notification-settings")}
+        />
       }
     />
   );
+
+  const markAll =
+    unreadCount > 0 ? (
+      <Button
+        title={t("notifications.markAllRead")}
+        variant="ghost"
+        size="small"
+        loading={markAllRead.isPending}
+        onPress={() => markAllRead.mutate(items[0]?.id)}
+        style={styles.markAll}
+      />
+    ) : null;
 
   if (inbox.isLoading) {
     return (
       <SafeAreaView style={styles.container} edges={["top"]}>
         {header}
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={c.brand} />
-        </View>
+        <SkeletonRows count={6} style={styles.padded} />
       </SafeAreaView>
     );
   }
@@ -99,22 +97,24 @@ export default function NotificationsScreen() {
     return (
       <SafeAreaView style={styles.container} edges={["top"]}>
         {header}
-        <View style={styles.centered}>
-          <Icon name="cloud-offline-outline" size={36} color={c.textSecondary} />
-          <Text style={styles.emptyText}>{t("notifications.loadError")}</Text>
-          <Button title={t("notifications.retry")} variant="secondary" onPress={() => void inbox.refetch()} />
-        </View>
+        <LoadErrorState onRetry={() => void inbox.refetch()} />
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <FlatList
-        data={items}
+      <SectionList
+        sections={sections}
         keyExtractor={(n) => n.id}
-        ListHeaderComponent={header}
-        contentContainerStyle={[styles.content, { paddingBottom: tabBarClearance }]}
+        stickySectionHeadersEnabled={false}
+        ListHeaderComponent={
+          <>
+            {header}
+            {markAll}
+          </>
+        }
+        contentContainerStyle={{ paddingBottom: tabBarClearance }}
         refreshControl={
           <RefreshControl
             refreshing={inbox.isRefetching && !inbox.isFetchingNextPage}
@@ -126,19 +126,23 @@ export default function NotificationsScreen() {
           if (inbox.hasNextPage && !inbox.isFetchingNextPage) void inbox.fetchNextPage();
         }}
         onEndReachedThreshold={0.5}
+        renderSectionHeader={({ section }) => (
+          <SectionHeader title={t(GROUP_TITLES[section.key])} style={styles.padded} />
+        )}
+        renderSectionFooter={() => <View style={styles.sectionEnd} />}
         ListEmptyComponent={
-          <View style={styles.centered}>
-            <Icon name="notifications-outline" size={36} color={c.textSecondary} />
-            <Text style={styles.emptyTitle}>{t("notifications.emptyTitle")}</Text>
-            <Text style={styles.emptyText}>{t("notifications.emptyBody")}</Text>
-          </View>
+          <EmptyState
+            title={t("notifications.emptyTitle")}
+            message={t("notifications.emptyBody")}
+            style={styles.padded}
+          />
         }
         ListFooterComponent={
           inbox.isFetchingNextPage ? (
             <ActivityIndicator style={styles.footer} color={c.brand} />
           ) : inbox.isFetchNextPageError ? (
             <Button
-              title={t("notifications.retry")}
+              title={t("notifications.loadMore")}
               variant="ghost"
               style={styles.footer}
               onPress={() => void inbox.fetchNextPage()}
@@ -146,22 +150,9 @@ export default function NotificationsScreen() {
           ) : undefined
         }
         renderItem={({ item }) => (
-          <Pressable
-            onPress={() => open(item)}
-            style={({ pressed }) => [styles.row, !item.read_at && styles.rowUnread, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel={`${item.read_at ? "" : t("notifications.unreadA11y") + ", "}${item.title}. ${item.body}`}
-          >
-            <View style={styles.iconWrap}>
-              <Icon name={iconFor(item.type)} size={20} color={c.brand} />
-            </View>
-            <View style={styles.rowText}>
-              <Text style={[styles.rowTitle, !item.read_at && styles.rowTitleUnread]}>{item.title}</Text>
-              <Text style={styles.rowBody}>{item.body}</Text>
-              <Text style={styles.rowMeta}>{formatDateTime(item.created_at)}</Text>
-            </View>
-            {!item.read_at && <View style={styles.unreadDot} />}
-          </Pressable>
+          <View style={styles.padded}>
+            <NotificationRow item={item} when={notificationWhen(item.created_at, now)} onPress={() => open(item)} />
+          </View>
         )}
       />
     </SafeAreaView>
@@ -171,40 +162,9 @@ export default function NotificationsScreen() {
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: c.background },
-    content: { paddingHorizontal: spacing.lg, flexGrow: 1 },
-    centered: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      gap: spacing.sm,
-      paddingVertical: spacing["3xl"],
-      paddingHorizontal: spacing.lg,
-    },
-    emptyTitle: { ...textStyles.labelMedium, color: c.textPrimary, textAlign: "center" },
-    emptyText: { ...textStyles.paragraphSmall, color: c.textSecondary, textAlign: "center" },
+    header: { paddingBottom: spacing.sm },
+    padded: { paddingHorizontal: spacing.screen },
+    markAll: { alignSelf: "flex-start", marginLeft: spacing.screen - spacing.lg },
+    sectionEnd: { height: 1, backgroundColor: c.border, marginHorizontal: spacing.screen },
     footer: { marginVertical: spacing.lg },
-    row: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      gap: spacing.md,
-      padding: spacing.md,
-      borderRadius: radii.md,
-      marginBottom: spacing.sm,
-    },
-    rowUnread: { backgroundColor: c.brandSubtle },
-    pressed: { opacity: 0.7 },
-    iconWrap: {
-      width: 36,
-      height: 36,
-      borderRadius: radii.pill,
-      backgroundColor: c.surfaceMuted,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    rowText: { flex: 1, gap: 2 },
-    rowTitle: { ...textStyles.paragraphSmall, color: c.textPrimary },
-    rowTitleUnread: { ...textStyles.labelSmall, color: c.textPrimary },
-    rowBody: { ...textStyles.paragraphSmall, color: c.textSecondary },
-    rowMeta: { ...textStyles.paragraphXSmall, color: c.textSecondary },
-    unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.highlight, marginTop: spacing.sm },
   });

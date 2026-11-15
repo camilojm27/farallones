@@ -17,15 +17,15 @@ interface TagProps {
 function getVariant(c: ThemeTokens, variant: TagVariant): { bg: string; border: string; text: string } {
   switch (variant) {
     case "outline":
-      return { bg: "transparent", border: c.border, text: c.textPrimary };
+      return { bg: "transparent", border: c.borderStrong, text: c.textPrimary };
     case "selected":
-      return { bg: c.textPrimary, border: c.textPrimary, text: c.textInverse };
+      return { bg: c.inverseSurface, border: c.inverseSurface, text: c.onInverseSurface };
     default:
       return { bg: c.surfaceMuted, border: c.surfaceMuted, text: c.textPrimary };
   }
 }
 
-/** Base's chip: a pill on a flat gray, inverted to ink when selected. */
+/** A chip: a pill on Bruma, outlined, or inverted to Noche when selected. */
 export function Tag({ label, variant = "default", onRemove }: TagProps) {
   const { tokens } = useTheme();
   const { bg, border, text: textColor } = getVariant(tokens, variant);
@@ -47,10 +47,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    paddingHorizontal: spacing.md,
+    minHeight: 32,
+    paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: radii.pill,
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
   label: {
     ...textStyles.labelSmall,

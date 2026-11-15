@@ -17,7 +17,8 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "monochromeImage": "./assets/adaptive-icon-monochrome.png",
+        "backgroundColor": "#1A1226"
       },
       "package": "tech.vestigio.farallones",
       "intentFilters": [
@@ -71,8 +72,13 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
+          "imageWidth": 288,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#1A1226",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#1A1226"
+          }
         }
       ],
       [
@@ -80,6 +86,12 @@
         {
           "photosPermission": "Farallones necesita acceder a tus fotos para que puedas elegir el avatar y la portada de tu comunidad.",
           "cameraPermission": "Farallones necesita la cámara para que puedas tomar la foto de portada de un evento."
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Farallones usa tu calendario para guardar las salidas a las que te inscribes."
         }
       ]
     ],

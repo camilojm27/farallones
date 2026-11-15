@@ -1,4 +1,4 @@
-import { PALETTES, palettes, type ThemeTokens } from '../tokens';
+import { themes, type ThemeTokens } from '../tokens';
 
 /**
  * The semantic roles are three tokens each and the split only holds if the
@@ -58,11 +58,7 @@ function contrast(foreground: string, background: string, surface: string): numb
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-const everyPalette = PALETTES.flatMap((palette) =>
-    (['light', 'dark'] as const).map(
-        (mode) => [`${palette}/${mode}`, palettes[palette][mode]] as const,
-    ),
-);
+const everyMode = (['light', 'dark'] as const).map((mode) => [mode, themes[mode]] as const);
 
 describe('semantic text over its own tint', () => {
     const roles: [keyof ThemeTokens, keyof ThemeTokens][] = [
@@ -71,7 +67,7 @@ describe('semantic text over its own tint', () => {
         ['warningText', 'warningSubtle'],
     ];
 
-    describe.each(everyPalette)('%s', (_name, tokens) => {
+    describe.each(everyMode)('%s', (_name, tokens) => {
         it.each(roles)('%s reads at AA over %s', (text, fill) => {
             const ratio = contrast(tokens[text], tokens[fill], tokens.surface);
 
@@ -81,7 +77,7 @@ describe('semantic text over its own tint', () => {
 });
 
 describe('semantic text over the plain surfaces', () => {
-    describe.each(everyPalette)('%s', (_name, tokens) => {
+    describe.each(everyMode)('%s', (_name, tokens) => {
         it.each(['dangerText', 'successText', 'warningText'] as const)(
             '%s reads at AA over surface and background',
             (text) => {
