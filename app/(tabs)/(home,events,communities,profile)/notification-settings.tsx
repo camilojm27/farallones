@@ -1,75 +1,96 @@
-import React from "react";
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { AppState, Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { Button, Divider, ScreenHeader, SectionHeader } from "../../../components/ui";
-import { Icon, type IconName } from "../../../components/ui/Icon";
+import * as Notifications from "expo-notifications";
+import { Button, ScreenHeader, SectionHeader, SkeletonRows, useToast } from "../../../components/ui";
+import { LoadErrorState } from "../../../components/LoadErrorState";
 import { ToggleRow } from "../../../components/ToggleRow";
 import {
   useNotificationPreferences,
   useUpdateNotificationPreferences,
 } from "../../../hooks/useNotifications";
-import { useTheme } from "../../../hooks/useTheme";
 import { useThemedStyles } from "../../../hooks/useThemedStyles";
 import { useTabBarClearance } from "../../../hooks/useTabBarClearance";
 import type { ThemeTokens } from "../../../theme";
 import type { NotificationCategory, NotificationPreferencesUpdate } from "../../../types";
 import { spacing } from "../../../constants/spacing";
+import { radii } from "../../../constants/radii";
 import { textStyles } from "../../../constants/typography";
 
 const CATEGORIES: {
   key: Exclude<NotificationCategory, "community_news">;
-  icon: IconName;
   label: string;
   hint: string;
 }[] = [
   {
     key: "requests",
-    icon: "checkmark-circle-outline",
     label: "notifications.settings.categories.requests.label",
     hint: "notifications.settings.categories.requests.hint",
   },
   {
     key: "event_changes",
-    icon: "calendar-outline",
     label: "notifications.settings.categories.event_changes.label",
     hint: "notifications.settings.categories.event_changes.hint",
   },
   {
     key: "reminders",
-    icon: "time-outline",
     label: "notifications.settings.categories.reminders.label",
     hint: "notifications.settings.categories.reminders.hint",
   },
   {
     key: "transport",
-    icon: "car-outline",
     label: "notifications.settings.categories.transport.label",
     hint: "notifications.settings.categories.transport.hint",
   },
   {
     key: "organizer",
-    icon: "shield-checkmark-outline",
     label: "notifications.settings.categories.organizer.label",
     hint: "notifications.settings.categories.organizer.hint",
   },
 ];
 
 /**
- * FARA-26 — what the app may send and how. These are app preferences, not
- * the phone's notification permission, and none of them hide inbox history.
+ * Whether the phone itself blocks this app's notifications. Read again each
+ * time the app comes back to the foreground, so returning from the system
+ * settings updates the notice. Null while unknown or on the web.
+ */
+function useSystemPushDenied(): boolean | null {
+  const [denied, setDenied] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (Platform.OS !== "ios" && Platform.OS !== "android") return undefined;
+    const read = () => {
+      Notifications.getPermissionsAsync()
+        .then(({ status }) => setDenied(status === "denied"))
+        .catch(() => setDenied(null));
+    };
+    read();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") read();
+    });
+    return () => sub.remove();
+  }, []);
+  return denied;
+}
+
+/**
+ * FARA-26 — what the app may send and how. One switch per kind of notice,
+ * each saying what stops arriving. If the phone blocks notifications, that is
+ * said first, with the way to the system settings. A failed save reverts the
+ * switch (the hook rolls back) and says so in a toast.
  */
 export default function NotificationSettingsScreen() {
-  const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const tabBarClearance = useTabBarClearance();
   const { t } = useTranslation();
+  const toast = useToast();
   const prefs = useNotificationPreferences();
   const update = useUpdateNotificationPreferences();
+  const systemDenied = useSystemPushDenied();
 
   const save = (change: NotificationPreferencesUpdate) =>
     update.mutate(change, {
-      onError: () => Alert.alert(t("notifications.settings.saveError")),
+      onError: () => toast.show(t("notifications.settings.saveError")),
     });
 
   const header = <ScreenHeader back title={t("notifications.settings.title")} size="compact" />;
@@ -77,10 +98,8 @@ export default function NotificationSettingsScreen() {
   if (prefs.isLoading) {
     return (
       <SafeAreaView style={styles.container} edges={["top"]}>
-        <View style={styles.section}>{header}</View>
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={c.brand} />
-        </View>
+        {header}
+        <SkeletonRows count={5} leading="none" style={styles.section} />
       </SafeAreaView>
     );
   }
@@ -88,12 +107,8 @@ export default function NotificationSettingsScreen() {
   if (!prefs.data) {
     return (
       <SafeAreaView style={styles.container} edges={["top"]}>
-        <View style={styles.section}>{header}</View>
-        <View style={styles.centered}>
-          <Icon name="cloud-offline-outline" size={36} color={c.textSecondary} />
-          <Text style={styles.hint}>{t("notifications.settings.loadError")}</Text>
-          <Button title={t("notifications.retry")} variant="secondary" onPress={() => void prefs.refetch()} />
-        </View>
+        {header}
+        <LoadErrorState onRetry={() => void prefs.refetch()} />
       </SafeAreaView>
     );
   }
@@ -103,55 +118,61 @@ export default function NotificationSettingsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={{ paddingBottom: tabBarClearance }}>
+        {header}
         <View style={styles.section}>
-          {header}
+          {systemDenied && (
+            <View style={styles.systemOff} accessibilityRole="alert">
+              <Text style={styles.systemOffTitle}>{t("notifications.settings.systemOff.title")}</Text>
+              <Text style={styles.systemOffBody}>{t("notifications.settings.systemOff.body")}</Text>
+              <Button
+                title={t("notifications.settings.systemOff.action")}
+                variant="inverse"
+                size="medium"
+                onPress={() => void Linking.openSettings()}
+                style={styles.systemOffAction}
+              />
+            </View>
+          )}
           <Text style={styles.intro}>{t("notifications.settings.intro")}</Text>
 
-          <SectionHeader title={t("notifications.settings.pushSection")} style={styles.sectionHeader} />
+          <SectionHeader title={t("notifications.settings.pushSection")} />
           {CATEGORIES
             // FARA-66 — organizer notices only matter to someone in a community.
             .filter(({ key }) => key !== "organizer" || communities.length > 0)
-            .map(({ key, icon, label, hint }) => (
-            <ToggleRow
-              key={key}
-              icon={icon}
-              label={t(label)}
-              hint={t(hint)}
-              value={categories[key]?.push ?? true}
-              onChange={(push) => save({ categories: { [key]: { push } } })}
-            />
-          ))}
+            .map(({ key, label, hint }) => (
+              <ToggleRow
+                key={key}
+                label={t(label)}
+                hint={t(hint)}
+                value={categories[key]?.push ?? true}
+                onChange={(push) => save({ categories: { [key]: { push } } })}
+              />
+            ))}
 
-          <SectionHeader title={t("notifications.settings.emailSection")} style={styles.sectionHeader} />
+          <SectionHeader title={t("notifications.settings.emailSection")} />
           <ToggleRow
-            icon="mail-outline"
             label={t("notifications.settings.eventChangesEmail.label")}
             hint={t("notifications.settings.eventChangesEmail.hint")}
             value={categories.event_changes.email ?? true}
             onChange={(email) => save({ categories: { event_changes: { email } } })}
           />
-        </View>
 
-        <Divider variant="thick" style={styles.band} />
-
-        <View style={styles.section}>
-          <SectionHeader title={t("notifications.settings.newsSection")} style={styles.sectionHeader} />
-          <Text style={styles.hint}>{t("notifications.settings.newsHint")}</Text>
-          {communities.length === 0 ? (
-            <Text style={styles.empty}>{t("notifications.settings.newsEmpty")}</Text>
-          ) : (
+          <SectionHeader title={t("notifications.settings.newsSection")} />
+          <Text style={styles.hint}>
+            {communities.length === 0 ? t("notifications.settings.newsEmpty") : t("notifications.settings.newsHint")}
+          </Text>
+          {communities.length > 0 && (
             <>
               {communities.map((community) => (
                 <ToggleRow
                   key={community.id}
-                  icon="megaphone-outline"
                   label={community.name}
+                  hint={t("notifications.settings.communityNewsHint")}
                   value={community.news}
                   onChange={(news) => save({ communities: [{ id: community.id, news }] })}
                 />
               ))}
               <ToggleRow
-                icon="notifications-outline"
                 label={t("notifications.settings.categories.community_news.label")}
                 hint={t("notifications.settings.categories.community_news.hint")}
                 value={categories.community_news.push}
@@ -170,11 +191,18 @@ const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: c.background },
     section: { paddingHorizontal: spacing.screen },
-    sectionHeader: { marginTop: spacing.lg },
-    band: { marginTop: spacing.lg },
-    centered: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm, padding: spacing.lg },
-    intro: { ...textStyles.paragraphSmall, color: c.textSecondary, marginTop: spacing.xs },
+    intro: { ...textStyles.paragraphMedium, color: c.textSecondary },
     hint: { ...textStyles.paragraphSmall, color: c.textSecondary, marginBottom: spacing.sm },
-    empty: { ...textStyles.paragraphSmall, color: c.textSecondary, fontStyle: "italic", marginVertical: spacing.sm },
-    footnote: { ...textStyles.paragraphXSmall, color: c.textSecondary, marginTop: spacing.lg },
+    footnote: { ...textStyles.paragraphSmall, color: c.textSecondary, marginTop: spacing.xl },
+    systemOff: {
+      backgroundColor: c.surfaceMuted,
+      borderRadius: radii.card,
+      padding: spacing.xl,
+      gap: spacing.xs,
+      marginBottom: spacing.xl,
+      alignItems: "flex-start",
+    },
+    systemOffTitle: { ...textStyles.labelLarge, color: c.textPrimary },
+    systemOffBody: { ...textStyles.paragraphSmall, color: c.textPrimary },
+    systemOffAction: { marginTop: spacing.md },
   });

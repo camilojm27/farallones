@@ -13,8 +13,9 @@ interface CardProps {
 }
 
 /**
- * Base containers are flat: hierarchy comes from a hairline or a gray fill,
- * never a drop shadow.
+ * Cards are flat (guide, section 5): corner 20, separated from the page by a
+ * 1px border or a Bruma fill, never by a shadow. Elevation is only for what
+ * floats.
  */
 export function Card({ children, onPress, variant = "outlined", style }: CardProps) {
   const styles = useThemedStyles(makeStyles);
@@ -38,7 +39,7 @@ export function Card({ children, onPress, variant = "outlined", style }: CardPro
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     card: {
-      borderRadius: radii.md,
+      borderRadius: radii.card,
       padding: spacing.lg,
     },
     outlined: {

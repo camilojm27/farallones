@@ -1,25 +1,24 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
+    BackHandler,
     KeyboardAvoidingView,
-    Modal,
     Platform,
+    Pressable,
     ScrollView,
     StyleSheet,
-    Switch,
     Text,
-    TouchableOpacity,
     View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Icon, type IconName } from '../../../../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import FormTextField from '../../../../../../components/FormTextField';
+import { ToggleRow } from '../../../../../../components/ToggleRow';
 import { useEvent, useSaveEvent, usePublishEvent } from '../../../../../../hooks/useEvent';
 import { MediaService } from '../../../../../../services/MediaService';
-import { useCommunity } from '../../../../../../hooks/useCommunity';
+import { useCommunity, useCommunityEvents } from '../../../../../../hooks/useCommunity';
 import type { PreparedImage } from '../../../../../../hooks/useImageUpload';
 import i18n from '../../../../../../i18n';
 import type {
@@ -33,14 +32,32 @@ import { useThemedStyles } from '../../../../../../hooks/useThemedStyles';
 import { useTheme } from '../../../../../../hooks/useTheme';
 import type { ThemeTokens } from '../../../../../../theme';
 import { ImagePickerField } from '../../../../../../components/ImagePickerField';
-import { Button, ListItem, ScreenHeader } from '../../../../../../components/ui';
-import { textStyles } from '../../../../../../constants/typography';
+import { Button, ListItem, Sheet } from '../../../../../../components/ui';
+import { Icon, type IconName } from '../../../../../../components/ui/Icon';
+import { DateBlock } from '../../../../../../components/brand';
+import { ProgressMarks, StepFooter, StepTopBar } from '../../../../../../components/eventForm/StepChrome';
+import { SelectCards } from '../../../../../../components/eventForm/SelectCard';
+import { WheelPickerModal } from '../../../../../../components/eventForm/WheelPickerModal';
+import { DISPLAY_MAX_FONT_SCALE, fonts, textStyles } from '../../../../../../constants/typography';
 import { spacing } from '../../../../../../constants/spacing';
 import { radii } from '../../../../../../constants/radii';
-
-// ---------------------------------------------------------------------------
-// Option metadata (icons are static; labels resolve via i18n at render time)
-// ---------------------------------------------------------------------------
+import {
+    composeIso,
+    copyFromEvent,
+    defaultEnd,
+    dayOffset,
+    firstInvalidStep,
+    formatDayBlock,
+    formatTimeOfDay,
+    splitIso,
+    validateStep,
+    type CopySource,
+    type DayParts,
+    type FormStep,
+    type StepErrors,
+    type StepValues,
+    type TimeParts,
+} from '../../../../../../utils/eventForm';
 
 const MODE_META: { value: EventMode; titleKey: string; icon: IconName }[] = [
     { value: 'in_person', titleKey: 'eventForm.modeInPerson', icon: 'walk-outline' },
@@ -48,39 +65,8 @@ const MODE_META: { value: EventMode; titleKey: string; icon: IconName }[] = [
     { value: 'hybrid', titleKey: 'eventForm.modeHybrid', icon: 'git-merge-outline' },
 ];
 
-function getMonths(): string[] {
-    return i18n.t('eventForm.months', { returnObjects: true }) as unknown as string[];
-}
-
-// ---------------------------------------------------------------------------
-// Date helpers (wall-clock, timezone-agnostic to avoid drift on edit)
-// ---------------------------------------------------------------------------
-
-function pad2(n: number): string {
-    return n < 10 ? `0${n}` : String(n);
-}
-
-type DateParts = { year: number; month: number; day: number; hour: number; minute: number };
-
-function parseIso(value: string | null | undefined): DateParts | null {
-    if (!value) return null;
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return null;
-    return {
-        year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate(),
-        hour: date.getHours(), minute: date.getMinutes(),
-    };
-}
-
-function partsToIso(p: DateParts): string {
-    return new Date(p.year, p.month - 1, p.day, p.hour, p.minute).toISOString();
-}
-
-function formatParts(value: string): string {
-    const p = parseIso(value);
-    if (!p) return '';
-    return `${pad2(p.day)} ${getMonths()[p.month - 1]} ${p.year} · ${pad2(p.hour)}:${pad2(p.minute)}`;
-}
+const STEP_QUESTION_KEYS = ['eventForm.question1', 'eventForm.question2', 'eventForm.question3'] as const;
+const MAX_REPEAT_CHIPS = 5;
 
 // ===========================================================================
 // Screen
@@ -124,6 +110,9 @@ export default function EventFormScreen() {
     );
 }
 
+
+type PickerTarget = 'day' | 'start' | 'end' | null;
+
 function EventForm({
     communitySlug,
     editSlug,
@@ -135,17 +124,20 @@ function EventForm({
     isEdit: boolean;
     event: EventDetail | undefined;
 }) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
+    const { tokens: c } = useTheme();
+    const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
+    const language: string | undefined = i18n.language;
     const saveEvent = useSaveEvent(communitySlug);
     const savedSlug = useRef<string | undefined>(editSlug);
+    const scrollRef = useRef<{ scrollTo: (options: { y: number; animated: boolean }) => void }>(null);
     const [preparedCover, setPreparedCover] = useState<PreparedImage | null>(null);
     const [coverUploading, setCoverUploading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const submitLock = useRef(false);
     const publishEvent = usePublishEvent(communitySlug);
+    const previousEvents = useCommunityEvents(isEdit ? undefined : communitySlug);
 
     const visibilityOptions = [
         { value: 'members_only', title: t('eventForm.visMembersTitle'), subtitle: t('eventForm.visMembersSub') },
@@ -157,6 +149,10 @@ function EventForm({
         { value: 'requires_approval', title: t('eventForm.policyApprovalTitle'), subtitle: t('eventForm.policyApprovalSub') },
     ];
 
+    const initialStart = splitIso(event?.starts_at);
+    const initialEnd = splitIso(event?.ends_at);
+
+    const [step, setStep] = useState<FormStep>(1);
     const [title, setTitle] = useState(event?.title ?? '');
     const [description, setDescription] = useState(event?.description ?? '');
     const [coverKey, setCoverKey] = useState<string | null | undefined>(undefined);
@@ -164,8 +160,12 @@ function EventForm({
     const [locationName, setLocationName] = useState(event?.location?.name ?? '');
     const [locationAddress, setLocationAddress] = useState(event?.location?.address ?? '');
     const [virtualUrl, setVirtualUrl] = useState(event?.virtual_url ?? '');
-    const [startsAt, setStartsAt] = useState(event?.starts_at ?? '');
-    const [endsAt, setEndsAt] = useState(event?.ends_at ?? '');
+    const [day, setDay] = useState<DayParts | null>(initialStart?.day ?? null);
+    const [startTime, setStartTime] = useState<TimeParts | null>(initialStart?.time ?? null);
+    const [endTime, setEndTime] = useState<TimeParts | null>(initialEnd?.time ?? null);
+    const [endDayOffset, setEndDayOffset] = useState(
+        initialStart && initialEnd ? Math.max(0, dayOffset(initialStart.day, initialEnd.day)) : 0,
+    );
     const [visibility, setVisibility] = useState<EventVisibility>((event?.visibility as EventVisibility) ?? 'members_only');
     const [registrationPolicy, setRegistrationPolicy] = useState<EventRegistrationPolicy>(event?.registration_policy ?? 'auto');
     const [autoInvite, setAutoInvite] = useState(!!event?.auto_invite_to_community_on_register);
@@ -173,32 +173,40 @@ function EventForm({
     const [capacity, setCapacity] = useState(event?.capacity != null ? String(event.capacity) : '');
     const [allowWaitlist, setAllowWaitlist] = useState(!!event?.allow_waitlist);
     const [requiresTransport, setRequiresTransport] = useState(!!event?.requires_transport);
-    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [errors, setErrors] = useState<StepErrors>({});
+    const [picker, setPicker] = useState<PickerTarget>(null);
+    const [copiedId, setCopiedId] = useState<number | null>(null);
+    const [discardOpen, setDiscardOpen] = useState(false);
 
     const status = event?.status;
     const isDraft = !isEdit || status === 'draft';
+    const canPublish = isDraft && (!isEdit || !!event?.viewer?.can_publish);
     const showLocation = mode === 'in_person' || mode === 'hybrid';
     const showVirtual = mode === 'virtual' || mode === 'hybrid';
     const showAutoInvite = visibility === 'public_open';
 
-    const validate = (): boolean => {
-        const next: Record<string, string> = {};
-        if (title.trim().length < 2) next.title = t('eventForm.vTitle');
-        if (!startsAt) next.starts_at = t('eventForm.vStart');
-        if (!endsAt) next.ends_at = t('eventForm.vEnd');
-        if (startsAt && endsAt && new Date(endsAt).getTime() <= new Date(startsAt).getTime()) {
-            next.ends_at = t('eventForm.vEndAfter');
-        }
-        if (mode === 'virtual' && !virtualUrl.trim()) {
-            next.virtual_url = t('eventForm.vVirtual');
-        }
-        if (capacityEnabled) {
-            const n = Number(capacity);
-            if (!Number.isInteger(n) || n < 1) next.capacity = t('eventForm.vCapacity');
-        }
-        setErrors(next);
-        return Object.keys(next).length === 0;
-    };
+    const startsAt = composeIso(day, startTime);
+    const endsAt = composeIso(day, endTime, endDayOffset);
+
+    const values: StepValues = { title, day, startTime, endTime, endDayOffset, mode, virtualUrl, capacityEnabled, capacity };
+    const snapshot = JSON.stringify([
+        title, description, mode, locationName, locationAddress, virtualUrl, startsAt, endsAt, visibility,
+        registrationPolicy, autoInvite, capacityEnabled, capacity, allowWaitlist, requiresTransport,
+        coverKey ?? null, preparedCover !== null,
+    ]);
+    const [initialSnapshot] = useState(snapshot);
+    const dirty = snapshot !== initialSnapshot;
+
+    const recentEvents = React.useMemo(
+        () =>
+            [...(previousEvents.data ?? [])]
+                .sort((a, b) => new Date(b.starts_at).getTime() - new Date(a.starts_at).getTime())
+                .slice(0, MAX_REPEAT_CHIPS),
+        [previousEvents.data],
+    );
+
+    const translate = (errs: StepErrors): Record<string, string> =>
+        Object.fromEntries(Object.entries(errs).map(([field, key]) => [field, t(key)]));
 
     const buildPayload = (): EventFormPayload => ({
         title: title.trim(),
@@ -229,8 +237,25 @@ function EventForm({
         }
     };
 
+    /** Validates every step; on a problem, shows it and jumps to the step that has it. */
+    const validateAll = (): boolean => {
+        const first = firstInvalidStep(values);
+        if (first === null) {
+            setErrors({});
+            return true;
+        }
+        setErrors(translate({ ...validateStep(1, values), ...validateStep(2, values), ...validateStep(3, values) }));
+        goTo(first);
+        return false;
+    };
+
+    const goTo = (next: FormStep) => {
+        setStep(next);
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+    };
+
     const save = async (publish: boolean) => {
-        if (submitLock.current || coverUploading || !validate()) return;
+        if (submitLock.current || coverUploading || !validateAll()) return;
         submitLock.current = true;
         setSubmitting(true);
         try {
@@ -257,540 +282,428 @@ function EventForm({
         }
     };
 
-    const handleSaveDraft = () => save(false);
-    const handlePublish = () => save(true);
     const busy = submitting || coverUploading;
 
-    return (
-        <SafeAreaView style={styles.container} edges={['top']}>
-            <ScreenHeader back title={isEdit ? t('eventForm.editTitle') : t('eventForm.newTitle')} size="compact" />
+    const handleNext = () => {
+        const errs = validateStep(step, values);
+        setErrors(translate(errs));
+        if (Object.keys(errs).length === 0 && step < 3) goTo((step + 1) as FormStep);
+    };
 
+    const handleClose = () => {
+        if (dirty) setDiscardOpen(true);
+        else router.back();
+    };
+
+    const handleBack = () => {
+        if (step > 1) goTo((step - 1) as FormStep);
+        else handleClose();
+    };
+
+    // Android hardware back steps back through the flow before leaving it.
+    useEffect(() => {
+        const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+            handleBack();
+            return true;
+        });
+        return () => sub.remove();
+    });
+
+    const applyCopy = (source: CopySource, id: number) => {
+        const copy = copyFromEvent(source);
+        setCopiedId(id);
+        setTitle(copy.title);
+        setDescription(copy.description);
+        setMode(copy.mode);
+        setLocationName(copy.locationName);
+        setLocationAddress(copy.locationAddress);
+        setVisibility(copy.visibility);
+        setRegistrationPolicy(copy.registrationPolicy);
+        setCapacityEnabled(copy.capacityEnabled);
+        setCapacity(copy.capacity);
+        setAllowWaitlist(copy.allowWaitlist);
+        setRequiresTransport(copy.requiresTransport);
+        // The date stays as the user left it (empty on a fresh form).
+        setStartTime(copy.startTime);
+        setEndTime(copy.endTime);
+        setEndDayOffset(copy.endDayOffset);
+        setErrors({});
+    };
+
+    const pickStart = (time: TimeParts) => {
+        setStartTime(time);
+        if (!endTime) {
+            const end = defaultEnd(time);
+            setEndTime(end.time);
+            setEndDayOffset(end.offsetDays);
+        }
+        setPicker(null);
+    };
+
+    const pickEnd = (time: TimeParts) => {
+        setEndTime(time);
+        if (endDayOffset <= 1) {
+            const overnight = startTime && time.hour * 60 + time.minute <= startTime.hour * 60 + startTime.minute;
+            setEndDayOffset(overnight ? 1 : 0);
+        }
+        setPicker(null);
+    };
+
+    const stepError = (field: string) => (errors[field] ? [errors[field]] : []);
+
+    const renderStep1 = () => (
+        <>
+            {!isEdit && recentEvents.length > 0 && (
+                <View style={styles.group}>
+                    <Text style={styles.supportText}>{t('eventForm.repeatLabel')}</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow} keyboardShouldPersistTaps="handled">
+                        {recentEvents.map((past) => {
+                            const selected = copiedId === past.id;
+                            return (
+                                <Pressable
+                                    key={past.id}
+                                    accessibilityRole="button"
+                                    accessibilityState={{ selected }}
+                                    style={[styles.repeatChip, selected && styles.repeatChipSelected]}
+                                    onPress={() => applyCopy(past as CopySource, past.id)}
+                                >
+                                    <Text style={[styles.repeatChipText, selected && styles.repeatChipTextSelected]} numberOfLines={1}>
+                                        {past.title}
+                                    </Text>
+                                </Pressable>
+                            );
+                        })}
+                    </ScrollView>
+                </View>
+            )}
+
+            <FormTextField
+                label={t('eventForm.titleLabel')}
+                value={title}
+                onChangeText={setTitle}
+                placeholder={t('eventForm.titlePlaceholder')}
+                errors={stepError('title')}
+            />
+
+            <View style={styles.group}>
+                <Text style={styles.fieldLabel}>{t('eventForm.departLabel')}</Text>
+                <View style={styles.blocksRow}>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('eventForm.dayBlockA11y', { value: day ? formatDayBlock(day, language).full : t('eventForm.pickDay') })}
+                        style={[styles.bigBlock, styles.dayBlock, errors.starts_at && !day ? styles.blockError : null]}
+                        onPress={() => setPicker('day')}
+                    >
+                        <Text style={styles.dayCaption}>{day ? formatDayBlock(day, language).caption : t('eventForm.pickDay')}</Text>
+                        <Text style={styles.dayNumber} maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}>
+                            {day ? formatDayBlock(day, language).number : '--'}
+                        </Text>
+                    </Pressable>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('eventForm.timeBlockA11y', { value: startTime ? formatTimeOfDay(startTime, language) : t('eventForm.pickTime') })}
+                        style={[styles.bigBlock, styles.timeBlock, errors.starts_at && !startTime ? styles.blockError : null]}
+                        onPress={() => setPicker('start')}
+                    >
+                        <Text style={styles.timeCaption}>{t('eventForm.departAt')}</Text>
+                        <Text
+                            style={styles.timeValue}
+                            maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.6}
+                        >
+                            {startTime ? formatTimeOfDay(startTime, language) : '--:--'}
+                        </Text>
+                    </Pressable>
+                </View>
+                {errors.starts_at ? <Text style={styles.errorText}>{errors.starts_at}</Text> : null}
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('eventForm.endTimeA11y')}
+                    onPress={() => setPicker('end')}
+                    style={styles.endLine}
+                >
+                    <Text style={styles.supportText}>
+                        {endTime
+                            ? t(endDayOffset > 0 ? 'eventForm.returnEstimateNextDay' : 'eventForm.returnEstimate', { time: formatTimeOfDay(endTime, language) })
+                            : t('eventForm.returnEmpty')}
+                    </Text>
+                </Pressable>
+                {errors.ends_at ? <Text style={styles.errorText}>{errors.ends_at}</Text> : null}
+            </View>
+
+            {showLocation && (
+                <>
+                    <FormTextField
+                        label={t('eventForm.meetingPoint')}
+                        value={locationName}
+                        onChangeText={setLocationName}
+                        placeholder={t('eventForm.placePlaceholder')}
+                    />
+                    <FormTextField
+                        label={t('eventForm.addressLabel')}
+                        value={locationAddress}
+                        onChangeText={setLocationAddress}
+                        placeholder={t('eventForm.addressPlaceholder')}
+                    />
+                </>
+            )}
+            {showVirtual && (
+                <FormTextField
+                    label={mode === 'virtual' ? t('eventForm.virtualLinkRequiredLabel') : t('eventForm.virtualLinkLabel')}
+                    value={virtualUrl}
+                    onChangeText={setVirtualUrl}
+                    placeholder="https://meet…"
+                    keyboardType="url"
+                    errors={stepError('virtual_url')}
+                />
+            )}
+
+            <View style={styles.group}>
+                <Text style={styles.fieldLabel}>{t('eventForm.modality')}</Text>
+                <View style={styles.modeRow}>
+                    {MODE_META.map((opt) => {
+                        const selected = mode === opt.value;
+                        return (
+                            <Pressable
+                                key={opt.value}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected }}
+                                style={[styles.modeChip, selected && styles.modeChipSelected]}
+                                onPress={() => setMode(opt.value)}
+                            >
+                                <Icon name={opt.icon} size={18} color={selected ? c.textInverse : c.textPrimary} />
+                                <Text style={[styles.modeChipText, selected && styles.modeChipTextSelected]}>{t(opt.titleKey)}</Text>
+                            </Pressable>
+                        );
+                    })}
+                </View>
+            </View>
+        </>
+    );
+
+    const renderStep2 = () => (
+        <>
+            <View style={styles.group}>
+                <Text style={styles.fieldLabel}>{t('eventForm.visibility')}</Text>
+                <SelectCards options={visibilityOptions} value={visibility} onChange={(v) => setVisibility(v as EventVisibility)} />
+            </View>
+            <View style={styles.group}>
+                <Text style={styles.fieldLabel}>{t('eventForm.registration')}</Text>
+                <SelectCards options={policyOptions} value={registrationPolicy} onChange={(v) => setRegistrationPolicy(v as EventRegistrationPolicy)} />
+            </View>
+            {showAutoInvite && (
+                <ToggleRow icon="person-add-outline" label={t('eventForm.autoInvite')} hint={t('eventForm.autoInviteHint')} value={autoInvite} onChange={setAutoInvite} />
+            )}
+            <ToggleRow icon="people-outline" label={t('eventForm.limitCapacity')} value={capacityEnabled} onChange={setCapacityEnabled} />
+            {capacityEnabled && (
+                <FormTextField
+                    label={t('eventForm.maxSpots')}
+                    value={capacity}
+                    onChangeText={setCapacity}
+                    keyboardType="number-pad"
+                    placeholder="20"
+                    errors={stepError('capacity')}
+                />
+            )}
+            <ToggleRow icon="time-outline" label={t('eventForm.enableWaitlist')} hint={t('eventForm.waitlistHint')} value={allowWaitlist} onChange={setAllowWaitlist} />
+        </>
+    );
+
+    const whoSummary = [
+        visibilityOptions.find((o) => o.value === visibility)?.title,
+        capacityEnabled && capacity ? t('eventForm.summaryCapacity', { n: capacity }) : t('eventForm.summaryNoCapacity'),
+    ].join(' · ');
+
+    const renderStep3 = () => (
+        <>
+            <View style={styles.summaryCard}>
+                <View style={styles.summaryRow}>
+                    {startsAt ? <DateBlock iso={startsAt} size="row" tone="muted" /> : null}
+                    <View style={styles.summaryText}>
+                        <Text style={styles.summaryTitle} numberOfLines={2}>{title.trim()}</Text>
+                        <Text style={styles.summarySub} numberOfLines={1}>
+                            {[startTime ? formatTimeOfDay(startTime, language) : null, showLocation ? locationName.trim() : null].filter(Boolean).join(' · ')}
+                        </Text>
+                    </View>
+                    <Button title={t('common.edit')} variant="ghost" size="small" onPress={() => goTo(1)} />
+                </View>
+                <View style={styles.summaryDivider} />
+                <View style={styles.summaryRow}>
+                    <Text style={[styles.summarySub, styles.summaryText]}>{whoSummary}</Text>
+                    <Button title={t('common.edit')} variant="ghost" size="small" onPress={() => goTo(2)} />
+                </View>
+            </View>
+
+            <FormTextField
+                label={t('eventForm.descriptionLabel')}
+                value={description}
+                onChangeText={setDescription}
+                placeholder={t('eventForm.descriptionPlaceholder')}
+                multiline
+                numberOfLines={4}
+                style={styles.textArea}
+            />
+            <ImagePickerField
+                label={t('eventForm.coverLabel')}
+                purpose="event_cover"
+                event={event?.slug}
+                currentUrl={event?.cover_image_url}
+                onUploadingChange={setCoverUploading}
+                onPreparedChange={!event ? setPreparedCover : undefined}
+                onChange={setCoverKey}
+            />
+            <ToggleRow icon="car-outline" label={t('eventForm.coordinateTransport')} hint={t('eventForm.transportHint')} value={requiresTransport} onChange={setRequiresTransport} />
+            {isEdit ? (
+                <ListItem
+                    leading="options-outline"
+                    title={t('eventForm.configureFields')}
+                    onPress={() => router.push(`/community/${communitySlug}/events/${editSlug}/field-requirements` as any)}
+                />
+            ) : (
+                <Text style={styles.supportText}>{t('eventForm.saveFirstHint')}</Text>
+            )}
+        </>
+    );
+
+    const lastStep = step === 3;
+    const footerHint =
+        step === 1 ? t('eventForm.next2') : step === 2 ? t('eventForm.next3') : t(canPublish ? 'eventForm.nextPublish' : 'eventForm.nextSave');
+    const lastTitle = canPublish ? t('eventForm.publish') : t('eventForm.saveChanges');
+
+    return (
+        <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+            <StepTopBar
+                onClose={handleClose}
+                saveLabel={isDraft ? t('eventForm.saveDraft') : t('eventForm.saveChanges')}
+                onSave={() => save(false)}
+                saveDisabled={busy}
+            />
             <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
                 <ScrollView
+                    ref={(node) => { scrollRef.current = node; }}
+                    style={styles.flex}
                     contentContainerStyle={styles.content}
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
-                    {/* 1. Básicos */}
-                    <SectionCard title={t('eventForm.basics')} icon="information-circle-outline">
-                        <FormTextField
-                            label={t('eventForm.titleLabel')}
-                            value={title}
-                            onChangeText={setTitle}
-                            placeholder={t('eventForm.titlePlaceholder')}
-                            errors={errors.title ? [errors.title] : []}
-                        />
-                        <FormTextField
-                            label={t('eventForm.descriptionLabel')}
-                            value={description}
-                            onChangeText={setDescription}
-                            placeholder={t('eventForm.descriptionPlaceholder')}
-                            multiline
-                            numberOfLines={4}
-                            style={styles.textArea}
-                        />
-                        <ImagePickerField
-                                label={t('eventForm.coverLabel')}
-                                purpose="event_cover"
-                                event={event?.slug}
-                                currentUrl={event?.cover_image_url}
-                                onUploadingChange={setCoverUploading}
-                                onPreparedChange={!event ? setPreparedCover : undefined}
-                                onChange={setCoverKey}
-                            />
-                    </SectionCard>
-
-                    {/* 2. Cuándo y dónde */}
-                    <SectionCard title={t('eventForm.whenWhere')} icon="calendar-outline">
-                        <FieldLabel>{t('eventForm.modality')}</FieldLabel>
-                        <View style={styles.modeRow}>
-                            {MODE_META.map((opt) => {
-                                const selected = mode === opt.value;
-                                return (
-                                    <TouchableOpacity
-                                        key={opt.value}
-                                        style={[styles.modeChip, selected && styles.modeChipSelected]}
-                                        onPress={() => setMode(opt.value)}
-                                        activeOpacity={0.85}
-                                    >
-                                        <Icon
-                                            name={opt.icon}
-                                            size={18}
-                                            color={selected ? c.textInverse : c.textPrimary}
-                                        />
-                                        <Text style={[styles.modeChipText, selected && styles.modeChipTextSelected]}>
-                                            {t(opt.titleKey)}
-                                        </Text>
-                                    </TouchableOpacity>
-                                );
-                            })}
-                        </View>
-
-                        <DateTimeField
-                            label={t('eventForm.startLabel')}
-                            value={startsAt}
-                            onChange={setStartsAt}
-                            error={errors.starts_at}
-                        />
-                        <DateTimeField
-                            label={t('eventForm.endLabel')}
-                            value={endsAt}
-                            onChange={setEndsAt}
-                            error={errors.ends_at}
-                        />
-
-                        {showLocation && (
-                            <>
-                                <FormTextField
-                                    label={t('eventForm.placeLabel')}
-                                    value={locationName}
-                                    onChangeText={setLocationName}
-                                    placeholder={t('eventForm.placePlaceholder')}
-                                />
-                                <FormTextField
-                                    label={t('eventForm.addressLabel')}
-                                    value={locationAddress}
-                                    onChangeText={setLocationAddress}
-                                    placeholder={t('eventForm.addressPlaceholder')}
-                                />
-                            </>
-                        )}
-                        {showVirtual && (
-                            <FormTextField
-                                label={mode === 'virtual' ? t('eventForm.virtualLinkRequiredLabel') : t('eventForm.virtualLinkLabel')}
-                                value={virtualUrl}
-                                onChangeText={setVirtualUrl}
-                                placeholder="https://meet…"
-                                keyboardType="url"
-                                errors={errors.virtual_url ? [errors.virtual_url] : []}
-                            />
-                        )}
-                    </SectionCard>
-
-                    {/* 3. Quién puede ver y registrarse */}
-                    <SectionCard title={t('eventForm.whoCanSee')} icon="eye-outline">
-                        <FieldLabel>{t('eventForm.visibility')}</FieldLabel>
-                        <OptionCards
-                            options={visibilityOptions}
-                            value={visibility}
-                            onChange={(v) => setVisibility(v as EventVisibility)}
-                        />
-                        <FieldLabel>{t('eventForm.registration')}</FieldLabel>
-                        <OptionCards
-                            options={policyOptions}
-                            value={registrationPolicy}
-                            onChange={(v) => setRegistrationPolicy(v as EventRegistrationPolicy)}
-                        />
-                        {showAutoInvite && (
-                            <ToggleRow
-                                label={t('eventForm.autoInvite')}
-                                hint={t('eventForm.autoInviteHint')}
-                                value={autoInvite}
-                                onChange={setAutoInvite}
-                            />
-                        )}
-                    </SectionCard>
-
-                    {/* 4. Capacidad */}
-                    <SectionCard title={t('eventForm.capacity')} icon="people-outline">
-                        <ToggleRow
-                            label={t('eventForm.limitCapacity')}
-                            value={capacityEnabled}
-                            onChange={setCapacityEnabled}
-                        />
-                        {capacityEnabled && (
-                            <FormTextField
-                                label={t('eventForm.maxSpots')}
-                                value={capacity}
-                                onChangeText={setCapacity}
-                                keyboardType="number-pad"
-                                placeholder="20"
-                                errors={errors.capacity ? [errors.capacity] : []}
-                            />
-                        )}
-                        <ToggleRow
-                            label={t('eventForm.enableWaitlist')}
-                            hint={t('eventForm.waitlistHint')}
-                            value={allowWaitlist}
-                            onChange={setAllowWaitlist}
-                        />
-                    </SectionCard>
-
-                    {/* 5. Campos extra requeridos */}
-                    <SectionCard title={t('eventForm.requiredFields')} icon="list-outline">
-                        {isEdit ? (
-                            <ListItem
-                                leading="options-outline"
-                                title={t('eventForm.configureFields')}
-                                onPress={() =>
-                                    router.push(
-                                        `/community/${communitySlug}/events/${editSlug}/field-requirements` as any,
-                                    )
-                                }
-                            />
-                        ) : (
-                            <Text style={styles.hintText}>{t('eventForm.saveFirstHint')}</Text>
-                        )}
-                    </SectionCard>
-
-                    {/* 6. Transporte */}
-                    <SectionCard title={t('eventForm.transport')} icon="car-outline">
-                        <ToggleRow
-                            label={t('eventForm.coordinateTransport')}
-                            hint={t('eventForm.transportHint')}
-                            value={requiresTransport}
-                            onChange={setRequiresTransport}
-                        />
-                    </SectionCard>
-
-                    {/* Actions */}
-                    <View style={styles.actions}>
-                        {isDraft && (!isEdit || event?.viewer?.can_publish) && (
-                            <Button
-                                title={t('eventForm.publish')}
-                                icon="megaphone-outline"
-                                onPress={handlePublish}
-                                disabled={busy}
-                            />
-                        )}
-                        <Button
-                            title={isEdit ? t('eventForm.saveChanges') : t('eventForm.saveDraft')}
-                            variant={isDraft ? 'secondary' : 'primary'}
-                            onPress={handleSaveDraft}
-                            loading={busy}
-                        />
+                    <View style={styles.head}>
+                        <ProgressMarks step={step} />
+                        <Text style={styles.question} accessibilityRole="header" maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}>
+                            {t(STEP_QUESTION_KEYS[step - 1])}
+                        </Text>
                     </View>
+                    {step === 1 ? renderStep1() : step === 2 ? renderStep2() : renderStep3()}
                 </ScrollView>
+                <StepFooter
+                    hint={footerHint}
+                    primaryTitle={lastStep ? lastTitle : t('common.continue')}
+                    primaryVariant={lastStep ? 'primary' : 'inverse'}
+                    onPrimary={lastStep ? () => save(canPublish) : handleNext}
+                    loading={lastStep && busy}
+                    disabled={busy}
+                    onBack={step > 1 ? handleBack : undefined}
+                />
             </KeyboardAvoidingView>
+
+            <WheelPickerModal
+                kind="date"
+                visible={picker === 'day'}
+                title={t('eventForm.dayModalTitle')}
+                value={day}
+                onClose={() => setPicker(null)}
+                onConfirm={(value) => { setDay(value); setPicker(null); }}
+            />
+            <WheelPickerModal
+                kind="time"
+                visible={picker === 'start'}
+                title={t('eventForm.startModalTitle')}
+                value={startTime}
+                onClose={() => setPicker(null)}
+                onConfirm={pickStart}
+            />
+            <WheelPickerModal
+                kind="time"
+                visible={picker === 'end'}
+                title={t('eventForm.endModalTitle')}
+                value={endTime}
+                onClose={() => setPicker(null)}
+                onConfirm={pickEnd}
+            />
+
+            <Sheet visible={discardOpen} onClose={() => setDiscardOpen(false)} title={t('eventForm.discardTitle')}>
+                <Text style={styles.supportText}>{t('eventForm.discardBody')}</Text>
+                <View style={styles.sheetActions}>
+                    <Button title={t('eventForm.discardKeep')} variant="secondary" onPress={() => setDiscardOpen(false)} />
+                    <Button title={t('eventForm.discardConfirm')} variant="danger" onPress={() => { setDiscardOpen(false); router.back(); }} />
+                </View>
+            </Sheet>
         </SafeAreaView>
     );
 }
 
-// ---------------------------------------------------------------------------
-// Building blocks
-// ---------------------------------------------------------------------------
-
-function SectionCard({
-    title,
-    icon,
-    children,
-}: {
-    title: string;
-    icon: IconName;
-    children: React.ReactNode;
-}) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-    return (
-        <View style={styles.card}>
-            <View style={styles.cardHeader}>
-                <Icon name={icon} size={20} color={c.textPrimary} />
-                <Text style={styles.cardTitle} accessibilityRole="header">{title}</Text>
-            </View>
-            {children}
-        </View>
-    );
-}
-
-function FieldLabel({ children }: { children: React.ReactNode }) {
-  const styles = useThemedStyles(makeStyles);
-    return <Text style={styles.fieldLabel}>{children}</Text>;
-}
-
-function OptionCards({
-    options,
-    value,
-    onChange,
-}: {
-    options: { value: string; title: string; subtitle: string }[];
-    value: string;
-    onChange: (value: string) => void;
-}) {
-  const styles = useThemedStyles(makeStyles);
-    return (
-        <View style={styles.optionGroup}>
-            {options.map((opt) => {
-                const selected = value === opt.value;
-                return (
-                    <TouchableOpacity
-                        key={opt.value}
-                        style={[styles.optionCard, selected && styles.optionCardSelected]}
-                        onPress={() => onChange(opt.value)}
-                        activeOpacity={0.85}
-                    >
-                        <View style={styles.radioOuter}>
-                            {selected && <View style={styles.radioInner} />}
-                        </View>
-                        <View style={styles.optionTextWrap}>
-                            <Text style={styles.optionTitle}>{opt.title}</Text>
-                            <Text style={styles.optionSubtitle}>{opt.subtitle}</Text>
-                        </View>
-                    </TouchableOpacity>
-                );
-            })}
-        </View>
-    );
-}
-
-function ToggleRow({
-    label,
-    hint,
-    value,
-    onChange,
-}: {
-    label: string;
-    hint?: string;
-    value: boolean;
-    onChange: (value: boolean) => void;
-}) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-    return (
-        <View style={styles.toggleRow}>
-            <View style={styles.toggleTextWrap}>
-                <Text style={styles.toggleLabel}>{label}</Text>
-                {hint ? <Text style={styles.toggleHint}>{hint}</Text> : null}
-            </View>
-            <Switch
-                value={value}
-                onValueChange={onChange}
-                trackColor={{ true: c.brand, false: c.borderStrong }}
-                thumbColor={c.surface}
-            />
-        </View>
-    );
-}
-
-function DateTimeField({
-    label,
-    value,
-    onChange,
-    error,
-}: {
-    label: string;
-    value: string;
-    onChange: (iso: string) => void;
-    error?: string;
-}) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-    const { t } = useTranslation();
-    const months = getMonths();
-    const [open, setOpen] = useState(false);
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const firstYear = Math.min(currentYear, parseIso(value)?.year ?? currentYear);
-    const years = Array.from({ length: currentYear + 4 - firstYear }, (_, i) => firstYear + i);
-
-    const parsed = parseIso(value);
-    const [draft, setDraft] = useState<DateParts>(
-        parsed ?? {
-            year: currentYear,
-            month: now.getMonth() + 1,
-            day: now.getDate(),
-            hour: 8,
-            minute: 0,
-        },
-    );
-
-    const daysInMonth = new Date(draft.year, draft.month, 0).getDate();
-    const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-    const hours = Array.from({ length: 24 }, (_, i) => i);
-    const minutes = Array.from({ length: 60 }, (_, i) => i);
-
-    const confirm = () => {
-        const safeDay = Math.min(draft.day, daysInMonth);
-        onChange(partsToIso({ ...draft, day: safeDay }));
-        setOpen(false);
-    };
-
-    const handleOpen = () => {
-        const p = parseIso(value);
-        if (p) setDraft(p);
-        setOpen(true);
-    };
-
-    return (
-        <View style={styles.dtWrap}>
-            <FieldLabel>{label}</FieldLabel>
-            <TouchableOpacity
-                accessibilityLabel={label}
-                accessibilityRole="button"
-                style={[styles.dtField, error && styles.dtFieldError]}
-                onPress={handleOpen}
-                activeOpacity={0.7}
-            >
-                <Icon name="calendar-outline" size={18} color={c.textPrimary} />
-                <Text style={[styles.dtValue, !value && styles.dtPlaceholder]}>
-                    {value ? formatParts(value) : t('eventForm.selectDateTime')}
-                </Text>
-                <Icon name="chevron-down" size={18} color={c.textPrimary} />
-            </TouchableOpacity>
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-            <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-                <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setOpen(false)} />
-                <View style={styles.modalSheet}>
-                    <Text style={styles.modalTitle}>{label}</Text>
-                    <View style={styles.wheelRow}>
-                        <Wheel data={days} selected={draft.day} format={pad2} onSelect={(day) => setDraft((d) => ({ ...d, day }))} label={t('eventForm.wheelDay')} />
-                        <Wheel data={months.map((_, i) => i + 1)} selected={draft.month} format={(m) => months[m - 1]} onSelect={(month) => setDraft((d) => ({ ...d, month }))} label={t('eventForm.wheelMonth')} />
-                        <Wheel data={years} selected={draft.year} format={String} onSelect={(year) => setDraft((d) => ({ ...d, year }))} label={t('eventForm.wheelYear')} />
-                        <Wheel data={hours} selected={draft.hour} format={pad2} onSelect={(hour) => setDraft((d) => ({ ...d, hour }))} label={t('eventForm.wheelHour')} />
-                        <Wheel data={minutes} selected={draft.minute} format={pad2} onSelect={(minute) => setDraft((d) => ({ ...d, minute }))} label={t('eventForm.wheelMin')} />
-                    </View>
-                    <Button title={t('eventForm.done')} onPress={confirm} style={styles.modalConfirm} />
-                </View>
-            </Modal>
-        </View>
-    );
-}
-
-function Wheel({
-    data,
-    selected,
-    onSelect,
-    format,
-    label,
-}: {
-    data: number[];
-    selected: number;
-    onSelect: (value: number) => void;
-    format: (value: number) => string;
-    label: string;
-}) {
-  const styles = useThemedStyles(makeStyles);
-    return (
-        <View style={styles.wheel}>
-            <Text style={styles.wheelLabel}>{label}</Text>
-            <ScrollView showsVerticalScrollIndicator={false} style={styles.wheelScroll} nestedScrollEnabled>
-                {data.map((item) => {
-                    const isSel = item === selected;
-                    return (
-                        <TouchableOpacity
-                            key={item}
-                            accessibilityLabel={`${label}: ${format(item)}`}
-                            accessibilityRole="button"
-                            style={[styles.wheelItem, isSel && styles.wheelItemSelected]}
-                            onPress={() => onSelect(item)}
-                        >
-                            <Text style={[styles.wheelItemText, isSel && styles.wheelItemTextSelected]}>
-                                {format(item)}
-                            </Text>
-                        </TouchableOpacity>
-                    );
-                })}
-            </ScrollView>
-        </View>
-    );
-}
-
 const makeStyles = (c: ThemeTokens) =>
-  StyleSheet.create({
-    container: { flex: 1, backgroundColor: c.background },
-    flex: { flex: 1 },
-    centered: { flex: 1, backgroundColor: c.background, alignItems: 'center', justifyContent: 'center' },
-    content: { paddingHorizontal: spacing.screen, paddingBottom: spacing['4xl'] },
-    // Each group of fields is a section on the page, split by a hairline —
-    // no boxed cards.
-    card: {
-        paddingVertical: spacing.xl,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: c.border,
-    },
-    cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.lg },
-    cardTitle: { ...textStyles.headingXSmall, color: c.textPrimary },
-    textArea: { minHeight: 112, paddingTop: spacing.md, paddingBottom: spacing.md, textAlignVertical: 'top' },
-    fieldLabel: { ...textStyles.labelSmall, color: c.textPrimary, marginBottom: spacing.sm },
-    modeRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg },
-    modeChip: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: spacing.xs,
-        minHeight: 44,
-        paddingHorizontal: spacing.sm,
-        borderRadius: radii.pill,
-        backgroundColor: c.surfaceMuted,
-    },
-    modeChipSelected: { backgroundColor: c.textPrimary },
-    modeChipText: { ...textStyles.labelSmall, color: c.textPrimary },
-    modeChipTextSelected: { color: c.textInverse },
-    optionGroup: { gap: spacing.sm, marginBottom: spacing.sm },
-    optionCard: {
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        gap: spacing.md,
-        padding: spacing.lg,
-        borderRadius: radii.md,
-        borderWidth: 2,
-        borderColor: c.surfaceMuted,
-        backgroundColor: c.surfaceMuted,
-    },
-    optionCardSelected: { borderColor: c.brand, backgroundColor: c.surface },
-    radioOuter: {
-        width: 20,
-        height: 20,
-        borderRadius: 10,
-        borderWidth: 2,
-        borderColor: c.textPrimary,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginTop: 2,
-    },
-    radioInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.brand },
-    optionTextWrap: { flex: 1 },
-    optionTitle: { ...textStyles.labelMedium, color: c.textPrimary },
-    optionSubtitle: { ...textStyles.paragraphSmall, color: c.textSecondary, marginTop: 2 },
-    toggleRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: spacing.md,
-        minHeight: 56,
-    },
-    toggleTextWrap: { flex: 1 },
-    toggleLabel: { ...textStyles.labelMedium, color: c.textPrimary },
-    toggleHint: { ...textStyles.paragraphSmall, color: c.textSecondary, marginTop: 2 },
-    hintText: { ...textStyles.paragraphSmall, color: c.textSecondary },
-    dtWrap: { marginBottom: spacing.lg },
-    dtField: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.md,
-        minHeight: 48,
-        borderWidth: 2,
-        borderColor: c.inputBackground,
-        borderRadius: radii.sm,
-        paddingHorizontal: spacing.md,
-        backgroundColor: c.inputBackground,
-    },
-    dtFieldError: { borderColor: c.dangerText },
-    dtValue: { ...textStyles.paragraphMedium, flex: 1, color: c.textPrimary },
-    dtPlaceholder: { color: c.inputPlaceholder },
-    errorText: { ...textStyles.paragraphXSmall, color: c.dangerText, marginTop: spacing.sm },
-    modalOverlay: { flex: 1, backgroundColor: c.scrim },
-    modalSheet: {
-        position: 'absolute',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        backgroundColor: c.surface,
-        borderTopLeftRadius: radii.lg,
-        borderTopRightRadius: radii.lg,
-        padding: spacing.xl,
-        paddingBottom: spacing['3xl'],
-    },
-    modalTitle: { ...textStyles.headingXSmall, color: c.textPrimary, marginBottom: spacing.lg },
-    wheelRow: { flexDirection: 'row', gap: spacing.xs },
-    wheel: { flex: 1, alignItems: 'center' },
-    wheelLabel: { ...textStyles.labelXSmall, color: c.textSecondary, marginBottom: spacing.sm },
-    wheelScroll: { height: 180, width: '100%' },
-    wheelItem: { paddingVertical: spacing.sm, alignItems: 'center', borderRadius: radii.sm },
-    wheelItemSelected: { backgroundColor: c.surfaceMuted },
-    wheelItemText: { ...textStyles.paragraphMedium, color: c.textSecondary },
-    wheelItemTextSelected: { ...textStyles.labelMedium, color: c.textPrimary },
-    modalConfirm: { marginTop: spacing.lg },
-    actions: { gap: spacing.sm, marginTop: spacing.xl },
-});
+    StyleSheet.create({
+        container: { flex: 1, backgroundColor: c.background },
+        flex: { flex: 1 },
+        centered: { flex: 1, backgroundColor: c.background, alignItems: 'center', justifyContent: 'center' },
+        content: { paddingHorizontal: spacing.screen, paddingTop: spacing.sm, paddingBottom: spacing.xl, gap: spacing.lg },
+        head: { gap: spacing.md, marginBottom: spacing.sm },
+        question: { ...textStyles.headingMedium, color: c.textPrimary },
+        group: { gap: spacing.sm },
+        fieldLabel: { ...textStyles.labelSmall, color: c.textPrimary },
+        supportText: { ...textStyles.paragraphSmall, color: c.textSecondary },
+        errorText: { ...textStyles.paragraphXSmall, color: c.dangerText },
+        textArea: { minHeight: 112, paddingTop: spacing.md, paddingBottom: spacing.md, textAlignVertical: 'top' },
+        chipsRow: { gap: spacing.sm },
+        repeatChip: {
+            minHeight: 44,
+            justifyContent: 'center',
+            paddingHorizontal: spacing.lg,
+            borderRadius: radii.pill,
+            borderWidth: 1.5,
+            borderColor: c.borderStrong,
+        },
+        repeatChipSelected: { backgroundColor: c.inverseSurface, borderColor: c.inverseSurface },
+        repeatChipText: { ...textStyles.labelSmall, color: c.textPrimary },
+        repeatChipTextSelected: { color: c.onInverseSurface },
+        blocksRow: { flexDirection: 'row', gap: 10 },
+        bigBlock: { flex: 1, height: 92, borderRadius: radii.card, paddingHorizontal: 18, justifyContent: 'center', gap: 2 },
+        blockError: { borderWidth: 2, borderColor: c.dangerText },
+        dayBlock: { backgroundColor: c.action },
+        timeBlock: { backgroundColor: c.surfaceMuted },
+        dayCaption: { ...textStyles.labelXSmall, fontFamily: fonts.bold, color: c.onAction },
+        dayNumber: { fontFamily: fonts.display, fontSize: 38, lineHeight: 40, color: c.onAction },
+        timeCaption: { ...textStyles.labelXSmall, fontFamily: fonts.bold, color: c.textPrimary },
+        timeValue: { fontFamily: fonts.displayCompact, fontSize: 30, lineHeight: 34, color: c.textPrimary },
+        endLine: { minHeight: 44, justifyContent: 'center' },
+        modeRow: { flexDirection: 'row', gap: spacing.sm },
+        modeChip: {
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: spacing.xs,
+            minHeight: 44,
+            paddingHorizontal: spacing.sm,
+            borderRadius: radii.pill,
+            backgroundColor: c.surfaceMuted,
+        },
+        modeChipSelected: { backgroundColor: c.textPrimary },
+        modeChipText: { ...textStyles.labelSmall, color: c.textPrimary },
+        modeChipTextSelected: { color: c.textInverse },
+        summaryCard: {
+            borderRadius: radii.card,
+            borderWidth: 1,
+            borderColor: c.border,
+            backgroundColor: c.surface,
+            padding: spacing.md,
+        },
+        summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+        summaryText: { flex: 1 },
+        summaryTitle: { ...textStyles.labelMedium, color: c.textPrimary },
+        summarySub: { ...textStyles.paragraphSmall, color: c.textSecondary },
+        summaryDivider: { height: 1, backgroundColor: c.border, marginVertical: spacing.sm },
+        sheetActions: { gap: spacing.sm, marginTop: spacing.lg },
+    });

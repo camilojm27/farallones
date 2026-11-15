@@ -2,7 +2,6 @@ import { Linking, StyleSheet, Text, View, StyleProp, TextStyle, ViewStyle } from
 import { useTranslation } from "react-i18next";
 import { textStyles } from "../constants/typography";
 import { spacing } from "../constants/spacing";
-import { radii } from "../constants/radii";
 import { useThemedStyles } from "../hooks/useThemedStyles";
 import type { ThemeTokens } from "../theme";
 import { dialable, extraDataRows } from "../utils/extraData";
@@ -51,22 +50,22 @@ export function ExtraDataList({
               <Text style={styles.label}>{row.label}</Text>
               {row.parts.map((part) => (
                 <View key={part.key} style={styles.partRow}>
-                  <Text style={styles.label}>{part.label}</Text>
                   {part.phone ? (
-                    <PhoneLink phone={part.value} style={styles.value} />
+                    <PhoneLink phone={part.value} style={styles.label} />
                   ) : (
-                    <Text style={styles.value}>{part.value}</Text>
+                    <Text style={styles.label}>{part.value}</Text>
                   )}
+                  <Text style={styles.value}>{part.label}</Text>
                 </View>
               ))}
             </>
           ) : (
             <View style={styles.inline}>
-              <Text style={styles.label}>{row.label}</Text>
+              {!row.phone && <Text style={styles.label}>{row.value}</Text>}
               {row.phone ? (
-                <PhoneLink phone={row.value ?? ""} style={styles.value} />
+                <View><PhoneLink phone={row.value ?? ""} style={styles.label} /><Text style={styles.value}>{row.label}</Text></View>
               ) : (
-                <Text style={styles.value}>{row.value}</Text>
+                <Text style={styles.value}>{row.label}</Text>
               )}
             </View>
           )}
@@ -79,26 +78,22 @@ export function ExtraDataList({
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     box: {
-      backgroundColor: c.surfaceMuted,
-      borderRadius: radii.md,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs,
+      gap: spacing.xs,
     },
     row: {
       paddingVertical: spacing.sm,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: c.border,
     },
     lastRow: { borderBottomWidth: 0 },
-    inline: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md },
+    inline: { gap: spacing.xs },
     partRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      gap: spacing.md,
+      flexDirection: "column",
+      gap: spacing.xs,
       paddingLeft: spacing.md,
       paddingTop: spacing.xs,
     },
-    label: { ...textStyles.paragraphSmall, color: c.textSecondary, flexShrink: 0 },
-    value: { ...textStyles.labelSmall, color: c.textPrimary, flex: 1, textAlign: "right" },
-    phone: { color: c.brand, textDecorationLine: "underline" },
+    label: { ...textStyles.labelMedium, color: c.textPrimary },
+    value: { ...textStyles.paragraphSmall, color: c.textSecondary },
+    phone: { color: c.brandStrong, textDecorationLine: "underline", minHeight: 48, paddingVertical: spacing.md },
   });

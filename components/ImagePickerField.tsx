@@ -1,13 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { Icon } from "./ui/Icon";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../hooks/useTheme";
@@ -37,9 +29,21 @@ interface Props {
 }
 
 /**
+ * The proportion each cover really has where it is shown big: a community
+ * cover is the full width by 240, an event poster the full width by 400.
+ */
+const COVER_ASPECT: Record<MediaPurpose, number> = {
+  community_cover: 390 / 240,
+  event_cover: 390 / 400,
+  community_avatar: 1,
+};
+const AVATAR_SIZE = 96;
+
+/**
  * Picks an image, shrinks it, uploads it straight to object storage and hands
- * back the key to persist. Shows the freshly picked file immediately so the
- * choice feels applied before the form is even saved.
+ * back the key to persist. Shows the freshly picked file immediately, at the
+ * shape it will have (a wide cover, or the community's rounded square), so
+ * the choice feels applied before the form is even saved.
  */
 export function ImagePickerField({
   label,
@@ -65,6 +69,7 @@ export function ImagePickerField({
 
   const preview = localUri ?? (removed ? null : currentUrl) ?? null;
   const isAvatar = shape === "avatar";
+  const frame = isAvatar ? styles.frameAvatar : [styles.frameCover, { aspectRatio: COVER_ASPECT[purpose] }];
 
   const handlePick = async () => {
     const key = await pick();
@@ -82,50 +87,54 @@ export function ImagePickerField({
     onChange(null);
   };
 
+  const overlay = isUploading ? (
+    <View style={styles.progress} accessibilityLiveRegion="polite">
+      <ActivityIndicator size="small" color={c.onImage} />
+      <Text style={styles.progressText}>{t("image.uploading")}</Text>
+    </View>
+  ) : null;
+
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
 
-      <TouchableOpacity
-        style={[styles.frame, isAvatar ? styles.frameAvatar : styles.frameCover]}
-        onPress={handlePick}
-        disabled={isUploading}
-        activeOpacity={0.8}
-        accessibilityRole="button"
-        accessibilityLabel={preview ? t("image.change") : t("image.choose")}
-      >
-        {preview ? (
-          <Image
-            accessibilityLabel={label}
-            source={{ uri: preview }}
-            style={[styles.image, isAvatar ? styles.frameAvatar : styles.frameCover]}
-          />
-        ) : (
-          <View style={styles.empty}>
-            <Icon name="image-outline" size={isAvatar ? 26 : 32} color={c.textPrimary} />
-            {!isAvatar && <Text style={styles.emptyText}>{t("image.choose")}</Text>}
+      {preview ? (
+        <View style={isAvatar ? styles.avatarRow : null}>
+          <Pressable
+            style={[styles.frame, frame]}
+            onPress={handlePick}
+            disabled={isUploading}
+            accessibilityRole="button"
+            accessibilityLabel={t("image.change")}
+          >
+            <Image accessibilityLabel={label} source={{ uri: preview }} style={[styles.image, frame]} />
+            {overlay}
+          </Pressable>
+
+          <View style={[styles.actions, isAvatar && styles.actionsBeside]}>
+            <Pressable onPress={handlePick} disabled={isUploading} hitSlop={8} accessibilityRole="button" style={styles.textAction}>
+              <Text style={styles.action}>{t("image.change")}</Text>
+            </Pressable>
+            {!isUploading && (
+              <Pressable onPress={handleRemove} hitSlop={8} accessibilityRole="button" style={styles.textAction}>
+                <Text style={styles.action}>{t("image.remove")}</Text>
+              </Pressable>
+            )}
           </View>
-        )}
-
-        {isUploading && (
-          <View style={styles.progress}>
-            <ActivityIndicator color={c.onImage} />
-            <Text style={styles.progressText}>{t("image.uploading")}</Text>
-          </View>
-        )}
-      </TouchableOpacity>
-
-      <View style={styles.actions}>
-        <TouchableOpacity onPress={handlePick} disabled={isUploading} hitSlop={8}>
-          <Text style={styles.action}>{preview ? t("image.change") : t("image.choose")}</Text>
-        </TouchableOpacity>
-
-        {preview && !isUploading && (
-          <TouchableOpacity onPress={handleRemove} hitSlop={8}>
-            <Text style={styles.remove}>{t("image.remove")}</Text>
-          </TouchableOpacity>
-        )}
-      </View>
+        </View>
+      ) : (
+        <Pressable
+          style={({ pressed }) => [styles.empty, pressed && styles.emptyPressed]}
+          onPress={handlePick}
+          disabled={isUploading}
+          accessibilityRole="button"
+          accessibilityLabel={t("image.choose")}
+        >
+          <Text style={styles.emptyText}>{isAvatar ? t("image.emptyAvatar") : t("image.emptyCover")}</Text>
+          <Text style={styles.action}>{t("image.choose")}</Text>
+          {overlay}
+        </Pressable>
+      )}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </View>
@@ -145,53 +154,66 @@ const makeStyles = (c: ThemeTokens) =>
     frame: {
       overflow: "hidden",
       backgroundColor: c.surfaceMuted,
-      alignItems: "center",
-      justifyContent: "center",
     },
     frameCover: {
       width: "100%",
-      aspectRatio: 16 / 9,
-      borderRadius: radii.md,
+      borderRadius: radii.poster,
     },
     frameAvatar: {
-      width: 96,
-      height: 96,
-      borderRadius: radii.lg,
+      width: AVATAR_SIZE,
+      height: AVATAR_SIZE,
+      borderRadius: radii.card,
     },
     image: {
       resizeMode: "cover",
     },
-    empty: {
+    avatarRow: {
+      flexDirection: "row",
       alignItems: "center",
+      gap: spacing.lg,
+    },
+    empty: {
+      overflow: "hidden",
+      borderRadius: radii.card,
+      backgroundColor: c.surfaceMuted,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.lg,
       gap: spacing.sm,
     },
+    emptyPressed: {
+      opacity: 0.85,
+    },
     emptyText: {
-      ...textStyles.labelSmall,
+      ...textStyles.paragraphSmall,
       color: c.textPrimary,
     },
     progress: {
       ...StyleSheet.absoluteFill,
+      flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: spacing.sm,
       backgroundColor: c.overlayOnImage,
     },
     progressText: {
-      ...textStyles.labelXSmall,
+      ...textStyles.labelSmall,
       color: c.onImage,
     },
     actions: {
       flexDirection: "row",
       gap: spacing.xl,
-      marginTop: spacing.md,
+      marginTop: spacing.xs,
+    },
+    actionsBeside: {
+      marginTop: 0,
+    },
+    textAction: {
+      minHeight: 44,
+      justifyContent: "center",
     },
     action: {
       ...textStyles.labelSmall,
-      color: c.brand,
-    },
-    remove: {
-      ...textStyles.labelSmall,
-      color: c.dangerText,
+      color: c.brandStrong,
     },
     error: {
       ...textStyles.paragraphXSmall,

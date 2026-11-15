@@ -4,10 +4,9 @@ import { useColorScheme } from 'react-native';
 import {
     DEFAULT_PREFERENCE,
     loadThemePreference,
-    palettes,
     resolveMode,
     saveThemePreference,
-    type PaletteName,
+    themes,
     type ResolvedMode,
     type ThemeMode,
     type ThemePreference,
@@ -16,21 +15,17 @@ import {
 
 export type ThemeContextValue = {
     tokens: ThemeTokens;
-    palette: PaletteName;
     mode: ThemeMode;
     resolvedMode: ResolvedMode;
     isDark: boolean;
-    setPalette: (palette: PaletteName) => Promise<void>;
     setMode: (mode: ThemeMode) => Promise<void>;
 };
 
 export const ThemeContext = createContext<ThemeContextValue>({
-    tokens: palettes.aventura.light,
-    palette: DEFAULT_PREFERENCE.palette,
+    tokens: themes.light,
     mode: DEFAULT_PREFERENCE.mode,
     resolvedMode: 'light',
     isDark: false,
-    setPalette: async () => {},
     setMode: async () => {},
 });
 
@@ -52,11 +47,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         };
     }, []);
 
-    const setPalette = useCallback(async (palette: PaletteName) => {
-        setPreference((current) => ({ ...(current ?? DEFAULT_PREFERENCE), palette }));
-        await saveThemePreference({ palette });
-    }, []);
-
     const setMode = useCallback(async (mode: ThemeMode) => {
         setPreference((current) => ({ ...(current ?? DEFAULT_PREFERENCE), mode }));
         await saveThemePreference({ mode });
@@ -69,15 +59,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         return {
             // Points straight at the module constant: a stable identity is what
             // makes the style cache in useThemedStyles work.
-            tokens: palettes[current.palette][resolvedMode],
-            palette: current.palette,
+            tokens: themes[resolvedMode],
             mode: current.mode,
             resolvedMode,
             isDark: resolvedMode === 'dark',
-            setPalette,
             setMode,
         };
-    }, [preference, systemScheme, setPalette, setMode]);
+    }, [preference, systemScheme, setMode]);
 
     // Render nothing until the stored preference is known — the native splash
     // covers these milliseconds and the app never flashes the wrong theme.

@@ -1,11 +1,12 @@
-import { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, ScrollView } from "react-native";
+import { useRef, useState } from "react";
+import { View, Text, TextInput, TouchableOpacity, Pressable, StyleSheet, ScrollView } from "react-native";
 import { Icon } from "./ui/Icon";
 import { useTranslation } from "react-i18next";
 import { textStyles } from "../constants/typography";
 import { radii } from "../constants/radii";
 import { spacing } from "../constants/spacing";
-import { Sheet } from "./ui";
+import { Button, Sheet } from "./ui";
+import { ChoiceChips } from "./profile/FormBits";
 import { CountrySelector } from "./CountrySelector";
 import i18n from "../i18n";
 import type { RegistrationRequirement, ProfileFieldDataType } from "../types";
@@ -13,6 +14,7 @@ import { useThemedStyles } from "../hooks/useThemedStyles";
 import { useTheme } from "../hooks/useTheme";
 import type { ThemeTokens } from "../theme";
 import { fieldLabel, profileFieldOptionLabel, shapeKeyLabel } from "../utils/labels";
+import { formatProfileDate } from "../utils/profile";
 
 /**
  * FARA-36 — single render contract for any field coming out of
@@ -36,25 +38,23 @@ function isEnumWithOptions(req: RegistrationRequirement): boolean {
 }
 
 export function DynamicProfileField({ requirement, value, onChange, error }: DynamicProfileFieldProps) {
-  const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const dataType = (requirement.data_type ?? "string") as ProfileFieldDataType | string;
+  const label = fieldLabel(requirement.label, requirement.custom_field_slug ?? undefined);
 
   return (
     <View style={styles.container}>
-      <View style={styles.labelRow}>
-        <Text style={styles.label}>
-          {fieldLabel(requirement.label, requirement.custom_field_slug ?? undefined)}
-          {requirement.is_required && <Text style={styles.required}> *</Text>}
-        </Text>
-        {requirement.is_pii && (
-          <View style={styles.piiBadge}>
-            <Icon name="lock-closed" size={11} color={c.textSecondary} />
-            <Text style={styles.piiText}>{t("dynField.private")}</Text>
-          </View>
-        )}
-      </View>
+      {/* A sheet that already names the field passes an empty label. */}
+      {!!label && (
+        <View style={styles.labelRow}>
+          <Text style={styles.label}>
+            {label}
+            {requirement.is_required && <Text style={styles.required}> *</Text>}
+          </Text>
+          {requirement.is_pii && <Text style={styles.piiText}>{t("dynField.private")}</Text>}
+        </View>
+      )}
 
       {renderInput({ requirement, dataType, value, onChange, error: !!error })}
 
@@ -89,7 +89,7 @@ function renderInput(args: {
         value={typeof value === "string" ? value : null}
         onChange={onChange}
         error={error}
-        label={fieldLabel(requirement.label, requirement.custom_field_slug ?? undefined)}
+        label={fieldLabel(requirement.label, requirement.custom_field_slug ?? undefined) || i18n.t("dynField.selectOption")}
         fieldKey={requirement.field_key}
       />
     );
@@ -212,6 +212,8 @@ function daysInMonth(year: number, month1to12: number): number {
   return new Date(year, month1to12, 0).getDate();
 }
 
+const WHEEL_ITEM_HEIGHT = 40;
+
 interface DatePickerFieldProps {
   value: string;
   onChange: (value: string) => void;
@@ -220,8 +222,10 @@ interface DatePickerFieldProps {
 }
 
 /**
- * JS-only date picker (no native module → no rebuild). Renders a tappable field
- * that opens a Modal with day / month / year columns and writes back YYYY-MM-DD.
+ * A date is chosen by tapping a block, never typed (guide, section 7): the
+ * block shows the day in the person's language ("1 de enero de 1990") and
+ * opens a sheet with day, month and year wheels, like "Crear salida" does.
+ * It writes back YYYY-MM-DD.
  */
 function DatePickerField({ value, onChange, error, validationRules }: DatePickerFieldProps) {
   const { tokens: c } = useTheme();
@@ -237,14 +241,11 @@ function DatePickerField({ value, onChange, error, validationRules }: DatePicker
   const years: number[] = [];
   for (let y = maxYear; y >= minYear; y--) years.push(y);
 
-  const parsed = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  const defaultYear = parsed ? Number(parsed[1]) : currentYear - 25;
-  const defaultMonth = parsed ? Number(parsed[2]) : 1;
-  const defaultDay = parsed ? Number(parsed[3]) : 1;
+  const parsed = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
   const [open, setOpen] = useState(false);
-  const [year, setYear] = useState(defaultYear);
-  const [month, setMonth] = useState(defaultMonth);
-  const [day, setDay] = useState(defaultDay);
+  const [year, setYear] = useState(parsed ? Number(parsed[1]) : currentYear - 25);
+  const [month, setMonth] = useState(parsed ? Number(parsed[2]) : 1);
+  const [day, setDay] = useState(parsed ? Number(parsed[3]) : 1);
 
   const maxDay = daysInMonth(year, month);
   const safeDay = Math.min(day, maxDay);
@@ -257,7 +258,7 @@ function DatePickerField({ value, onChange, error, validationRules }: DatePicker
   };
 
   const handleOpen = () => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
     if (m) {
       setYear(Number(m[1]));
       setMonth(Number(m[2]));
@@ -266,53 +267,45 @@ function DatePickerField({ value, onChange, error, validationRules }: DatePicker
     setOpen(true);
   };
 
+  const shown = parsed ? formatProfileDate(value) : null;
+
   return (
     <>
-      <TouchableOpacity
+      <Pressable
         onPress={handleOpen}
-        activeOpacity={0.7}
-        style={[styles.input, styles.iconInputRow, error && styles.inputError]}
+        accessibilityRole="button"
+        accessibilityLabel={shown ?? t("dynField.chooseDate")}
+        accessibilityHint={t("dynField.selectDate")}
+        style={({ pressed }) => [styles.dateBlock, error && styles.dateBlockError, pressed && styles.pressed]}
       >
-        <Icon name="calendar-outline" size={18} color={c.textPrimary} style={styles.icon} />
-        <Text style={[styles.pickerValue, !value && styles.placeholder]}>
-          {value || t("dynField.datePlaceholder")}
-        </Text>
+        <Icon name="calendar-outline" size={20} color={c.textPrimary} />
+        <Text style={[styles.dateValue, !shown && styles.dateValueEmpty]}>{shown ?? t("dynField.chooseDate")}</Text>
         <Icon name="chevron-down" size={18} color={c.textPrimary} />
-      </TouchableOpacity>
+      </Pressable>
 
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setOpen(false)} />
-        <View style={styles.dateSheet}>
-          <View style={styles.dateHeader}>
-            <Text style={styles.dateTitle}>{t("dynField.selectDate")}</Text>
-          </View>
-          <View style={styles.wheelRow}>
-            <WheelColumn
-              label={t("dynField.day")}
-              items={days.map((d) => ({ key: d, label: String(d) }))}
-              selected={safeDay}
-              onSelect={setDay}
-            />
-            <WheelColumn
-              label={t("dynField.month")}
-              items={monthNames.map((name, i) => ({ key: i + 1, label: name }))}
-              selected={month}
-              onSelect={setMonth}
-            />
-            <WheelColumn
-              label={t("dynField.year")}
-              items={years.map((y) => ({ key: y, label: String(y) }))}
-              selected={year}
-              onSelect={setYear}
-            />
-          </View>
-          <View style={styles.dateActions}>
-            <TouchableOpacity style={styles.dateConfirm} onPress={confirm}>
-              <Text style={styles.dateConfirmText}>{t("dynField.done")}</Text>
-            </TouchableOpacity>
-          </View>
+      <Sheet visible={open} onClose={() => setOpen(false)} title={t("dynField.selectDate")}>
+        <View style={styles.wheelRow}>
+          <WheelColumn
+            label={t("dynField.day")}
+            items={days.map((d) => ({ key: d, label: String(d) }))}
+            selected={safeDay}
+            onSelect={setDay}
+          />
+          <WheelColumn
+            label={t("dynField.month")}
+            items={monthNames.map((name, i) => ({ key: i + 1, label: name }))}
+            selected={month}
+            onSelect={setMonth}
+          />
+          <WheelColumn
+            label={t("dynField.year")}
+            items={years.map((y) => ({ key: y, label: String(y) }))}
+            selected={year}
+            onSelect={setYear}
+          />
         </View>
-      </Modal>
+        <Button title={t("dynField.done")} variant="inverse" onPress={confirm} style={styles.dateConfirm} />
+      </Sheet>
     </>
   );
 }
@@ -326,10 +319,18 @@ interface WheelColumnProps {
 
 function WheelColumn({ label, items, selected, onSelect }: WheelColumnProps) {
   const styles = useThemedStyles(makeStyles);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // Open on the chosen value, with one row of context above it.
+  const showSelected = () => {
+    const index = Math.max(items.findIndex((item) => item.key === selected), 0);
+    scroll.current?.scrollTo({ y: Math.max(index - 1, 0) * WHEEL_ITEM_HEIGHT, animated: false });
+  };
   return (
     <View style={styles.wheelColumn}>
       <Text style={styles.wheelLabel}>{label}</Text>
       <ScrollView
+        ref={scroll}
+        onLayout={showSelected}
         style={styles.wheelScroll}
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled
@@ -337,15 +338,18 @@ function WheelColumn({ label, items, selected, onSelect }: WheelColumnProps) {
         {items.map((item) => {
           const isSelected = item.key === selected;
           return (
-            <TouchableOpacity
+            <Pressable
               key={item.key}
+              accessibilityRole="button"
+              accessibilityLabel={`${label}: ${item.label}`}
+              accessibilityState={{ selected: isSelected }}
               style={[styles.wheelItem, isSelected && styles.wheelItemSelected]}
               onPress={() => onSelect(item.key)}
             >
               <Text style={[styles.wheelItemText, isSelected && styles.wheelItemTextSelected]}>
                 {item.label}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </ScrollView>
@@ -392,7 +396,12 @@ function ArrayTagInput({ value, onChange, error }: ArrayTagInputProps) {
           {value.map((tag, index) => (
             <View key={`${tag}-${index}`} style={styles.chip}>
               <Text style={styles.chipText}>{tag}</Text>
-              <TouchableOpacity onPress={() => remove(index)} hitSlop={6}>
+              <TouchableOpacity
+                onPress={() => remove(index)}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel={t("dynField.removeTag", { tag })}
+              >
                 <Icon name="close" size={14} color={c.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -410,8 +419,8 @@ function ArrayTagInput({ value, onChange, error }: ArrayTagInputProps) {
           returnKeyType="done"
           blurOnSubmit={false}
         />
-        <TouchableOpacity onPress={add} hitSlop={8}>
-          <Icon name="add-circle" size={22} color={c.brand} />
+        <TouchableOpacity onPress={add} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("dynField.addTag")}>
+          <Icon name="add-circle" size={24} color={c.brandStrong} />
         </TouchableOpacity>
       </View>
     </View>
@@ -428,45 +437,58 @@ interface EnumPickerProps {
   fieldKey: string | null;
 }
 
+/** Up to this many options show as chips; more open a sheet. */
+const MAX_CHIP_OPTIONS = 5;
+
 function EnumPicker({ options, value, onChange, error, label, fieldKey }: EnumPickerProps) {
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
+  if (options.length >= 2 && options.length <= MAX_CHIP_OPTIONS) {
+    return (
+      <ChoiceChips
+        label={label}
+        options={options.map((option) => ({ key: option, label: profileFieldOptionLabel(fieldKey, option) }))}
+        value={value}
+        onChange={onChange}
+      />
+    );
+  }
+
   return (
     <>
-      <TouchableOpacity
+      <Pressable
         onPress={() => setOpen(true)}
-        activeOpacity={0.7}
-        style={[styles.input, styles.iconInputRow, error && styles.inputError]}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${value ? profileFieldOptionLabel(fieldKey, value) : t("dynField.selectOption")}`}
+        style={({ pressed }) => [styles.input, styles.iconInputRow, error && styles.inputError, pressed && styles.pressed]}
       >
         <Text style={[styles.pickerValue, !value && styles.placeholder]}>
           {value ? profileFieldOptionLabel(fieldKey, value) : t("dynField.selectOption")}
         </Text>
         <Icon name="chevron-down" size={18} color={c.textPrimary} />
-      </TouchableOpacity>
+      </Pressable>
 
       <Sheet visible={open} onClose={() => setOpen(false)} title={label}>
         <View style={styles.optionList}>
           {options.map((option) => {
             const isSelected = option === value;
             return (
-              <TouchableOpacity
+              <Pressable
                 key={option}
-                style={[styles.option, isSelected && styles.optionSelected]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                style={({ pressed }) => [styles.option, pressed && styles.pressed]}
                 onPress={() => {
                   onChange(option);
                   setOpen(false);
                 }}
               >
-                <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>
-                  {profileFieldOptionLabel(fieldKey, option)}
-                </Text>
-                {isSelected && (
-                  <Icon name="checkmark" size={18} color={c.brand} />
-                )}
-              </TouchableOpacity>
+                <Text style={styles.optionText}>{profileFieldOptionLabel(fieldKey, option)}</Text>
+                {isSelected && <Icon name="checkmark" size={20} color={c.brandStrong} />}
+              </Pressable>
             );
           })}
         </View>
@@ -544,6 +566,7 @@ const makeStyles = (c: ThemeTokens) =>
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: spacing.md,
     marginBottom: spacing.sm,
   },
   label: {
@@ -554,31 +577,23 @@ const makeStyles = (c: ThemeTokens) =>
   required: {
     color: c.dangerText,
   },
-  piiBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    backgroundColor: c.surfaceMuted,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radii.xs,
-  },
   piiText: {
-    ...textStyles.labelXSmall,
+    ...textStyles.paragraphXSmall,
     color: c.textSecondary,
   },
-  // Base's filled field; the 2px rule is always there, in the fill color, so
-  // an error can light it up without shifting the layout.
+  // The same field as components/ui/Input: 56 high, corner 16, a 1.5 px
+  // strong border that turns red on error.
   input: {
     ...textStyles.paragraphMedium,
+    fontSize: 17,
     lineHeight: undefined,
-    minHeight: 48,
+    minHeight: 56,
     backgroundColor: c.inputBackground,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: c.inputBorder,
-    borderRadius: radii.sm,
+    borderRadius: radii.field,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     color: c.textPrimary,
   },
   multiline: {
@@ -591,9 +606,6 @@ const makeStyles = (c: ThemeTokens) =>
   iconInputRow: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  icon: {
-    marginRight: spacing.sm,
   },
   iconInputText: {
     ...textStyles.paragraphMedium,
@@ -610,24 +622,51 @@ const makeStyles = (c: ThemeTokens) =>
   placeholder: {
     color: c.inputPlaceholder,
   },
+  pressed: {
+    opacity: 0.82,
+  },
+  // A date is a tappable Bruma block, like the day block of "Crear salida".
+  dateBlock: {
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.field,
+    backgroundColor: c.surfaceMuted,
+    borderWidth: 1.5,
+    borderColor: c.surfaceMuted,
+  },
+  dateBlockError: {
+    borderColor: c.dangerText,
+  },
+  dateValue: {
+    ...textStyles.labelMedium,
+    flex: 1,
+    color: c.textPrimary,
+  },
+  dateValueEmpty: {
+    ...textStyles.paragraphMedium,
+    color: c.textSecondary,
+  },
+  dateConfirm: {
+    marginTop: spacing.lg,
+    marginBottom: spacing.lg,
+  },
   optionList: {
-    paddingTop: spacing.xs,
+    paddingBottom: spacing.lg,
   },
   option: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     minHeight: 56,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     borderBottomColor: c.border,
   },
-  optionSelected: {},
   optionText: {
     ...textStyles.labelMedium,
     color: c.textPrimary,
-  },
-  optionTextSelected: {
-    color: c.brand,
   },
   structured: {
     gap: spacing.md,
@@ -636,7 +675,7 @@ const makeStyles = (c: ThemeTokens) =>
     gap: spacing.xs,
   },
   subLabel: {
-    ...textStyles.paragraphSmall,
+    ...textStyles.labelSmall,
     color: c.textSecondary,
   },
   placeholderBox: {
@@ -645,7 +684,7 @@ const makeStyles = (c: ThemeTokens) =>
     gap: spacing.md,
     padding: spacing.lg,
     backgroundColor: c.surfaceMuted,
-    borderRadius: radii.md,
+    borderRadius: radii.card,
   },
   placeholderText: {
     ...textStyles.paragraphSmall,
@@ -653,7 +692,7 @@ const makeStyles = (c: ThemeTokens) =>
     color: c.textPrimary,
   },
   error: {
-    ...textStyles.paragraphXSmall,
+    ...textStyles.paragraphSmall,
     color: c.dangerText,
     marginTop: spacing.sm,
   },
@@ -668,7 +707,7 @@ const makeStyles = (c: ThemeTokens) =>
     alignItems: "center",
     gap: spacing.xs,
     backgroundColor: c.surfaceMuted,
-    paddingVertical: 6,
+    minHeight: 36,
     paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
   },
@@ -676,33 +715,9 @@ const makeStyles = (c: ThemeTokens) =>
     ...textStyles.labelSmall,
     color: c.textPrimary,
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: c.scrim,
-  },
-  dateSheet: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: c.surface,
-    borderTopLeftRadius: radii.lg,
-    borderTopRightRadius: radii.lg,
-    paddingBottom: spacing["3xl"],
-  },
-  dateHeader: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.sm,
-  },
-  dateTitle: {
-    ...textStyles.headingXSmall,
-    color: c.textPrimary,
-  },
   wheelRow: {
     flexDirection: "row",
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    gap: spacing.xs,
   },
   wheelColumn: {
     flex: 1,
@@ -718,9 +733,10 @@ const makeStyles = (c: ThemeTokens) =>
     width: "100%",
   },
   wheelItem: {
-    paddingVertical: spacing.sm,
+    height: WHEEL_ITEM_HEIGHT,
     alignItems: "center",
-    borderRadius: radii.sm,
+    justifyContent: "center",
+    borderRadius: radii.field,
   },
   wheelItemSelected: {
     backgroundColor: c.surfaceMuted,
@@ -732,20 +748,5 @@ const makeStyles = (c: ThemeTokens) =>
   wheelItemTextSelected: {
     ...textStyles.labelMedium,
     color: c.textPrimary,
-  },
-  dateActions: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
-  },
-  dateConfirm: {
-    backgroundColor: c.action,
-    minHeight: 56,
-    borderRadius: radii.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dateConfirmText: {
-    ...textStyles.labelMedium,
-    color: c.onAction,
   },
 });

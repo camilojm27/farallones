@@ -16,7 +16,7 @@ import type { ThemeTokens } from "../../theme";
  */
 const TAB_ICONS = {
   home: ["home-outline", "home"],
-  events: ["ticket-outline", "ticket"],
+  events: ["compass-outline", "compass"],
   communities: ["people-outline", "people"],
   profile: ["person-circle-outline", "person-circle"],
 } satisfies Record<string, [IconName, IconName]>;

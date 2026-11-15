@@ -1,49 +1,43 @@
-import React, { useMemo, useRef, useState } from 'react';
-import {
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import FormTextField from '../../../../components/FormTextField';
-import { VisibilityBadge } from '../../../../components/VisibilityBadge';
 import { useCreateCommunity, useUpdateCommunity, useSaveCommunityImages } from '../../../../hooks/useCommunity';
-import { visibilityLabel } from '../../../../utils/labels';
-import type { CommunityVisibility } from '../../../../types';
 import { useThemedStyles } from '../../../../hooks/useThemedStyles';
 import type { ThemeTokens } from '../../../../theme';
-import { Button, ScreenHeader } from '../../../../components/ui';
-import { textStyles } from '../../../../constants/typography';
+import { ConfirmSheet, IconButton, Notice, useToast } from '../../../../components/ui';
+import { ProgressMarks, StepFooter } from '../../../../components/eventForm/StepChrome';
+import { DISPLAY_MAX_FONT_SCALE, textStyles } from '../../../../constants/typography';
 import { spacing } from '../../../../constants/spacing';
-import { radii } from '../../../../constants/radii';
 import { ImagePickerField } from '../../../../components/ImagePickerField';
+import { AccessChoice, NameFields } from '../../../../components/communityForm/CommunityFields';
+import { CommunityPreview } from '../../../../components/communityForm/CommunityPreview';
+import { communitySchema, serverErrorMessage, type CommunityFormValues } from '../../../../components/communityForm/schema';
 import { MediaService } from '../../../../services/MediaService';
 import type { PreparedImage } from '../../../../hooks/useImageUpload';
 
-type FormValues = {
-    name: string;
-    description?: string;
-    visibility: CommunityVisibility;
-};
+type Step = 1 | 2 | 3;
+const QUESTION_KEYS = ['createCommunity.question1', 'createCommunity.question2', 'createCommunity.question3'] as const;
+const HINT_KEYS = ['createCommunity.next2', 'createCommunity.next3', 'createCommunity.nextCreate'] as const;
 
-const VISIBILITY_OPTIONS: { value: CommunityVisibility; subtitleKey: string }[] = [
-    { value: 'public_request', subtitleKey: 'createCommunity.publicSubtitle' },
-    { value: 'private_invite', subtitleKey: 'createCommunity.privateSubtitle' },
-];
+/** A stable sky for the preview while the community has no id yet. */
+function seedFrom(text: string): number {
+    let n = 0;
+    for (let i = 0; i < text.length; i += 1) n = (n * 31 + text.charCodeAt(i)) | 0;
+    return Math.abs(n);
+}
 
+/**
+ * Creating a community, in the step-by-step pattern of "crear salida": one
+ * question per step, "Continuar" in Noche, and Alba only on the last step.
+ */
 export default function CreateCommunityScreen() {
-  const styles = useThemedStyles(makeStyles);
+    const styles = useThemedStyles(makeStyles);
     const router = useRouter();
+    const toast = useToast();
     const { t } = useTranslation();
     const create = useCreateCommunity();
     const attachImages = useSaveCommunityImages();
@@ -51,46 +45,65 @@ export default function CreateCommunityScreen() {
     const update = useUpdateCommunity(createdSlug ?? '');
     const savedSlug = useRef<string | undefined>(undefined);
     const submitLock = useRef(false);
+    const scrollRef = useRef<{ scrollTo: (options: { y: number; animated: boolean }) => void }>(null);
+    const [step, setStep] = useState<Step>(1);
     const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState('');
+    const [discardOpen, setDiscardOpen] = useState(false);
     const [avatar, setAvatar] = useState<PreparedImage | null>(null);
     const [cover, setCover] = useState<PreparedImage | null>(null);
     const [avatarPreparing, setAvatarPreparing] = useState(false);
     const [coverPreparing, setCoverPreparing] = useState(false);
 
-    const schema = useMemo(
-        () =>
-            z.object({
-                name: z
-                    .string()
-                    .min(2, t('createCommunity.vNameMin'))
-                    .max(120, t('createCommunity.vNameMax')),
-                description: z
-                    .string()
-                    .max(5000, t('createCommunity.vTooLong'))
-                    .optional()
-                    .or(z.literal('')),
-                visibility: z.enum(['public_request', 'private_invite']),
-            }),
-        [t]
-    );
-
+    const schema = useMemo(() => communitySchema(t), [t]);
     const {
         control,
         handleSubmit,
-        formState: { errors },
-    } = useForm<FormValues>({
+        trigger,
+        formState: { errors, isDirty },
+    } = useForm<CommunityFormValues>({
         resolver: zodResolver(schema),
-        defaultValues: {
-            name: '',
-            description: '',
-            visibility: 'public_request',
-        },
+        defaultValues: { name: '', description: '', visibility: 'public_request' },
+    });
+    const name = useWatch({ control, name: 'name' }) ?? '';
+    const dirty = isDirty || !!avatar || !!cover;
+    const busy = submitting || avatarPreparing || coverPreparing;
+
+    const goTo = (next: Step) => {
+        setStep(next);
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+    };
+
+    const handleNext = async () => {
+        if (step === 1 && !(await trigger(['name', 'description']))) return;
+        if (step < 3) goTo((step + 1) as Step);
+    };
+
+    const handleClose = () => {
+        if (dirty && !submitting) setDiscardOpen(true);
+        else router.back();
+    };
+
+    const handleBack = () => {
+        if (step > 1) goTo((step - 1) as Step);
+        else handleClose();
+    };
+
+    // Android hardware back steps back through the flow before leaving it.
+    useEffect(() => {
+        const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+            if (discardOpen) return false;
+            handleBack();
+            return true;
+        });
+        return () => sub.remove();
     });
 
-    const onSubmit = async (values: FormValues) => {
+    const onSubmit = async (values: CommunityFormValues) => {
         if (submitLock.current || avatarPreparing || coverPreparing) return;
         submitLock.current = true;
         setSubmitting(true);
+        setSubmitError('');
         try {
             const payload = {
                 name: values.name.trim(),
@@ -100,10 +113,12 @@ export default function CreateCommunityScreen() {
             const community = savedSlug.current
                 ? await update.mutateAsync(payload)
                 : await create.mutateAsync(payload);
+            // Keep the slug at once: a failed image upload can be retried
+            // without creating a second community.
             savedSlug.current = community.slug;
             setCreatedSlug(community.slug);
-            // Media keys require an existing community, so stage the photos
-            // locally and attach them after creation.
+            // Media keys require an existing community, so the photos were
+            // staged locally and are attached now.
             const media: { avatar_key?: string; cover_key?: string } = {};
             for (const [purpose, image, field] of [
                 ['community_avatar', avatar, 'avatar_key'],
@@ -114,192 +129,121 @@ export default function CreateCommunityScreen() {
                 media[field] = await MediaService.upload(signed, image.uri, image.contentType);
             }
             if (Object.keys(media).length) {
-                // The slug is returned by create; the update hook will bind it
-                // on retries, while this first attachment supplies it directly.
                 await attachImages.mutateAsync({ slug: community.slug, payload: media });
             }
+            toast.show(t('createCommunity.created', { name: community.name }));
             router.replace(`/community/${community.slug}`);
         } catch (error: any) {
-            const validationErrors = error?.response?.data?.errors;
-            const message =
-                error?.response?.data?.message ||
-                t('createCommunity.createError');
-            if (validationErrors) {
-                Alert.alert(
-                    t('createCommunity.validationError'),
-                    Object.values(validationErrors).flat().join('\n'),
-                );
-            } else {
-                Alert.alert(t('createCommunity.errorTitle'), message);
-            }
+            setSubmitError(serverErrorMessage(error, t('createCommunity.createError')));
         } finally {
             submitLock.current = false;
             setSubmitting(false);
         }
     };
 
+    const submit = () => {
+        // A field that fails on the last step lives on step 1: go show it.
+        void handleSubmit(onSubmit, () => goTo(1))();
+    };
+
+    const lastStep = step === 3;
+
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
-            <ScreenHeader back title={t('createCommunity.title')} size="compact" />
-
-            <KeyboardAvoidingView
-                style={styles.flex}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            >
+            <View style={styles.topBar}>
+                <IconButton
+                    icon={step > 1 ? 'arrow-back' : 'close'}
+                    variant="plain"
+                    size={48}
+                    onPress={handleBack}
+                    accessibilityLabel={step > 1 ? t('createCommunity.previousStep') : t('createCommunity.closeForm')}
+                />
+            </View>
+            <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
                 <ScrollView
+                    ref={(node) => { scrollRef.current = node; }}
+                    style={styles.flex}
                     contentContainerStyle={styles.content}
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
-                    <Text style={styles.intro}>{t('createCommunity.intro')}</Text>
+                    <View style={styles.head}>
+                        <ProgressMarks step={step} />
+                        <Text style={styles.question} accessibilityRole="header" maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}>
+                            {t(QUESTION_KEYS[step - 1])}
+                        </Text>
+                    </View>
 
-                    <Controller
-                        control={control}
-                        name="name"
-                        render={({ field: { value, onChange, onBlur } }) => (
-                            <FormTextField
-                                label={t('createCommunity.nameLabel')}
-                                placeholder={t('createCommunity.namePlaceholder')}
-                                value={value}
-                                onChangeText={onChange}
-                                onBlur={onBlur}
-                                errors={errors.name ? [errors.name.message!] : []}
-                            />
-                        )}
-                    />
+                    {/* Every step stays mounted so the pickers keep their state. */}
+                    <View style={step === 1 ? styles.step : styles.hidden}>
+                        <NameFields control={control} errors={errors} withPlaceholders />
+                    </View>
+                    <View style={step === 2 ? styles.step : styles.hidden}>
+                        <AccessChoice control={control} />
+                    </View>
+                    <View style={step === 3 ? styles.step : styles.hidden}>
+                        <CommunityPreview
+                            name={name.trim()}
+                            coverUri={cover?.uri ?? null}
+                            avatarUri={avatar?.uri ?? null}
+                            seed={seedFrom(name.trim())}
+                        />
+                        <ImagePickerField
+                            label={t('createCommunity.coverLabel')}
+                            purpose="community_cover"
+                            onPreparedChange={setCover}
+                            onUploadingChange={setCoverPreparing}
+                            onChange={() => {}}
+                        />
+                        <ImagePickerField
+                            label={t('createCommunity.avatarLabel')}
+                            purpose="community_avatar"
+                            shape="avatar"
+                            onPreparedChange={setAvatar}
+                            onUploadingChange={setAvatarPreparing}
+                            onChange={() => {}}
+                        />
+                    </View>
 
-                    <Controller
-                        control={control}
-                        name="description"
-                        render={({ field: { value, onChange, onBlur } }) => (
-                            <FormTextField
-                                label={t('createCommunity.descriptionLabel')}
-                                placeholder={t('createCommunity.descriptionPlaceholder')}
-                                value={value ?? ''}
-                                onChangeText={onChange}
-                                onBlur={onBlur}
-                                multiline
-                                numberOfLines={4}
-                                style={styles.textArea}
-                                errors={
-                                    errors.description ? [errors.description.message!] : []
-                                }
-                            />
-                        )}
-                    />
-
-                    <Text style={styles.sectionLabel}>{t('createCommunity.visibility')}</Text>
-                    <Controller
-                        control={control}
-                        name="visibility"
-                        render={({ field: { value, onChange } }) => (
-                            <View style={styles.visibilityGroup}>
-                                {VISIBILITY_OPTIONS.map((option) => {
-                                    const selected = value === option.value;
-                                    return (
-                                        <TouchableOpacity
-                                            key={option.value}
-                                            style={[
-                                                styles.visibilityCard,
-                                                selected && styles.visibilityCardSelected,
-                                            ]}
-                                            onPress={() => onChange(option.value)}
-                                            activeOpacity={0.7}
-                                        >
-                                            <View style={styles.visibilityCardHeader}>
-                                                <Text style={styles.visibilityTitle}>
-                                                    {visibilityLabel(option.value)}
-                                                </Text>
-                                                <VisibilityBadge
-                                                    visibility={option.value}
-                                                    size="sm"
-                                                />
-                                            </View>
-                                            <Text style={styles.visibilitySubtitle}>
-                                                {t(option.subtitleKey)}
-                                            </Text>
-                                        </TouchableOpacity>
-                                    );
-                                })}
-                            </View>
-                        )}
-                    />
-
-                    <Text style={styles.sectionLabel}>{t('createCommunity.imagesLabel')}</Text>
-                    <ImagePickerField label={t('createCommunity.avatarLabel')} purpose="community_avatar" shape="avatar" onPreparedChange={setAvatar} onUploadingChange={setAvatarPreparing} onChange={() => {}} />
-                    <ImagePickerField label={t('createCommunity.coverLabel')} purpose="community_cover" onPreparedChange={setCover} onUploadingChange={setCoverPreparing} onChange={() => {}} />
-                    <Button
-                        title={t('createCommunity.submit')}
-                        icon="add-circle-outline"
-                        style={styles.submitButton}
-                        // The submit handler owns its own error path; the
-                        // wrapper keeps the touch handler's event out of it.
-                        onPress={() => {
-                            void handleSubmit(onSubmit)();
-                        }}
-                        loading={submitting}
-                        disabled={avatarPreparing || coverPreparing}
-                    />
+                    {submitError ? <Notice kind="negative" message={submitError} /> : null}
                 </ScrollView>
+                <SafeAreaView edges={['bottom']}>
+                    <StepFooter
+                        hint={t(HINT_KEYS[step - 1])}
+                        primaryTitle={lastStep ? t('createCommunity.submit') : t('common.continue')}
+                        primaryVariant={lastStep ? 'primary' : 'inverse'}
+                        onPrimary={lastStep ? submit : () => void handleNext()}
+                        loading={lastStep && submitting}
+                        disabled={busy}
+                        onBack={step > 1 ? handleBack : undefined}
+                    />
+                </SafeAreaView>
             </KeyboardAvoidingView>
+
+            <ConfirmSheet
+                visible={discardOpen}
+                onClose={() => setDiscardOpen(false)}
+                title={t('createCommunity.discardTitle')}
+                message={t('createCommunity.discardBody')}
+                confirmLabel={t('createCommunity.discardConfirm')}
+                confirmVariant="danger"
+                onConfirm={() => {
+                    setDiscardOpen(false);
+                    router.back();
+                }}
+            />
         </SafeAreaView>
     );
 }
 
 const makeStyles = (c: ThemeTokens) =>
-  StyleSheet.create({
-    container: { flex: 1, backgroundColor: c.background },
-    flex: { flex: 1 },
-    centered: {
-        flex: 1,
-        backgroundColor: c.background,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    content: {
-        paddingHorizontal: spacing.screen,
-        paddingBottom: spacing['4xl'],
-    },
-    intro: {
-        ...textStyles.paragraphMedium,
-        color: c.textSecondary,
-        marginBottom: spacing.xl,
-    },
-    textArea: {
-        minHeight: 112,
-        paddingTop: spacing.md,
-        paddingBottom: spacing.md,
-        textAlignVertical: 'top',
-    },
-    sectionLabel: {
-        ...textStyles.labelSmall,
-        color: c.textPrimary,
-        marginTop: spacing.sm,
-        marginBottom: spacing.sm,
-    },
-    visibilityGroup: { gap: spacing.sm, marginBottom: spacing.lg },
-    // Base's selection tile: a flat gray card that takes a 2px brand rule when chosen.
-    visibilityCard: {
-        borderWidth: 2,
-        borderColor: c.surfaceMuted,
-        backgroundColor: c.surfaceMuted,
-        borderRadius: radii.md,
-        padding: spacing.lg,
-    },
-    visibilityCardSelected: {
-        borderColor: c.brand,
-        backgroundColor: c.surface,
-    },
-    visibilityCardHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: spacing.sm,
-        marginBottom: spacing.xs,
-    },
-    visibilityTitle: { ...textStyles.labelMedium, color: c.textPrimary, flexShrink: 1 },
-    visibilitySubtitle: { ...textStyles.paragraphSmall, color: c.textSecondary },
-    submitButton: {
-        marginTop: spacing.xl,
-    },
-});
+    StyleSheet.create({
+        container: { flex: 1, backgroundColor: c.background },
+        flex: { flex: 1 },
+        topBar: { flexDirection: 'row', paddingLeft: spacing.xs },
+        content: { paddingHorizontal: spacing.screen, paddingTop: spacing.sm, paddingBottom: spacing.xl, gap: spacing.lg },
+        head: { gap: spacing.md, marginBottom: spacing.sm },
+        question: { ...textStyles.headingMedium, color: c.textPrimary },
+        step: { gap: spacing.lg },
+        hidden: { display: 'none' },
+    });

@@ -1,25 +1,27 @@
+import { DateBlock, TicketBar } from "../../../../../components/brand";
+import { LoadErrorState } from "../../../../../components/LoadErrorState";
+import { formatWeekdayClock } from "../../../../../utils/eventPresentation";
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Icon } from "../../../../../components/ui/Icon";
 import { useTranslation } from "react-i18next";
-import { textStyles } from "../../../../../constants/typography";
+import { DISPLAY_MAX_FONT_SCALE, textStyles } from "../../../../../constants/typography";
 import { spacing } from "../../../../../constants/spacing";
-import { Button, Notice, ScreenHeader } from "../../../../../components/ui";
+import { Button, Notice, ScreenHeader, SkeletonRows } from "../../../../../components/ui";
 import { DynamicProfileField } from "../../../../../components/DynamicProfileField";
-import { useEventRegistrationForm, useRegisterForEvent } from "../../../../../hooks/useEvent";
+import { useEvent, useEventRegistrationForm, useRegisterForEvent } from "../../../../../hooks/useEvent";
 import { useState } from "react";
+import { buildExtraData, type DynamicValue } from "../../../../../utils/joinForm";
+import { fieldLabel } from "../../../../../utils/labels";
 import type { RegisterForEventPayload, RegistrationRequirement } from "../../../../../types";
 import { useThemedStyles } from "../../../../../hooks/useThemedStyles";
-import { useTheme } from "../../../../../hooks/useTheme";
 import type { ThemeTokens } from "../../../../../theme";
 
 // Stable per-field key for local form state. Globals use their field_key;
@@ -29,20 +31,21 @@ function fieldId(field: RegistrationRequirement): string {
 }
 
 export default function RegisterScreen() {
-  const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { slug } = useLocalSearchParams<{ slug: string }>();
+  const eventQuery = useEvent(slug);
+  const event = eventQuery.data;
   const formQuery = useEventRegistrationForm(slug);
   const registerMutation = useRegisterForEvent(slug!);
 
-  const [formValues, setFormValues] = useState<Record<string, unknown>>({});
+  const [formValues, setFormValues] = useState<Record<string, DynamicValue>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState("");
 
   const form = formQuery.data;
-  const loading = formQuery.isLoading;
-  const error = formQuery.error;
+  const loading = formQuery.isLoading || eventQuery.isLoading;
+  const error = formQuery.error || eventQuery.error;
   const requirements = form?.requirements ?? [];
   const pendingFields = requirements.filter((r) => !r.already_satisfied);
   const satisfiedCount = requirements.filter((r) => r.already_satisfied).length;
@@ -60,27 +63,18 @@ export default function RegisterScreen() {
     for (const field of pendingFields) {
       const value = formValues[fieldId(field)];
       if (field.is_required && !isPresent(value)) {
-        newErrors[fieldId(field)] = t("eventRegister.fieldRequired", { field: field.label });
+        newErrors[fieldId(field)] = t("eventRegister.fieldRequired", { field: fieldLabel(field.label, field.custom_field_slug ?? undefined) });
       }
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = async () => {
-    if (!validate()) return;
+  const handleSubmit = () => {
+    if (registerMutation.isPending || event?.has_ended || !validate()) return;
     setGeneralError("");
 
-    const extraData: Record<string, unknown> = {};
-    for (const field of pendingFields) {
-      if (field.field_key) {
-        const value = formValues[fieldId(field)];
-        if (isPresent(value)) {
-          extraData[field.field_key] = value;
-        }
-      }
-    }
-    const payload: RegisterForEventPayload = { extra_data: extraData };
+    const payload: RegisterForEventPayload = { extra_data: buildExtraData(pendingFields, formValues) };
 
     registerMutation.mutate(payload, {
       onSuccess: () => {
@@ -91,11 +85,11 @@ export default function RegisterScreen() {
       },
       onError: (err: any) => {
         if (err.response?.status === 422) {
-          const missingFields: string[] = err.response.data?.missing_fields ?? [];
+          const missingFields: (string | RegistrationRequirement)[] = err.response.data?.missing_fields ?? [];
           if (missingFields.length > 0) {
             const newErrors: Record<string, string> = {};
             missingFields.forEach((key) => {
-              newErrors[key] = t("eventRegister.thisFieldRequired");
+              newErrors[typeof key === "string" ? key : fieldId(key)] = t("eventRegister.thisFieldRequired");
             });
             setErrors(newErrors);
             setGeneralError(t("eventRegister.missingData"));
@@ -117,18 +111,18 @@ export default function RegisterScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.centered} edges={["top"]}>
-        <ActivityIndicator size="large" color={c.brand} />
+      <SafeAreaView style={styles.container} edges={["top"]}>
+        <ScreenHeader back title={t("eventRegister.title")} size="compact" />
+        <SkeletonRows leading="none" style={styles.scrollContent} />
       </SafeAreaView>
     );
   }
 
-  if (error || !form) {
+  if (error || !form || !event) {
     return (
-      <SafeAreaView style={styles.centered} edges={["top"]}>
-        <Icon name="alert-circle-outline" size={40} color={c.textPrimary} />
-        <Text style={styles.errorText}>{t("eventRegister.loadError")}</Text>
-        <Button title={t("common.back")} variant="secondary" size="medium" onPress={() => router.back()} />
+      <SafeAreaView style={styles.container} edges={["top"]}>
+        <ScreenHeader back title={t("eventRegister.title")} size="compact" />
+        <LoadErrorState onRetry={() => { void formQuery.refetch(); void eventQuery.refetch(); }} />
       </SafeAreaView>
     );
   }
@@ -138,7 +132,8 @@ export default function RegisterScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScreenHeader back title={t("eventRegister.title")} size="compact" />
+      {/* An inner screen: a plain bar, then the step's question. */}
+      <ScreenHeader back title={t("eventRegister.title")} size="compact" style={styles.header} />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -149,6 +144,17 @@ export default function RegisterScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          <View style={styles.summary}>
+            <DateBlock iso={event.starts_at} tone="muted" />
+            <View style={styles.flex}>
+              <Text style={styles.eventTitle} accessibilityRole="header">{event.title}</Text>
+              <Text style={styles.description}>{formatWeekdayClock(event.starts_at, i18n.language)}</Text>
+            </View>
+          </View>
+          <Text style={styles.description}>{t("eventRegister.privacy")}</Text>
+          <Text style={styles.question} accessibilityRole="header" maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}>
+            {allSatisfied ? t("eventRegister.title") : t("eventRegister.question")}
+          </Text>
           {joinsWaitlist && (
             <Notice kind="info" message={t("eventRegister.waitlistNotice")} style={styles.notice} />
           )}
@@ -175,10 +181,11 @@ export default function RegisterScreen() {
               <DynamicProfileField
                 key={id}
                 requirement={field}
-                value={formValues[id] as never}
-                onChange={(next) =>
-                  setFormValues((prev) => ({ ...prev, [id]: next }))
-                }
+                value={formValues[id]}
+                onChange={(next) => {
+                  setFormValues((prev) => ({ ...prev, [id]: next }));
+                  setErrors((prev) => ({ ...prev, [id]: "" }));
+                }}
                 error={errors[id]}
               />
             );
@@ -196,15 +203,10 @@ export default function RegisterScreen() {
             />
           )}
 
-          <Button
-            title={t("eventRegister.submit")}
-            onPress={handleSubmit}
-            variant="primary"
-            loading={registerMutation.isPending}
-            style={styles.submit}
-          />
-          <View style={{ height: spacing["3xl"] }} />
         </ScrollView>
+        <TicketBar aboveTabBar={false} title={joinsWaitlist ? t("eventRegister.waitlistFact") : form.capacity_status?.max == null ? t("eventRegister.openSpots") : t("eventRegister.spotsLeft", { count: Math.max(0, form.capacity_status.max - form.capacity_status.current) })}>
+          <Button title={t("eventRegister.submit")} onPress={handleSubmit} loading={registerMutation.isPending} disabled={event.has_ended} />
+        </TicketBar>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -219,26 +221,23 @@ const makeStyles = (c: ThemeTokens) =>
   flex: {
     flex: 1,
   },
-  centered: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: c.background,
-    gap: spacing.md,
-    padding: spacing.xl,
-  },
-  errorText: {
-    ...textStyles.paragraphMedium,
-    color: c.textSecondary,
-    textAlign: "center",
+  header: {
+    paddingBottom: 0,
   },
   scrollContent: {
     paddingHorizontal: spacing.screen,
+    paddingTop: spacing.sm,
+    paddingBottom: 160,
+  },
+  question: {
+    ...textStyles.labelLarge,
+    color: c.textPrimary,
+    marginVertical: spacing.lg,
   },
   notice: {
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
   },
-  submit: {
-    marginTop: spacing.lg,
-  },
+  summary: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.lg },
+  eventTitle: { ...textStyles.labelLarge, color: c.textPrimary },
+  description: { ...textStyles.paragraphMedium, color: c.textSecondary },
 });
