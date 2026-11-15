@@ -50,8 +50,8 @@ export type StampSpec = {
   ink: ColorRole;
   /** The paper stamp also carries a solid outer ring in its ink. */
   outlined: boolean;
-  /** Short words take the wide cut; longer ones the compact cut. */
-  face: "display" | "displayCompact";
+  /** The stamp face: always the condensed Bold, so every stamp reads with the same weight. */
+  face: "display";
 };
 
 const STAMPS: Record<StampKind, StampSpec> = {
@@ -62,17 +62,17 @@ const STAMPS: Record<StampKind, StampSpec> = {
     fill: "action",
     ink: "onAction",
     outlined: false,
-    face: "displayCompact",
+    face: "display",
   },
-  // Paper with a Noche rim. The paper is the white printed on Noche, which
-  // is the same in both modes, as posters are.
+  // Montaña with white ink, the same in both modes: the fourth brand color
+  // completes the set (Ají, Alba, Montaña) and reads on light and dark pages.
   pending: {
     labelKey: "brand.stamp.pending",
-    rotation: -4,
-    fill: "onNight",
-    ink: "onAction",
-    outlined: true,
-    face: "displayCompact",
+    rotation: -6,
+    fill: "stampPending",
+    ink: "onStampPending",
+    outlined: false,
+    face: "display",
   },
 };
 

@@ -19,10 +19,10 @@ export type StampSize = "small" | "poster" | "card" | "detail";
 
 /** Diameter, inner ring inset and type sizes per size, from the mockups. */
 const SIZES: Record<StampSize, { diameter: number; ring: number; word: Record<StampKind, number>; detail: number }> = {
-  small: { diameter: 64, ring: 5, word: { going: 22, waitlist: 14, pending: 12 }, detail: 9 },
-  poster: { diameter: 84, ring: 7, word: { going: 29, waitlist: 18, pending: 16 }, detail: 10 },
-  card: { diameter: 96, ring: 8, word: { going: 33, waitlist: 21, pending: 18 }, detail: 11 },
-  detail: { diameter: 128, ring: 10, word: { going: 44, waitlist: 28, pending: 25 }, detail: 13 },
+  small: { diameter: 64, ring: 5, word: { going: 22, waitlist: 14, pending: 11 }, detail: 9 },
+  poster: { diameter: 84, ring: 7, word: { going: 29, waitlist: 18, pending: 14 }, detail: 10 },
+  card: { diameter: 96, ring: 8, word: { going: 33, waitlist: 21, pending: 16 }, detail: 11 },
+  detail: { diameter: 128, ring: 10, word: { going: 44, waitlist: 28, pending: 22 }, detail: 13 },
 };
 
 const DROP_MS = 350;
@@ -110,24 +110,32 @@ export function Stamp({ kind, detail, size = "card", animate = false, style }: S
           },
         ]}
       />
-      <Text
-        style={[
-          styles.word,
-          {
-            fontFamily: fonts[spec.face],
-            fontSize: dims.word[kind],
-            lineHeight: Math.round(dims.word[kind] * 0.98),
-            color: ink,
-            maxWidth: dims.diameter - dims.ring * 2 - 8,
-          },
-        ]}
-        // A one-word stamp never breaks mid-word; only "por aprobar" takes two lines.
-        numberOfLines={word.includes(" ") ? 2 : 1}
-        adjustsFontSizeToFit
-        maxFontSizeMultiplier={1}
-      >
-        {word}
-      </Text>
+      {/*
+        One Text per line, each with the width inside the dashed ring: a long
+        word ("APROBAR") shrinks to fit instead of running over the ring, and
+        a word never breaks in the middle.
+      */}
+      {word.split(" ").map((line, index) => (
+        <Text
+          key={index}
+          style={[
+            styles.word,
+            {
+              fontFamily: fonts[spec.face],
+              fontSize: dims.word[kind],
+              lineHeight: Math.round(dims.word[kind] * 0.98),
+              color: ink,
+              width: dims.diameter - dims.ring * 4 - 4,
+            },
+          ]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+          maxFontSizeMultiplier={1}
+        >
+          {line}
+        </Text>
+      ))}
       {!!detail && (
         <Text style={[styles.detail, { fontSize: dims.detail, lineHeight: dims.detail + 3, color: ink }]} numberOfLines={1} maxFontSizeMultiplier={1}>
           {detail}
@@ -142,7 +150,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     alignItems: "center",
     justifyContent: "center",
-    gap: 2,
+    gap: 0,
   },
   ring: {
     position: "absolute",

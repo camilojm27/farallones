@@ -168,7 +168,7 @@ frente al evento.
 |---|---|---|---|
 | Confirmado | VOY | Ají | −9° |
 | Lista de espera | EN LISTA + puesto | Alba | +6° |
-| Pendiente de aprobación o verificación | POR APROBAR | Papel con borde Noche | −4° |
+| Pendiente de aprobación o verificación | POR APROBAR | Montaña con tinta blanca (igual en claro y oscuro) | −6° |
 
 - Uno por cartel. Va sobre la imagen, nunca dentro de una fila de lista.
 - Aparece con una sola animación corta al inscribirse (cae y se asienta), con
