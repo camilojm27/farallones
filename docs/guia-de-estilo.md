@@ -72,44 +72,46 @@ Reglas:
 
 ## 4. Tipografía
 
-Dos familias, con papeles que no se cruzan.
+Una familia, **IBM Plex** (licencia OFL), en dos anchos con papeles que no se
+cruzan.
 
-- **Anybody**, en dos cortes anchos, para lo que se ve de lejos:
-  - `display`: Anybody Expandida ExtraBold (ancho 135). Días («Sábado»),
-    títulos de cartel, el número del bloque de fecha, el texto del sello.
-  - `displayCompact`: Anybody Semiexpandida ExtraBold (ancho 125). Títulos de
-    cartel en tarjetas y títulos de hoja.
-- **Chivo** para todo lo demás: 400 para lectura, 600 para etiquetas de campo
-  y títulos de fila, 700 para botones y énfasis.
+- **IBM Plex Sans Condensed** para lo que se ve de lejos:
+  - `display`: Condensed Bold. Días («Sábado»), títulos de cartel, el número
+    del bloque de fecha, el texto del sello, la pregunta de un paso.
+  - `displayCompact`: Condensed SemiBold. Títulos de hoja.
+- **IBM Plex Sans** para todo lo demás: 400 para lectura, 600 para etiquetas
+  de campo y títulos de fila, 700 para botones y énfasis.
 
-El paquete `@expo-google-fonts/anybody` solo trae el ancho normal, así que los
-dos cortes anchos son archivos propios en `assets/fonts/`, generados una vez
-desde la fuente variable (licencia OFL).
+Se cargan desde `@expo-google-fonts/ibm-plex-sans` y
+`@expo-google-fonts/ibm-plex-sans-condensed` en `utils/fonts.ts`.
 
 | Estilo | Familia | Tamaño / interlínea | Uso |
 |---|---|---|---|
-| `display` | Anybody 135 | 54 / 52 | El día en la cabecera de «Mis planes» |
-| `headingLarge` | Anybody 135 | 36 / 36 | Título de un cartel a pantalla completa |
-| `headingMedium` | Anybody 135 | 32 / 33 | Pregunta de un paso de formulario |
-| `headingSmall` | Anybody 125 | 24 / 26 | Título de cartel en tarjeta |
-| `headingXSmall` | Anybody 125 | 22 / 24 | Título de hoja |
-| `labelLarge` | Chivo 700 | 17 / 22 | Botón principal, títulos de sección |
-| `labelMedium` | Chivo 700 | 16 / 20 | Título de fila, dato destacado |
-| `labelSmall` | Chivo 600 | 14 / 18 | Etiqueta de campo, chips |
-| `paragraphMedium` | Chivo 400 | 16 / 24 | Lectura |
-| `paragraphSmall` | Chivo 400 | 14 / 20 | Texto de apoyo |
-| `paragraphXSmall` | Chivo 400 | 13 / 18 | Notas |
+| `display` | Condensed Bold | 60 / 58 | El día en la cabecera de «Mis planes» |
+| `headingLarge` | Condensed Bold | 42 / 42 | Título de un cartel a pantalla completa |
+| `headingMedium` | Condensed Bold | 36 / 38 | Pregunta de un paso de formulario |
+| `headingSmall` | Condensed Bold | 28 / 30 | Título de cartel en tarjeta |
+| `headingXSmall` | Condensed SemiBold | 26 / 28 | Título de hoja |
+| `labelLarge` | Sans 700 | 17 / 22 | Botón principal, títulos de sección |
+| `labelMedium` | Sans 700 | 16 / 20 | Título de fila, dato destacado |
+| `labelSmall` | Sans 600 | 14 / 18 | Etiqueta de campo, chips |
+| `paragraphMedium` | Sans 400 | 16 / 24 | Lectura |
+| `paragraphSmall` | Sans 400 | 14 / 20 | Texto de apoyo |
+| `paragraphXSmall` | Sans 400 | 13 / 18 | Notas |
 
 Reglas:
 
-- **Anybody aparece una o dos veces por pantalla.** Si todo es titular, nada lo es.
-- Anybody lleva el espaciado apretado (−2 % a −3 %) y nunca va en cursiva.
+- **La condensada aparece una o dos veces por pantalla.** Si todo es titular, nada lo es.
+- La condensada se cierra apenas en tamaños grandes (−0,5 % a −1 %) y nunca va
+  en cursiva. Como es estrecha, va más grande que una sans normal: el sello y el
+  bloque de fecha están medidos para ella.
 - Los textos van en mayúscula inicial. Las únicas mayúsculas sostenidas son
   el mes del bloque de fecha y el texto del sello, porque imitan un objeto
   impreso.
 - No hay rótulos pequeños en mayúsculas sobre los títulos. Un título de
-  sección es una frase corta en Chivo 700 («Después», «Tus comunidades»).
-- Un texto no usa una tercera familia, ni monoespaciada para datos.
+  sección es una frase corta en Plex Sans 700 («Después», «Tus comunidades»).
+- No se mezclan otras familias ni otros miembros de Plex (Serif, Mono): ni
+  monoespaciada para datos.
 
 ## 5. Forma y espacio
 
@@ -144,14 +146,14 @@ se usa como adorno dentro del contenido.
 La imagen de un evento con su título encima.
 - Foto del organizador o, si no hay, una **portada generada** (ver abajo).
 - Sobre el cartel: bloque de fecha arriba a la izquierda, el sello arriba a
-  la derecha si aplica, y abajo comunidad (Chivo), título (Anybody) y una
+  la derecha si aplica, y abajo comunidad (Plex Sans), título (Plex Sans Condensed) y una
   línea de hora y lugar.
 - A pantalla completa en el detalle del evento; como tarjeta de 28 de radio
   en listas destacadas. Nunca más de un cartel grande visible a la vez.
 
 ### Bloque de fecha
 Un rectángulo casi cuadrado con el mes en mayúsculas pequeñas y el día en
-Anybody.
+Plex Sans Condensed.
 - Alba para el evento protagonista, Bruma para los demás, blanco cuando va
   sobre un cartel.
 - Tamaños: 52×56 en filas, 60×64 sobre cartel, 68×72 en el detalle.
@@ -350,7 +352,7 @@ idénticos.
 - Zonas táctiles de 44 (iOS) y 48 (Android).
 - Todo botón de solo icono lleva etiqueta accesible.
 - El texto respeta el tamaño que la persona eligió en el sistema; los
-  titulares en Anybody limitan su crecimiento a 1,3× para no romper el cartel.
+  titulares en la condensada limitan su crecimiento a 1,3× para no romper el cartel.
 - La animación del sello se omite con «Reducir movimiento».
 
 ## 12. Lista de control para una pantalla nueva
@@ -359,7 +361,7 @@ idénticos.
 2. ¿Es pestaña raíz (cabecera Noche) o pantalla interior (barra simple)?
 3. ¿Dónde está el único bloque Alba?
 4. ¿Las fechas de eventos son bloques de fecha?
-5. ¿Anybody aparece como máximo dos veces?
+5. ¿La condensada aparece como máximo dos veces?
 6. ¿Las confirmaciones son hojas y los resultados avisos breves?
 7. ¿Tiene estado de carga con siluetas, vacío con acción y error con reintento?
 8. ¿Se ve bien en claro y en oscuro, y pasan las pruebas de contraste?

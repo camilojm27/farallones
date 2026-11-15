@@ -10,9 +10,9 @@ export type DateBlockSize = "row" | "poster" | "detail";
 export type DateBlockTone = "action" | "muted" | "onPoster";
 
 const SIZES: Record<DateBlockSize, { width: number; height: number; month: number; day: number }> = {
-  row: { width: 52, height: 56, month: 10, day: 22 },
-  poster: { width: 60, height: 64, month: 11, day: 27 },
-  detail: { width: 68, height: 72, month: 12, day: 30 },
+  row: { width: 52, height: 56, month: 10, day: 26 },
+  poster: { width: 60, height: 64, month: 11, day: 31 },
+  detail: { width: 68, height: 72, month: 12, day: 35 },
 };
 
 function toneColors(c: ThemeTokens, tone: DateBlockTone): { bg: string; ink: string } {
@@ -58,7 +58,7 @@ export function DateBlock({ iso, size = "row", tone = "muted", style }: DateBloc
       <Text style={[styles.month, { fontSize: dims.month, lineHeight: dims.month + 3, color: ink }]} maxFontSizeMultiplier={1}>
         {parts.month}
       </Text>
-      <Text style={[styles.day, { fontSize: dims.day, lineHeight: dims.day + 2, color: ink }]} maxFontSizeMultiplier={1}>
+      <Text style={[styles.day, { fontSize: dims.day, lineHeight: dims.day, color: ink }]} maxFontSizeMultiplier={1}>
         {parts.day}
       </Text>
     </View>
@@ -78,6 +78,6 @@ const styles = StyleSheet.create({
   },
   day: {
     fontFamily: fonts.display,
-    letterSpacing: -0.6,
+    letterSpacing: -0.2,
   },
 });

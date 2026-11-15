@@ -74,7 +74,7 @@ export function AccessChoice({ control }: { control: Control<CommunityFormValues
   );
 }
 
-/** A section title on a single-page form: Chivo 700, never the display face. */
+/** A section title on a single-page form: Plex Sans 700, never the display face. */
 export function SectionTitle({ children }: { children: string }) {
   const styles = useThemedStyles(makeStyles);
   return (
