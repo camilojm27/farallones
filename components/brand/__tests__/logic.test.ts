@@ -63,20 +63,27 @@ describe('stampSpec', () => {
     it('leans each state its own way, per the guide', () => {
         expect(stampSpec('going').rotation).toBe(-9);
         expect(stampSpec('waitlist').rotation).toBe(6);
-        expect(stampSpec('pending').rotation).toBe(-4);
+        expect(stampSpec('pending').rotation).toBe(-6);
     });
 
-    it('paints "going" in Ají, the waitlist in Alba and pending on paper', () => {
+    it('paints "going" in Ají, the waitlist in Alba and pending in Montaña', () => {
         expect(stampSpec('going').fill).toBe('spice');
         expect(stampSpec('waitlist').fill).toBe('action');
-        expect(stampSpec('pending').fill).toBe('onNight');
-        expect(stampSpec('pending').outlined).toBe(true);
-        expect(stampSpec('going').outlined).toBe(false);
+        expect(stampSpec('pending').fill).toBe('stampPending');
+        (['light', 'dark'] as const).forEach((mode) => {
+            expect(themes[mode].stampPending).toBe('#6B4C9A');
+        });
     });
 
-    it.each(kinds)('%s prints in Noche in both modes', (kind) => {
+    it.each(['going', 'waitlist'] as const)('%s prints in Noche in both modes', (kind) => {
         (['light', 'dark'] as const).forEach((mode) => {
             expect(themes[mode][stampSpec(kind).ink]).toBe('#1A1226');
+        });
+    });
+
+    it('pending prints in white on Montaña in both modes', () => {
+        (['light', 'dark'] as const).forEach((mode) => {
+            expect(themes[mode][stampSpec('pending').ink]).toBe('#FFFFFF');
         });
     });
 

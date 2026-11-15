@@ -56,6 +56,9 @@ export const light = {
     // Ají: the "going" stamp and what asks for attention today. Not an error.
     spice: '#FF6B6B',
     onSpice: '#1A1226',
+    /** The pending stamp: Montaña in both modes, as posters are. */
+    stampPending: '#6B4C9A',
+    onStampPending: '#FFFFFF',
 
     // Highlight (small signals). Alba as well.
     highlight: '#F5B800',
@@ -159,6 +162,9 @@ export const dark: ThemeTokens = {
 
     spice: '#FF6B6B',
     onSpice: '#1A1226',
+    /** The pending stamp: Montaña in both modes, as posters are. */
+    stampPending: '#6B4C9A',
+    onStampPending: '#FFFFFF',
 
     highlight: '#F5B800',
     highlightSubtle: 'rgba(245, 184, 0, 0.16)',
