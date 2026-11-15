@@ -13,7 +13,7 @@ interface SectionHeaderProps {
 }
 
 /**
- * A section title: a short phrase in Chivo 700, never a small uppercase
+ * A section title: a short phrase in Plex Sans 700, never a small uppercase
  * label, with an optional text action in the link color.
  */
 export function SectionHeader({ title, actionLabel, onAction, style }: SectionHeaderProps) {

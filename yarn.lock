@@ -1947,10 +1947,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@expo-google-fonts/chivo@npm:^0.4.2":
-  version: 0.4.2
-  resolution: "@expo-google-fonts/chivo@npm:0.4.2"
-  checksum: 10c0/d8c2b661b4ba8e4114a2ad8461c6ccd6efaa7e2546f073ffd09b158fbb47be8d01d7de9c45498ed9d3a49bd0bfa1fe3be256f2f71fb2d4fa207ab3a50a70867a
+"@expo-google-fonts/ibm-plex-sans-condensed@npm:0.4.1":
+  version: 0.4.1
+  resolution: "@expo-google-fonts/ibm-plex-sans-condensed@npm:0.4.1"
+  checksum: 10c0/c3c0c7132da45487bd902713437530be52f1e0a17c86062e32aa2bbb38dff8bfd8bee78d071eaab1a22987cbe5afa8c6742ad0fb12b3e4a318e5781c1d44c693
+  languageName: node
+  linkType: hard
+
+"@expo-google-fonts/ibm-plex-sans@npm:0.4.1":
+  version: 0.4.1
+  resolution: "@expo-google-fonts/ibm-plex-sans@npm:0.4.1"
+  checksum: 10c0/c9657bbb8ab7f9765f5704ea3403addf1030da6de3498a51203077d515026b63d7c12d1cb6c3821eeb7dcade56a7a37e765de39fa0fbc7c7a86d1f261f606469
   languageName: node
   linkType: hard
 
@@ -7766,7 +7773,8 @@ __metadata:
   resolution: "farallones@workspace:."
   dependencies:
     "@babel/core": "npm:^7.29.0"
-    "@expo-google-fonts/chivo": "npm:^0.4.2"
+    "@expo-google-fonts/ibm-plex-sans": "npm:0.4.1"
+    "@expo-google-fonts/ibm-plex-sans-condensed": "npm:0.4.1"
     "@expo-google-fonts/material-symbols": "npm:^0.4.53"
     "@expo/vector-icons": "npm:^15.1.1"
     "@hookform/resolvers": "npm:^5.2.2"

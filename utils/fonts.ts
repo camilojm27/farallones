@@ -1,20 +1,18 @@
 import { loadAsync } from "expo-font";
-import { Chivo_400Regular } from "@expo-google-fonts/chivo/400Regular";
-import { Chivo_600SemiBold } from "@expo-google-fonts/chivo/600SemiBold";
-import { Chivo_700Bold } from "@expo-google-fonts/chivo/700Bold";
+import { IBMPlexSans_400Regular } from "@expo-google-fonts/ibm-plex-sans/400Regular";
+import { IBMPlexSans_600SemiBold } from "@expo-google-fonts/ibm-plex-sans/600SemiBold";
+import { IBMPlexSans_700Bold } from "@expo-google-fonts/ibm-plex-sans/700Bold";
+import { IBMPlexSansCondensed_600SemiBold } from "@expo-google-fonts/ibm-plex-sans-condensed/600SemiBold";
+import { IBMPlexSansCondensed_700Bold } from "@expo-google-fonts/ibm-plex-sans-condensed/700Bold";
 import { fonts } from "../constants/typography";
 
-/**
- * The five text faces, keyed by the family names `textStyles` asks for. The
- * two Anybody cuts are static instances of the variable font (see
- * `assets/fonts/`), named so both platforms resolve them by name.
- */
+/** The five IBM Plex faces, keyed by the family names `textStyles` asks for. */
 export const appFonts = {
-  [fonts.display]: require("../assets/fonts/AnybodyExpanded-ExtraBold.ttf") as number,
-  [fonts.displayCompact]: require("../assets/fonts/AnybodySemiExpanded-ExtraBold.ttf") as number,
-  [fonts.regular]: Chivo_400Regular as number,
-  [fonts.semibold]: Chivo_600SemiBold as number,
-  [fonts.bold]: Chivo_700Bold as number,
+  [fonts.display]: IBMPlexSansCondensed_700Bold as number,
+  [fonts.displayCompact]: IBMPlexSansCondensed_600SemiBold as number,
+  [fonts.regular]: IBMPlexSans_400Regular as number,
+  [fonts.semibold]: IBMPlexSans_600SemiBold as number,
+  [fonts.bold]: IBMPlexSans_700Bold as number,
 };
 
 /** Longest the splash waits on fonts before letting the app in anyway. */

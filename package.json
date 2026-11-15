@@ -14,7 +14,8 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@expo-google-fonts/chivo": "^0.4.2",
+    "@expo-google-fonts/ibm-plex-sans": "0.4.1",
+    "@expo-google-fonts/ibm-plex-sans-condensed": "0.4.1",
     "@expo-google-fonts/material-symbols": "^0.4.53",
     "@expo/vector-icons": "^15.1.1",
     "@hookform/resolvers": "^5.2.2",

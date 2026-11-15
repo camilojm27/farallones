@@ -60,7 +60,7 @@ function getVariant(c: ThemeTokens, variant: ButtonVariant): { bg: string; text:
 
 const HEIGHTS: Record<ButtonSize, number> = { large: 56, medium: 48, small: 40 };
 const PADDING: Record<ButtonSize, number> = { large: 28, medium: spacing.xl, small: spacing.lg };
-/** Buttons are Chivo 700 at every size. */
+/** Buttons are Plex Sans 700 at every size. */
 const LABELS = {
   large: textStyles.labelLarge,
   medium: textStyles.labelMedium,

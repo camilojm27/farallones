@@ -19,10 +19,10 @@ export type StampSize = "small" | "poster" | "card" | "detail";
 
 /** Diameter, inner ring inset and type sizes per size, from the mockups. */
 const SIZES: Record<StampSize, { diameter: number; ring: number; word: Record<StampKind, number>; detail: number }> = {
-  small: { diameter: 64, ring: 5, word: { going: 15, waitlist: 10, pending: 9 }, detail: 9 },
-  poster: { diameter: 84, ring: 7, word: { going: 20, waitlist: 13, pending: 12 }, detail: 10 },
-  card: { diameter: 96, ring: 8, word: { going: 23, waitlist: 15, pending: 14 }, detail: 11 },
-  detail: { diameter: 128, ring: 10, word: { going: 32, waitlist: 20, pending: 19 }, detail: 13 },
+  small: { diameter: 64, ring: 5, word: { going: 22, waitlist: 14, pending: 12 }, detail: 9 },
+  poster: { diameter: 84, ring: 7, word: { going: 29, waitlist: 18, pending: 16 }, detail: 10 },
+  card: { diameter: 96, ring: 8, word: { going: 33, waitlist: 21, pending: 18 }, detail: 11 },
+  detail: { diameter: 128, ring: 10, word: { going: 44, waitlist: 28, pending: 25 }, detail: 13 },
 };
 
 const DROP_MS = 350;
@@ -116,7 +116,7 @@ export function Stamp({ kind, detail, size = "card", animate = false, style }: S
           {
             fontFamily: fonts[spec.face],
             fontSize: dims.word[kind],
-            lineHeight: Math.round(dims.word[kind] * 1.05),
+            lineHeight: Math.round(dims.word[kind] * 0.98),
             color: ink,
             maxWidth: dims.diameter - dims.ring * 2 - 8,
           },
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   word: {
     textAlign: "center",
     textTransform: "uppercase",
-    letterSpacing: -0.4,
+    letterSpacing: 0.2,
   },
   detail: {
     fontFamily: fonts.bold,
