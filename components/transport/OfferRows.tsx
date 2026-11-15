@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { closeSentence } from "../../utils/transport";
 import { useTranslation } from "react-i18next";
 import { Avatar, Button, Sheet } from "../ui";
 import { SeatTicks } from "../brand";
@@ -19,7 +20,7 @@ export function OfferRow({ offer, onPress }: { offer: EventVehicleOffer; onPress
       <Avatar name={offer.driver.first_name ?? undefined} size={44} />
       <View style={styles.body}>
         <Text style={styles.title}>{offer.is_mine ? t("transport.yourOffer") : offer.driver.first_name ? t("transport.seatOfDriver", { name: offer.driver.first_name }) : t("transport.seatAvailable")}</Text>
-        <Text style={styles.detail}>{t("transport.seatsFree", { available: offer.seats_available, offered: offer.seats_offered })}{offer.pickup_time ? t("transport.leavesAt", { time: formatClock(offer.pickup_time, i18n.language) }) : ""}</Text>
+        <Text style={styles.detail}>{t("transport.seatsFree", { available: offer.seats_available, offered: offer.seats_offered })}{offer.pickup_time ? closeSentence(t("transport.leavesAt", { time: formatClock(offer.pickup_time, i18n.language) })) : ""}</Text>
         <SeatTicks taken={offer.seats_occupied} capacity={offer.seats_offered} style={styles.ticks} />
       </View>
     </Row>
