@@ -145,7 +145,13 @@ export type TicketContent = {
  * live in the panel instead). `isFull` comes from the registration form when
  * it is loaded, which knows about people already waiting.
  */
-export function ticketBarContent(event: EventDetail, isFull: boolean, t: TFunction): TicketContent | null {
+export function ticketBarContent(
+    event: EventDetail,
+    isFull: boolean,
+    t: TFunction,
+    /** The viewer already asked to join the event's community and waits for an answer. */
+    joinPending = false,
+): TicketContent | null {
     const reg = event.registration;
     const registered = !!reg && reg.status !== 'cancelled_by_user';
 
@@ -171,6 +177,9 @@ export function ticketBarContent(event: EventDetail, isFull: boolean, t: TFuncti
     }
 
     if (event.viewer?.can_register === false) {
+        if (joinPending) {
+            return { title: t('events.joinPendingTitle'), subtitle: t('events.joinPendingHint'), action: null };
+        }
         return {
             title: t('events.membersOnly'),
             subtitle: t('events.joinToAttendHint'),
