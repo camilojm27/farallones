@@ -152,6 +152,16 @@ describe('ticketBarContent', () => {
         );
     });
 
+    it('tells a non-member their join request is on its way instead of offering to join again', () => {
+        const membersOnly = event({ viewer: { is_creator: false, can_edit: false, can_register: false } });
+        expect(ticketBarContent(membersOnly, false, es)?.action).toBe('join');
+        expect(ticketBarContent(membersOnly, false, es, true)).toEqual({
+            title: 'Solicitud enviada',
+            subtitle: 'Te avisamos cuando te acepten en la comunidad; después podrás inscribirte.',
+            action: null,
+        });
+    });
+
     it('says how many people are already waiting', () => {
         expect(ticketBarContent(event({ allow_waitlist: true, waitlist_count: 3 }), true, es)?.subtitle).toBe(
             'Hay 3 personas en la lista.',

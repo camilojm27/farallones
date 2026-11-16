@@ -45,6 +45,7 @@ import {
   useDeleteEvent,
   useReviewEventAttendee,
 } from "../../../../../hooks/useEvent";
+import { useCommunity } from "../../../../../hooks/useCommunity";
 import { useThemedStyles } from "../../../../../hooks/useThemedStyles";
 import { useTheme } from "../../../../../hooks/useTheme";
 import { registrationOutcome, spotsLeft, type RegistrationOutcome } from "../../../../../utils/events";
@@ -92,6 +93,10 @@ export default function EventDetailScreen() {
   const attendeesQuery = canSeeDetails ? detailedAttendeesQuery : publicAttendeesQuery;
   const updateAttendance = useUpdateAttendance(slug!);
   const communitySlug = eventQuery.data?.community?.slug;
+  // Members-only event seen by a non-member: whether they already asked to join,
+  // so coming back from the join screen shows "request sent" instead of the
+  // same "join" button.
+  const membershipQuery = useCommunity(eventQuery.data?.viewer?.can_register === false ? communitySlug : undefined);
   const cancelEvent = useCancelEvent(slug!, communitySlug);
   const deleteEvent = useDeleteEvent(slug!, communitySlug);
   const reviewAttendee = useReviewEventAttendee(slug!);
@@ -254,7 +259,7 @@ export default function EventDetailScreen() {
     );
   }
 
-  const ticket = ticketBarContent(event, isFull, t);
+  const ticket = ticketBarContent(event, isFull, t, !!membershipQuery.data?.viewer?.pending_join_request);
   const mapsLink = mapsUrl(event.location, Platform.OS);
   const openMaps = mapsLink ? () => void Linking.openURL(mapsLink).catch(() => {}) : null;
   const openVirtual = () => {

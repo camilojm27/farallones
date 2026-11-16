@@ -1162,7 +1162,9 @@
     "clearFilters": "Show all events",
     "seeAll": "See all",
     "joinToAttendHint": "This event is for community members only.",
-    "joinCommunity": "Join the community"
+    "joinCommunity": "Join the community",
+    "joinPendingTitle": "Request sent",
+    "joinPendingHint": "We will tell you when the community accepts you; then you can sign up."
   },
   "notifications": {
     "title": "Notifications",
