@@ -16,6 +16,9 @@ import { logout } from "../../../services/AuthService";
 import type { ThemeMode, ThemeTokens } from "../../../theme";
 import { useTabBarClearance } from "../../../hooks/useTabBarClearance";
 
+/** FARA-72 — the AI diagnostics screen ships in dev builds and the judges' APK. */
+const aiDiagnosticsEnabled = process.env.EXPO_PUBLIC_AI_DIAGNOSTICS === "true";
+
 /**
  * Ajustes: appearance and language as segmented controls (they take effect at
  * once, so they need no sheet), the notifications link, and the account with
@@ -115,14 +118,22 @@ const Settings = () => {
             onPress={() => router.push("/notification-settings")}
           />
 
-          {__DEV__ && (
+          {(__DEV__ || aiDiagnosticsEnabled) && (
             <>
               <SectionHeader title={t("settings.about.title")} />
+              {__DEV__ && (
+                <ListItem
+                  leading="color-palette-outline"
+                  title={t("settings.about.designSystem")}
+                  divider
+                  onPress={() => router.push("/playground")}
+                />
+              )}
               <ListItem
-                leading="color-palette-outline"
-                title={t("settings.about.designSystem")}
+                leading="construct-outline"
+                title={t("settings.about.aiDiagnostics")}
                 divider
-                onPress={() => router.push("/playground")}
+                onPress={() => router.push("/ai-diagnostics")}
               />
             </>
           )}

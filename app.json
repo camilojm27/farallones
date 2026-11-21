@@ -63,6 +63,7 @@
         }
       ],
       "./plugins/withLocalAndroidSigning",
+      "./modules/farallones-ai/app.plugin.js",
       "expo-secure-store",
       "expo-notifications",
       "expo-font",

@@ -249,7 +249,8 @@
     "about": {
       "title": "Acerca de",
       "designSystem": "Sistema de diseño",
-      "versionSentence": "Versión {{version}}. Hecho en Cali para salir al monte."
+      "versionSentence": "Versión {{version}}. Hecho en Cali para salir al monte.",
+      "aiDiagnostics": "Diagnóstico de IA"
     },
     "saveError": "No pudimos guardar el cambio. Intenta de nuevo.",
     "signIn": "Iniciar sesión",
@@ -1333,5 +1334,59 @@
     "openLink": "Abrir",
     "whoIsGoing": "Quién va",
     "addToCalendar": "Calendario"
+  },
+  "aiDiagnostics": {
+    "title": "Diagnóstico de IA",
+    "intro": "Prueba el modelo del teléfono y el de la nube. Las frases que escribas aquí no se guardan.",
+    "model": {
+      "title": "Modelo del teléfono",
+      "available": "Este teléfono tiene el modelo listo y puede responder sin conexión.",
+      "downloadable": "Este teléfono puede usar el modelo, pero primero hay que descargarlo.",
+      "downloading": "El modelo se está descargando.",
+      "unavailable": "Este teléfono no tiene modelo local. Las respuestas vendrán de la nube.",
+      "progress": "Descargado {{done}} de {{total}}.",
+      "download": "Descargar modelo"
+    },
+    "prompt": {
+      "label": "Frase",
+      "placeholder": "Salida al Pance el sábado a las 6, cupo para 15"
+    },
+    "mode": {
+      "title": "Quién responde",
+      "only_on_device": "Solo teléfono",
+      "only_on_deviceHint": "Si el teléfono no tiene modelo, falla.",
+      "prefer_on_device": "Teléfono primero",
+      "prefer_on_deviceHint": "Usa el teléfono y, si no puede, la nube.",
+      "prefer_in_cloud": "Nube primero",
+      "prefer_in_cloudHint": "Usa la nube y, sin conexión, el teléfono.",
+      "only_in_cloud": "Solo nube",
+      "only_in_cloudHint": "Siempre la nube. Necesita conexión."
+    },
+    "json": "Pedir respuesta en JSON",
+    "jsonHint": "Pide título, fecha, hora y cupos, y revisa que el formato sea válido.",
+    "run": "Probar",
+    "result": {
+      "title": "Respuesta",
+      "sourceOnDevice": "Respondió el teléfono en {{ms}} ms.",
+      "sourceCloud": "Respondió la nube en {{ms}} ms."
+    },
+    "errors": {
+      "not_supported": "Esta versión de la app no trae el módulo de IA.",
+      "on_device_unavailable": "El teléfono no tiene modelo local. Prueba con «Teléfono primero».",
+      "network": "No hay conexión con la nube. Revisa la red o usa el modelo del teléfono.",
+      "app_check": "Firebase rechazó la app (App Check). Registra el token de depuración en la consola.",
+      "service_disabled": "Firebase AI Logic no está activo en el proyecto. Actívalo en la consola de Firebase, en AI Logic, «Get started».",
+      "busy": "El modelo del teléfono está ocupado. Intenta de nuevo en un momento.",
+      "invalid_format": "La respuesta no vino en el formato pedido.",
+      "invalid_request": "Escribe una frase para probar.",
+      "unknown": "La IA no pudo responder. Intenta de nuevo."
+    },
+    "appCheck": {
+      "title": "App Check",
+      "provider": "Proveedor: {{provider}}.",
+      "tokenHint": "Registra este token en Firebase, en App Check, «Administrar tokens de depuración».",
+      "noToken": "Aún no hay token. Haz una prueba con la nube y vuelve a cargarlo.",
+      "load": "Ver token"
+    }
   }
 }
