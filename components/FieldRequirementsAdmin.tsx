@@ -1,22 +1,23 @@
 import React, { useMemo, useState } from 'react';
-import {
-    ActivityIndicator,
-    Alert,
-    ScrollView,
-    StyleSheet,
-    Switch,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Icon } from './ui/Icon';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
-import { Button, IconButton, ScreenHeader, Sheet } from './ui';
+import {
+    Button,
+    ConfirmSheet,
+    EmptyState,
+    ListItem,
+    ScreenHeader,
+    Sheet,
+    SkeletonRows,
+    useToast,
+} from './ui';
+import { LoadErrorState } from './LoadErrorState';
+import { FieldOptionsSheet, FieldRequirementRow } from './communityAdmin/FieldRequirementRow';
+import { apiMessage } from './communityAdmin/format';
 import { textStyles } from '../constants/typography';
 import { spacing } from '../constants/spacing';
-import { radii } from '../constants/radii';
 import {
     useFieldRequirements,
     useProfileFieldCatalog,
@@ -24,6 +25,7 @@ import {
     useUpdateFieldRequirement,
     useDeleteFieldRequirement,
 } from '../hooks/useFieldRequirements';
+import { useTabBarClearance } from '../hooks/useTabBarClearance';
 import type {
     FieldRequirement,
     FieldRequirementScope,
@@ -31,7 +33,6 @@ import type {
     ProfileFieldDefinition,
 } from '../types';
 import { useThemedStyles } from '../hooks/useThemedStyles';
-import { useTheme } from '../hooks/useTheme';
 import type { ThemeTokens } from '../theme';
 import { fieldLabel } from '../utils/labels';
 
@@ -39,24 +40,9 @@ interface Props {
     scope: FieldRequirementScope;
     slug: string;
     title: string;
+    /** One sentence with the consequence: who has to give these data and who sees them. */
     subtitle: string;
 }
-
-const VERIFICATION_LEVELS: {
-    value: FieldVerificationLevel;
-    labelKey: string;
-    hintKey: string;
-    disabled?: boolean;
-}[] = [
-    { value: 'self_declared', labelKey: 'fieldReq.selfDeclared', hintKey: 'fieldReq.selfDeclaredHint' },
-    { value: 'org_verified', labelKey: 'fieldReq.orgVerified', hintKey: 'fieldReq.orgVerifiedHint' },
-    {
-        value: 'system_verified',
-        labelKey: 'fieldReq.systemVerified',
-        hintKey: 'fieldReq.systemVerifiedHint',
-        disabled: true,
-    },
-];
 
 export function humanizeFieldLabel(key: string | null | undefined): string {
     if (!key) {
@@ -66,10 +52,16 @@ export function humanizeFieldLabel(key: string | null | undefined): string {
     return fieldLabel(key);
 }
 
+/**
+ * The data a community asks to join, or an outing asks to register: the
+ * fields currently asked for, each with its required switch and remove, and
+ * the catalog of profile fields to add in a sheet.
+ */
 export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }: Props) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
+    const styles = useThemedStyles(makeStyles);
     const { t } = useTranslation();
+    const toast = useToast();
+    const tabBarClearance = useTabBarClearance();
     const requirementsQuery = useFieldRequirements(scope, slug);
     const catalogQuery = useProfileFieldCatalog();
     const addRequirement = useAddFieldRequirement(scope, slug);
@@ -77,6 +69,8 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
     const deleteRequirement = useDeleteFieldRequirement(scope, slug);
 
     const [addOpen, setAddOpen] = useState(false);
+    const [optionsId, setOptionsId] = useState<number | null>(null);
+    const [removing, setRemoving] = useState<FieldRequirement | null>(null);
 
     const requirements = useMemo(
         () => [...(requirementsQuery.data ?? [])].sort((a, b) => a.display_order - b.display_order),
@@ -98,6 +92,8 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
         return t('fieldReq.customField', { id: requirement.custom_field_id });
     };
 
+    const fail = (error: unknown, fallback = t('fieldReq.saveError')) => toast.show(apiMessage(error, fallback));
+
     const handleAdd = async (def: ProfileFieldDefinition) => {
         const nextOrder = requirements.reduce((max, r) => Math.max(max, r.display_order), -1) + 1;
         try {
@@ -108,18 +104,19 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
                 display_order: nextOrder,
             });
             setAddOpen(false);
-        } catch (error: any) {
-            Alert.alert(t('fieldReq.addError'), error?.response?.data?.message ?? t('fieldReq.tryAgain'));
+            toast.show(t('fieldReq.addedToast', { label: humanizeFieldLabel(def.i18n_label_key) }));
+        } catch (error) {
+            fail(error, t('fieldReq.addError'));
         }
     };
 
     const handleToggleRequired = (requirement: FieldRequirement, value: boolean) => {
-        updateRequirement.mutate({ id: requirement.id, is_required: value });
+        updateRequirement.mutate({ id: requirement.id, is_required: value }, { onError: (e) => fail(e) });
     };
 
     const handleVerification = (requirement: FieldRequirement, level: FieldVerificationLevel) => {
         if (level === requirement.verification_level) return;
-        updateRequirement.mutate({ id: requirement.id, verification_level: level });
+        updateRequirement.mutate({ id: requirement.id, verification_level: level }, { onError: (e) => fail(e) });
     };
 
     const handleMove = (index: number, direction: -1 | 1) => {
@@ -128,291 +125,113 @@ export default function FieldRequirementsAdmin({ scope, slug, title, subtitle }:
         const a = requirements[index];
         const b = requirements[target];
         // Swap display_order between the two neighbours.
-        updateRequirement.mutate({ id: a.id, display_order: b.display_order });
-        updateRequirement.mutate({ id: b.id, display_order: a.display_order });
+        updateRequirement.mutate({ id: a.id, display_order: b.display_order }, { onError: (e) => fail(e) });
+        updateRequirement.mutate({ id: b.id, display_order: a.display_order }, { onError: (e) => fail(e) });
     };
 
-    const handleDelete = (requirement: FieldRequirement) => {
-        Alert.alert(t('fieldReq.removeTitle'), t('fieldReq.removeMessage', { label: labelFor(requirement) }), [
-            { text: t('common.cancel'), style: 'cancel' },
-            {
-                text: t('fieldReq.remove'),
-                style: 'destructive',
-                onPress: () => deleteRequirement.mutate(requirement.id),
-            },
-        ]);
+    const confirmRemove = () => {
+        const requirement = removing;
+        if (!requirement) return;
+        setRemoving(null);
+        const label = labelFor(requirement);
+        deleteRequirement.mutate(requirement.id, {
+            onSuccess: () => toast.show(t('fieldReq.removedToast', { label })),
+            onError: (e) => fail(e),
+        });
     };
 
-    const requiredForPreview = requirements.filter((r) => r.is_required);
+    const optionsIndex = requirements.findIndex((r) => r.id === optionsId);
+    const optionsFor = optionsIndex >= 0 ? requirements[optionsIndex] : null;
+
+    let list: React.ReactNode;
+    if (requirementsQuery.isLoading) {
+        list = <SkeletonRows count={3} leading="none" />;
+    } else if (requirementsQuery.isError && !requirementsQuery.data) {
+        list = <LoadErrorState onRetry={() => void requirementsQuery.refetch()} />;
+    } else if (requirements.length === 0) {
+        list = <EmptyState title={t('fieldReq.empty')} message={t('fieldReq.emptyHint')} />;
+    } else {
+        list = requirements.map((requirement) => (
+            <FieldRequirementRow
+                key={requirement.id}
+                requirement={requirement}
+                label={labelFor(requirement)}
+                scope={scope}
+                onOpen={() => setOptionsId(requirement.id)}
+                onToggleRequired={(value) => handleToggleRequired(requirement, value)}
+                onRemove={() => setRemoving(requirement)}
+            />
+        ));
+    }
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
             <ScreenHeader back title={title} subtitle={subtitle} size="compact" />
 
-            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-                {requirementsQuery.isLoading ? (
-                    <ActivityIndicator color={c.brand} style={{ marginTop: 24 }} />
-                ) : requirements.length === 0 ? (
-                    <View style={styles.empty}>
-                        <Icon name="list-outline" size={28} color={c.textPrimary} />
-                        <Text style={styles.emptyText}>{t('fieldReq.empty')}</Text>
-                    </View>
-                ) : (
-                    requirements.map((requirement, index) => (
-                        <View key={requirement.id} style={styles.reqCard}>
-                            <View style={styles.reqHeader}>
-                                <View style={styles.reqTitleWrap}>
-                                    <Text style={styles.reqTitle}>{labelFor(requirement)}</Text>
-                                    <Text style={styles.reqType}>
-                                        {requirement.type === 'global' ? t('fieldReq.catalog') : t('fieldReq.custom')}
-                                    </Text>
-                                </View>
-                                <View style={styles.reqActions}>
-                                    <IconButton
-                                        icon="chevron-up"
-                                        size={36}
-                                        accessibilityLabel={t('fieldReq.moveUp')}
-                                        onPress={() => handleMove(index, -1)}
-                                        disabled={index === 0}
-                                    />
-                                    <IconButton
-                                        icon="chevron-down"
-                                        size={36}
-                                        accessibilityLabel={t('fieldReq.moveDown')}
-                                        onPress={() => handleMove(index, 1)}
-                                        disabled={index === requirements.length - 1}
-                                    />
-                                    <IconButton
-                                        icon="trash-outline"
-                                        size={36}
-                                        accessibilityLabel={t('fieldReq.remove')}
-                                        onPress={() => handleDelete(requirement)}
-                                    />
-                                </View>
-                            </View>
-
-                            <View style={styles.requiredRow}>
-                                <Text style={styles.requiredLabel}>{t('fieldReq.required')}</Text>
-                                <Switch
-                                    value={requirement.is_required}
-                                    onValueChange={(v) => handleToggleRequired(requirement, v)}
-                                    trackColor={{ true: c.brand, false: c.borderStrong }}
-                                    thumbColor={c.surface}
-                                />
-                            </View>
-
-                            <Text style={styles.verifLabel}>{t('fieldReq.verificationLevel')}</Text>
-                            {VERIFICATION_LEVELS.map((level) => {
-                                const selected = requirement.verification_level === level.value;
-                                return (
-                                    <TouchableOpacity
-                                        key={level.value}
-                                        style={[
-                                            styles.verifOption,
-                                            selected && styles.verifOptionSelected,
-                                            level.disabled && styles.verifOptionDisabled,
-                                        ]}
-                                        disabled={level.disabled}
-                                        onPress={() => handleVerification(requirement, level.value)}
-                                        activeOpacity={0.8}
-                                    >
-                                        <Icon
-                                            name={selected ? 'radio-button-on' : 'radio-button-off'}
-                                            size={22}
-                                            color={selected ? c.brand : c.borderStrong}
-                                        />
-                                        <View style={styles.verifTextWrap}>
-                                            <Text style={styles.verifText}>{t(level.labelKey)}</Text>
-                                            <Text style={styles.verifHint}>{t(level.hintKey)}</Text>
-                                        </View>
-                                    </TouchableOpacity>
-                                );
-                            })}
-                        </View>
-                    ))
-                )}
-
+            <ScrollView
+                contentContainerStyle={[styles.content, { paddingBottom: tabBarClearance }]}
+                showsVerticalScrollIndicator={false}
+            >
+                <View>{list}</View>
                 <Button
                     title={t('fieldReq.addField')}
                     icon="add"
-                    variant="secondary"
                     onPress={() => setAddOpen(true)}
                     style={styles.addButton}
                 />
-
-                {/* Preview */}
-                <View style={styles.previewCard}>
-                    <View style={styles.previewHeader}>
-                        <Icon name="eye-outline" size={20} color={c.textPrimary} />
-                        <Text style={styles.previewTitle}>{t('fieldReq.preview')}</Text>
-                    </View>
-                    <Text style={styles.previewSubtitle}>{t('fieldReq.previewSubtitle')}</Text>
-                    {requiredForPreview.length === 0 ? (
-                        <Text style={styles.previewEmpty}>{t('fieldReq.noRequired')}</Text>
-                    ) : (
-                        requiredForPreview.map((r) => (
-                            <View key={r.id} style={styles.previewRow}>
-                                <Icon name="ellipse" size={6} color={c.textPrimary} />
-                                <Text style={styles.previewField}>{labelFor(r)}</Text>
-                                {r.verification_level === 'org_verified' ? (
-                                    <View style={styles.verifBadge}>
-                                        <Icon name="shield-checkmark" size={11} color={c.brand} />
-                                        <Text style={styles.verifBadgeText}>{t('fieldReq.verified')}</Text>
-                                    </View>
-                                ) : null}
-                            </View>
-                        ))
-                    )}
-                </View>
             </ScrollView>
 
-            {/* Add sheet */}
             <Sheet visible={addOpen} onClose={() => setAddOpen(false)} title={t('fieldReq.addField')}>
                 <View style={styles.sheetBody}>
-                    <Text style={styles.sheetSection}>{t('fieldReq.fromCatalog')}</Text>
                     {availableFields.length === 0 ? (
-                        <Text style={styles.sheetEmpty}>{t('fieldReq.allAdded')}</Text>
+                        <Text style={styles.sheetText}>{t('fieldReq.allAdded')}</Text>
                     ) : (
                         availableFields.map((def) => (
-                            <TouchableOpacity
+                            <ListItem
                                 key={def.field_key}
-                                style={styles.catalogRow}
+                                leading="add"
+                                title={humanizeFieldLabel(def.i18n_label_key)}
+                                description={def.is_pii ? t('fieldReq.privateSentence') : undefined}
                                 onPress={() => handleAdd(def)}
-                                activeOpacity={0.7}
-                            >
-                                <View style={styles.catalogTextWrap}>
-                                    <Text style={styles.catalogLabel}>{humanizeFieldLabel(def.i18n_label_key)}</Text>
-                                    <Text style={styles.catalogMeta}>{def.data_type}</Text>
-                                </View>
-                                {def.is_pii ? (
-                                    <View style={styles.piiBadge}>
-                                        <Icon name="lock-closed" size={11} color={c.textSecondary} />
-                                        <Text style={styles.piiText}>{t('fieldReq.private')}</Text>
-                                    </View>
-                                ) : null}
-                                <Icon name="add-circle" size={22} color={c.brand} />
-                            </TouchableOpacity>
+                                disabled={addRequirement.isPending}
+                                trailing={<View />}
+                                divider
+                            />
                         ))
                     )}
-
-                    <Text style={styles.sheetSection}>{t('fieldReq.customFieldSection')}</Text>
-                    <View style={styles.soonRow}>
-                        <Icon name="construct-outline" size={18} color={c.textPrimary} />
-                        <Text style={styles.soonText}>{t('fieldReq.customSoon')}</Text>
-                    </View>
+                    <Text style={[styles.sheetText, styles.soon]}>{t('fieldReq.customSoon')}</Text>
                 </View>
             </Sheet>
+
+            <FieldOptionsSheet
+                requirement={optionsFor}
+                label={optionsFor ? labelFor(optionsFor) : ''}
+                canMoveUp={optionsIndex > 0}
+                canMoveDown={optionsIndex >= 0 && optionsIndex < requirements.length - 1}
+                onClose={() => setOptionsId(null)}
+                onVerification={(level) => optionsFor && handleVerification(optionsFor, level)}
+                onMove={(direction) => handleMove(optionsIndex, direction)}
+            />
+
+            <ConfirmSheet
+                visible={!!removing}
+                onClose={() => setRemoving(null)}
+                title={t('fieldReq.removeTitle')}
+                message={removing ? t('fieldReq.removeMessage', { label: labelFor(removing) }) : ''}
+                confirmLabel={t('fieldReq.remove')}
+                confirmVariant="danger"
+                onConfirm={confirmRemove}
+            />
         </SafeAreaView>
     );
 }
 
 const makeStyles = (c: ThemeTokens) =>
-  StyleSheet.create({
-    container: { flex: 1, backgroundColor: c.background },
-    content: { paddingHorizontal: spacing.screen, paddingBottom: spacing['4xl'] },
-    empty: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.md,
-        padding: spacing.lg,
-        borderRadius: radii.md,
-        backgroundColor: c.surfaceMuted,
-    },
-    emptyText: { ...textStyles.paragraphSmall, color: c.textPrimary, flex: 1 },
-    reqCard: {
-        paddingVertical: spacing.lg,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: c.border,
-    },
-    reqHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-    reqTitleWrap: { flex: 1 },
-    reqTitle: { ...textStyles.labelLarge, color: c.textPrimary },
-    reqType: { ...textStyles.paragraphSmall, color: c.textSecondary, marginTop: 2 },
-    reqActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-    requiredRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        minHeight: 56,
-    },
-    requiredLabel: { ...textStyles.labelMedium, color: c.textPrimary },
-    verifLabel: { ...textStyles.labelSmall, color: c.textPrimary, marginBottom: spacing.sm },
-    verifOption: {
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        gap: spacing.md,
-        padding: spacing.md,
-        borderRadius: radii.md,
-        borderWidth: 2,
-        borderColor: c.surfaceMuted,
-        backgroundColor: c.surfaceMuted,
-        marginBottom: spacing.sm,
-    },
-    verifOptionSelected: { borderColor: c.brand, backgroundColor: c.surface },
-    verifOptionDisabled: { opacity: 0.45 },
-    verifTextWrap: { flex: 1 },
-    verifText: { ...textStyles.labelMedium, color: c.textPrimary },
-    verifHint: { ...textStyles.paragraphSmall, color: c.textSecondary, marginTop: 2 },
-    addButton: { marginTop: spacing.xl },
-    previewCard: {
-        marginTop: spacing.xl,
-        backgroundColor: c.surfaceMuted,
-        borderRadius: radii.md,
-        padding: spacing.lg,
-    },
-    previewHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
-    previewTitle: { ...textStyles.labelLarge, color: c.textPrimary },
-    previewSubtitle: { ...textStyles.paragraphSmall, color: c.textSecondary, marginBottom: spacing.md },
-    previewEmpty: { ...textStyles.paragraphSmall, color: c.textMuted },
-    previewRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
-    previewField: { ...textStyles.paragraphMedium, color: c.textPrimary, flex: 1 },
-    verifBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        backgroundColor: c.brandSubtle,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: 2,
-        borderRadius: radii.xs,
-    },
-    verifBadgeText: { ...textStyles.labelXSmall, color: c.brand },
-    sheetBody: { paddingBottom: spacing.md },
-    sheetSection: {
-        ...textStyles.labelSmall,
-        color: c.textPrimary,
-        marginTop: spacing.sm,
-        marginBottom: spacing.xs,
-    },
-    sheetEmpty: { ...textStyles.paragraphSmall, color: c.textMuted, paddingVertical: spacing.sm },
-    catalogRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.sm,
-        minHeight: 64,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: c.border,
-    },
-    catalogTextWrap: { flex: 1 },
-    catalogLabel: { ...textStyles.labelMedium, color: c.textPrimary },
-    catalogMeta: { ...textStyles.paragraphSmall, color: c.textSecondary, marginTop: 2 },
-    piiBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        backgroundColor: c.surfaceMuted,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: 2,
-        borderRadius: radii.xs,
-    },
-    piiText: { ...textStyles.labelXSmall, color: c.textSecondary },
-    soonRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.md,
-        padding: spacing.lg,
-        borderRadius: radii.md,
-        backgroundColor: c.surfaceMuted,
-        marginTop: spacing.sm,
-    },
-    soonText: { ...textStyles.paragraphSmall, color: c.textPrimary, flex: 1 },
-});
+    StyleSheet.create({
+        container: { flex: 1, backgroundColor: c.background },
+        content: { paddingHorizontal: spacing.screen, paddingTop: spacing.sm },
+        addButton: { marginTop: spacing.xl },
+        sheetBody: { paddingBottom: spacing.lg },
+        sheetText: { ...textStyles.paragraphSmall, color: c.textSecondary },
+        soon: { marginTop: spacing.lg },
+    });

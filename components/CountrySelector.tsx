@@ -76,6 +76,9 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
       <TouchableOpacity
         onPress={() => setOpen(true)}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={selected ? countryName(selected.code, selected.name) : placeholder ?? t("country.select")}
+        accessibilityHint={t("country.select")}
         style={[styles.field, error && styles.fieldError]}
       >
         {selected ? (
@@ -93,7 +96,9 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.handle} />
-            <Text style={styles.title}>{t("country.select")}</Text>
+            <Text style={styles.title} accessibilityRole="header">
+              {t("country.select")}
+            </Text>
           </View>
 
           <View style={styles.searchBox}>
@@ -108,7 +113,12 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
               autoCapitalize="none"
             />
             {query.length > 0 && (
-              <TouchableOpacity onPress={() => setQuery("")} hitSlop={8}>
+              <TouchableOpacity
+                onPress={() => setQuery("")}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel={t("country.clearSearch")}
+              >
                 <Icon name="close-circle" size={16} color={c.textSecondary} />
               </TouchableOpacity>
             )}
@@ -127,14 +137,16 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
               const isSelected = item.code === value?.toUpperCase();
               return (
                 <TouchableOpacity
-                  style={[styles.row, isSelected && styles.rowSelected]}
+                  style={styles.row}
                   onPress={() => select(item)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
                 >
                   <Text style={styles.flag}>{flagEmoji(item.code)}</Text>
                   <Text style={styles.name}>{countryName(item.code, item.name)}</Text>
                   <Text style={styles.dial}>{item.dial_code}</Text>
                   {isSelected && (
-                    <Icon name="checkmark" size={20} color={c.brand} />
+                    <Icon name="checkmark" size={20} color={c.brandStrong} />
                   )}
                 </TouchableOpacity>
               );
@@ -148,13 +160,14 @@ export function CountrySelector({ value, onChange, error, placeholder }: Country
 
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
+  // The same contour as every profile field: 56 high, corner 16.
   field: {
-    minHeight: 48,
+    minHeight: 56,
     backgroundColor: c.inputBackground,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: c.inputBorder,
-    borderRadius: radii.sm,
-    paddingHorizontal: spacing.md,
+    borderRadius: radii.field,
+    paddingHorizontal: spacing.lg,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -165,6 +178,7 @@ const makeStyles = (c: ThemeTokens) =>
   fieldValue: {
     ...textStyles.paragraphMedium,
     color: c.textPrimary,
+    flexShrink: 1,
   },
   placeholder: {
     ...textStyles.paragraphMedium,
@@ -174,6 +188,8 @@ const makeStyles = (c: ThemeTokens) =>
     flex: 1,
     backgroundColor: c.scrim,
   },
+  // Drawn like components/ui/Sheet (which wraps a ScrollView, so it cannot
+  // hold this virtualized list): corner of a sheet, grab handle, title.
   sheet: {
     position: "absolute",
     bottom: 0,
@@ -181,12 +197,17 @@ const makeStyles = (c: ThemeTokens) =>
     right: 0,
     height: "80%",
     backgroundColor: c.surface,
-    borderTopLeftRadius: radii.lg,
-    borderTopRightRadius: radii.lg,
+    borderTopLeftRadius: radii.sheet,
+    borderTopRightRadius: radii.sheet,
+    shadowColor: c.shadow,
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    elevation: 16,
   },
   header: {
     paddingHorizontal: spacing.xl,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.md,
   },
   handle: {
     alignSelf: "center",
@@ -200,7 +221,6 @@ const makeStyles = (c: ThemeTokens) =>
     ...textStyles.headingXSmall,
     color: c.textPrimary,
   },
-  // Base's search field: a gray pill with a leading glyph.
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -209,7 +229,7 @@ const makeStyles = (c: ThemeTokens) =>
     marginVertical: spacing.lg,
     paddingHorizontal: spacing.lg,
     minHeight: 48,
-    backgroundColor: c.inputBackground,
+    backgroundColor: c.surfaceMuted,
     borderRadius: radii.pill,
   },
   searchInput: {
@@ -228,10 +248,9 @@ const makeStyles = (c: ThemeTokens) =>
     alignItems: "center",
     gap: spacing.md,
     minHeight: 56,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     borderBottomColor: c.border,
   },
-  rowSelected: {},
   flag: {
     fontSize: 22,
   },
@@ -246,7 +265,6 @@ const makeStyles = (c: ThemeTokens) =>
   },
   empty: {
     ...textStyles.paragraphMedium,
-    textAlign: "center",
     color: c.textSecondary,
     paddingVertical: spacing.xl,
   },

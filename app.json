@@ -9,7 +9,7 @@
     "scheme": "farallones",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.farallones.app",
+      "bundleIdentifier": "tech.vestigio.farallones",
       "associatedDomains": [
         "applinks:farallones.vestigio.tech"
       ]
@@ -17,9 +17,10 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "monochromeImage": "./assets/adaptive-icon-monochrome.png",
+        "backgroundColor": "#1A1226"
       },
-      "package": "com.farallones.app",
+      "package": "tech.vestigio.farallones",
       "intentFilters": [
         {
           "action": "VIEW",
@@ -46,19 +47,24 @@
             "DEFAULT"
           ]
         }
-      ]
+      ],
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",
+      "@sentry/react-native/expo",
       [
         "expo-dev-client",
-        { "launchMode": "most-recent" }
+        {
+          "launchMode": "most-recent"
+        }
       ],
       "./plugins/withLocalAndroidSigning",
       "expo-secure-store",
+      "expo-notifications",
       "expo-font",
       "expo-status-bar",
       "expo-localization",
@@ -66,8 +72,13 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
+          "imageWidth": 288,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#1A1226",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#1A1226"
+          }
         }
       ],
       [
@@ -76,7 +87,24 @@
           "photosPermission": "Farallones necesita acceder a tus fotos para que puedas elegir el avatar y la portada de tu comunidad.",
           "cameraPermission": "Farallones necesita la cámara para que puedas tomar la foto de portada de un evento."
         }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Farallones usa tu calendario para guardar las salidas a las que te inscribes."
+        }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "2eba5884-9679-47db-86a9-4ed4eb3fc47c"
+      }
+    },
+    "owner": "cmemina"
   }
 }

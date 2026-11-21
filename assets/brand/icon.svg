@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Farallones app icon (iOS and store): the trail-blaze mark, Alba over
+     Montaña, on Noche. Same proportions as components/brand/BrandMark.tsx:
+     bar height 0.27 of the width, gap 0.11, corner 0.07. Opaque. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect x="0" y="0" width="1024" height="1024" fill="#1A1226"/>
+  <rect x="252" y="343" width="520" height="140.4" rx="36.4" fill="#F5B800"/>
+  <rect x="252" y="540.6" width="520" height="140.4" rx="36.4" fill="#6B4C9A"/>
+</svg>

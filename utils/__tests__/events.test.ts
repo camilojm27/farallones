@@ -1,4 +1,4 @@
-import { filterEvents, isOpenToAll, mergeEvents, spotsLeft } from '../events';
+import { filterEvents, hasLiveRegistration, isOpenToAll, mergeEvents, registrationOutcome, spotsLeft } from '../events';
 import type { EventDetail } from '../../types';
 
 function event(overrides: Partial<EventDetail>): EventDetail {
@@ -8,6 +8,7 @@ function event(overrides: Partial<EventDetail>): EventDetail {
         title: 'Evento',
         description: null,
         cover_image_url: null,
+        share_url: null,
         community: { id: 10, slug: 'c', name: 'Comunidad' },
         creator_id: 1,
         mode: 'in_person',
@@ -21,11 +22,25 @@ function event(overrides: Partial<EventDetail>): EventDetail {
         capacity: null,
         attendee_count: 0,
         requires_transport: false,
+        has_ended: false,
         ...overrides,
     };
 }
 
 describe('events utils', () => {
+    it('derives the registration outcome from the refetched registration', () => {
+        const reg = (status: NonNullable<EventDetail['registration']>['status'], verification_status: 'approved' | 'pending_verification' | null = 'approved') =>
+            ({ id: 1, status, verification_status });
+        expect(registrationOutcome(null)).toBeNull();
+        expect(registrationOutcome(undefined)).toBeNull();
+        expect(registrationOutcome(reg('going'))).toBe('going');
+        expect(registrationOutcome(reg('waitlist'))).toBe('waitlist');
+        expect(registrationOutcome(reg('pending_approval'))).toBe('pending_approval');
+        expect(registrationOutcome(reg('waitlist', 'pending_verification'))).toBe('pending_verification');
+        expect(registrationOutcome(reg('not_going'))).toBeNull();
+    });
+
+
     it('treats only public_open as open to everyone', () => {
         expect(isOpenToAll({ visibility: 'public_open' })).toBe(true);
         expect(isOpenToAll({ visibility: 'public_with_community_membership' })).toBe(false);
@@ -67,5 +82,26 @@ describe('events utils', () => {
         expect(filterEvents(all, { ...base, filter: 'registered' }).map((e) => e.id)).toEqual([3]);
         expect(filterEvents(all, { ...base, search: 'paramo' }).map((e) => e.id)).toEqual([1]);
         expect(filterEvents(all, { ...base, search: 'cali' }).map((e) => e.id)).toEqual([2]);
+    });
+
+    it('counts only live registrations as registered', () => {
+        const reg = (status: NonNullable<EventDetail['registration']>['status']) =>
+            event({ registration: { id: 1, status, verification_status: 'approved' } });
+        for (const status of ['going', 'maybe', 'pending_approval', 'waitlist'] as const) {
+            expect(hasLiveRegistration(reg(status))).toBe(true);
+        }
+        for (const status of ['cancelled_by_user', 'not_going', 'rejected'] as const) {
+            expect(hasLiveRegistration(reg(status))).toBe(false);
+        }
+        expect(hasLiveRegistration(event({ registration: null }))).toBe(false);
+        expect(hasLiveRegistration(event({}))).toBe(false);
+    });
+
+    it('keeps dead registrations out of the registered filter', () => {
+        const base = { filter: 'registered' as const, search: '', communityIds: new Set<number>() };
+        const withStatus = (id: number, status: NonNullable<EventDetail['registration']>['status']) =>
+            event({ id, registration: { id, status, verification_status: 'approved' } });
+        const events = [withStatus(1, 'going'), withStatus(2, 'cancelled_by_user'), withStatus(3, 'rejected'), withStatus(4, 'waitlist')];
+        expect(filterEvents(events, base).map((e) => e.id)).toEqual([1, 4]);
     });
 });

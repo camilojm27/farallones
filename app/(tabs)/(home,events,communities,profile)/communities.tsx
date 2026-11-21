@@ -3,9 +3,9 @@ import { View, Text, StyleSheet, ActivityIndicator, RefreshControl, SectionList,
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Community } from '../../../types';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '../../../components/ui/Icon';
-import { Avatar, Badge, Button, Input, ListItem, ScreenHeader, SectionHeader, Sheet } from '../../../components/ui';
+import { Avatar, Badge, Button, Input, ListItem, SectionHeader, Sheet } from '../../../components/ui';
+import { NightHeader } from '../../../components/brand';
 import { InviteService } from '../../../services/InviteService';
 import { useCommunityList } from '../../../hooks/useCommunity';
 import { roleLabel } from '../../../utils/labels';
@@ -61,37 +61,36 @@ export default function CommunitiesScreen() {
     };
 
     const header = (
-        <ScreenHeader
-            style={styles.header}
-            title={t('tabs.communities')}
-            actions={
-                <>
-                    <Button
-                        title={t('communities.code')}
-                        icon="ticket-outline"
-                        variant="secondary"
-                        size="small"
-                        onPress={() => setCodeSheetOpen(true)}
-                    />
-                    <Button
-                        title={t('communities.create')}
-                        icon="add"
-                        size="small"
-                        onPress={() => router.push('/community/create')}
-                    />
-                </>
-            }
-        />
+        <NightHeader title={t('tabs.communities')}>
+            <View style={styles.headerActions}>
+                <Button
+                    title={t('communities.create')}
+                    icon="add"
+                    size="medium"
+                    onPress={() => router.push('/community/create')}
+                    style={styles.headerButton}
+                />
+                <Button
+                    title={t('communities.code')}
+                    icon="ticket-outline"
+                    variant="secondary"
+                    size="medium"
+                    onPress={() => setCodeSheetOpen(true)}
+                    style={[styles.headerButton, styles.onNightButton]}
+                    textStyle={styles.onNightText}
+                />
+            </View>
+        </NightHeader>
     );
 
     if (communityQuery.isLoading) {
         return (
-            <SafeAreaView style={styles.container} edges={['top']}>
-                <View style={styles.gutter}>{header}</View>
+            <View style={styles.container}>
+                {header}
                 <View style={styles.centered}>
                     <ActivityIndicator size="large" color={c.brand} />
                 </View>
-            </SafeAreaView>
+            </View>
         );
     }
 
@@ -106,12 +105,13 @@ export default function CommunitiesScreen() {
         return (
             <ListItem
                 title={item.name}
-                description={item.description ? `${members} · ${item.description}` : members}
+                description={item.description ? `${members}. ${item.description}` : members}
                 leading={
                     <Avatar
                         name={item.name}
                         source={item.avatar_url ? { uri: item.avatar_url } : null}
                         size={48}
+                        shape="community"
                     />
                 }
                 trailing={
@@ -124,30 +124,31 @@ export default function CommunitiesScreen() {
                     )
                 }
                 divider
+                style={styles.gutter}
                 onPress={() => router.push(`/community/${item.slug ?? item.id}`)}
             />
         );
     };
 
     return (
-        <SafeAreaView style={styles.container} edges={['top']}>
+        <View style={styles.container}>
             <SectionList
                 sections={sections}
                 keyExtractor={(item) => item.id.toString()}
                 renderItem={renderCommunityItem}
-                renderSectionHeader={({ section: { title } }) => <SectionHeader title={title} />}
+                renderSectionHeader={({ section: { title } }) => <SectionHeader title={title} style={styles.gutter} />}
                 ListHeaderComponent={header}
                 refreshControl={
-                    <RefreshControl refreshing={communityQuery.isFetching} onRefresh={onRefresh} tintColor={c.brand} colors={[c.brand]} />
+                    <RefreshControl refreshing={communityQuery.isFetching} onRefresh={onRefresh} tintColor={c.onNightMuted} colors={[c.brand]} />
                 }
                 ListEmptyComponent={() => (
-                    <View style={styles.emptyContainer}>
+                    <View style={[styles.emptyContainer, styles.gutter]}>
                         <Icon name="people-outline" size={32} color={c.textPrimary} />
                         <Text style={styles.emptyText}>{t('communities.empty')}</Text>
                         <Button title={t('communities.refresh')} variant="secondary" size="small" onPress={onRefresh} />
                     </View>
                 )}
-                contentContainerStyle={[styles.gutter, { paddingBottom: tabBarClearance }]}
+                contentContainerStyle={{ paddingBottom: tabBarClearance }}
                 stickySectionHeadersEnabled={false}
             />
 
@@ -169,7 +170,7 @@ export default function CommunitiesScreen() {
                 />
                 <Button title={t('common.continue')} onPress={redeemCode} />
             </Sheet>
-        </SafeAreaView>
+        </View>
     );
 }
 
@@ -182,8 +183,18 @@ const makeStyles = (c: ThemeTokens) =>
         gutter: {
             paddingHorizontal: spacing.screen,
         },
-        header: {
-            paddingHorizontal: 0,
+        headerActions: {
+            flexDirection: 'row',
+            gap: spacing.sm,
+        },
+        headerButton: {
+            flex: 1,
+        },
+        onNightButton: {
+            backgroundColor: c.nightRaised,
+        },
+        onNightText: {
+            color: c.onNight,
         },
         centered: {
             flex: 1,

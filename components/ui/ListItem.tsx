@@ -23,9 +23,9 @@ interface ListItemProps {
 }
 
 /**
- * Base's list row — the workhorse of every settings, menu and detail screen:
- * leading artwork, a title with an optional description, and a trailing
- * control or chevron.
+ * The list row — the workhorse of every settings, menu and detail screen:
+ * leading artwork, a title in labelMedium with a supporting sentence under
+ * it, and a trailing control or chevron. Rows are separated by a 1px line.
  */
 export function ListItem({
   title,
@@ -116,7 +116,7 @@ const makeStyles = (c: ThemeTokens) =>
     iconDisc: {
       width: 40,
       height: 40,
-      borderRadius: radii.pill,
+      borderRadius: radii.dateBlock,
       backgroundColor: c.surfaceMuted,
       alignItems: "center",
       justifyContent: "center",
@@ -130,7 +130,7 @@ const makeStyles = (c: ThemeTokens) =>
       paddingVertical: spacing.md,
     },
     bodyDivider: {
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: c.border,
     },
     text: {

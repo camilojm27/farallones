@@ -1,9 +1,9 @@
-import { View, StyleSheet, StyleProp, ViewStyle } from "react-native";
+import { View, StyleProp, ViewStyle } from "react-native";
 import { spacing } from "../../constants/spacing";
 import { useTheme } from "../../hooks/useTheme";
 
 interface DividerProps {
-  /** `thick` is Base's 8px gray band between unrelated sections. */
+  /** `thick` is an 8px Bruma band between unrelated sections. */
   variant?: "hairline" | "thick";
   style?: StyleProp<ViewStyle>;
 }
@@ -16,7 +16,7 @@ export function Divider({ variant = "hairline", style }: DividerProps) {
       style={[
         variant === "thick"
           ? { height: spacing.sm, backgroundColor: c.surfaceMuted }
-          : { height: StyleSheet.hairlineWidth, backgroundColor: c.border },
+          : { height: 1, backgroundColor: c.border },
         style,
       ]}
     />

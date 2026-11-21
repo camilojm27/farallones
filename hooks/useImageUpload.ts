@@ -15,9 +15,19 @@ const MAX_EDGE = 2048;
 /** Everything we send is re-encoded, so one content type covers every pick. */
 const UPLOAD_CONTENT_TYPE = "image/jpeg";
 
+export interface PreparedImage {
+  uri: string;
+  contentType: string;
+  byteSize: number;
+}
+
 type Target = Pick<SignUploadPayload, "community" | "event">;
 
-export function useImageUpload(purpose: MediaPurpose, target: Target) {
+export function useImageUpload(
+  purpose: MediaPurpose,
+  target: Target,
+  onPrepared?: (image: PreparedImage) => void,
+) {
   const { t } = useTranslation();
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +79,12 @@ export function useImageUpload(purpose: MediaPurpose, target: Target) {
       const stat = await fetch(resized.uri);
       const byteSize = (await stat.blob()).size;
 
+      if (onPrepared) {
+        onPrepared({ uri: resized.uri, contentType: UPLOAD_CONTENT_TYPE, byteSize });
+        setLocalUri(resized.uri);
+        return null;
+      }
+
       const signed = await MediaService.sign({
         purpose,
         content_type: UPLOAD_CONTENT_TYPE,
@@ -90,7 +106,7 @@ export function useImageUpload(purpose: MediaPurpose, target: Target) {
     } finally {
       setIsUploading(false);
     }
-  }, [purpose, target, t]);
+  }, [purpose, target, t, onPrepared]);
 
   return { pick, reset, isUploading, error, localUri };
 }

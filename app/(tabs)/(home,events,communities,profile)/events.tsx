@@ -1,17 +1,18 @@
 import { useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../../components/ui/Icon";
 import { Button } from "../../../components/ui";
-import { EventHeroCard, EventRow } from "../../../components/EventCards";
+import { NightHeader } from "../../../components/brand";
+import { EventHeroCard, EventHeroSkeleton, EventRow, EventRowSkeleton } from "../../../components/EventCards";
+import { LoadErrorState } from "../../../components/LoadErrorState";
 import { useFeed } from "../../../hooks/useFeed";
 import { useDiscoverEvents } from "../../../hooks/useEvent";
 import { useThemedStyles } from "../../../hooks/useThemedStyles";
 import { useTheme } from "../../../hooks/useTheme";
 import { useTabBarClearance } from "../../../hooks/useTabBarClearance";
-import { filterEvents, isOpenToAll, mergeEvents, type EventFilter } from "../../../utils/events";
+import { filterEvents, hasLiveRegistration, isOpenToAll, mergeEvents, type EventFilter } from "../../../utils/events";
 import { textStyles } from "../../../constants/typography";
 import { spacing } from "../../../constants/spacing";
 import { radii } from "../../../constants/radii";
@@ -57,17 +58,19 @@ export default function EventsScreen() {
   // The poster goes to the next open event the viewer hasn't signed up for,
   // only on the unfiltered view: once someone searches, every match is equal.
   const browsing = filter === "all" && search.trim() === "";
-  const featured = browsing ? results.find((e) => isOpenToAll(e) && !e.registration) : undefined;
+  const featured = browsing ? results.find((e) => isOpenToAll(e) && !hasLiveRegistration(e)) : undefined;
   const rest = featured ? results.filter((e) => e.id !== featured.id) : results;
 
   const loading = feedQuery.isLoading || discoverQuery.isLoading;
+  // Only an error when neither query produced anything: one survivor still has events to show.
+  const loadFailed = !feedQuery.data && !discoverQuery.data && (feedQuery.isError || discoverQuery.isError);
   const refreshing = feedQuery.isRefetching || discoverQuery.isRefetching;
   const open = (slug: string) => router.push(`/event/${slug}`);
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
+    <View style={styles.container}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: clearance }]}
+        contentContainerStyle={{ paddingBottom: clearance }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         refreshControl={
@@ -77,29 +80,31 @@ export default function EventsScreen() {
               void feedQuery.refetch();
               void discoverQuery.refetch();
             }}
-            tintColor={c.brand}
+            tintColor={c.onNightMuted}
           />
         }
       >
-        <Text style={styles.title} accessibilityRole="header">
-          {t("events.title")}
-        </Text>
-        <Text style={styles.subtitle}>{t("events.subtitle")}</Text>
+        <NightHeader title={t("tabs.events")} subtitle={t("events.subtitle")}>
+          {/* A field printed on Noche: raised fill, light ink. */}
+          <View style={styles.search}>
+            <Icon name="search" size={18} color={c.onNightMuted} />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder={t("events.search")}
+              placeholderTextColor={c.onNightMuted}
+              selectionColor={c.action}
+              style={styles.searchInput}
+              returnKeyType="search"
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+              keyboardAppearance="dark"
+              accessibilityLabel={t("events.search")}
+            />
+          </View>
+        </NightHeader>
 
-        <View style={styles.search}>
-          <Icon name="search" size={18} color={c.textMuted} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder={t("events.search")}
-            placeholderTextColor={c.inputPlaceholder}
-            style={styles.searchInput}
-            returnKeyType="search"
-            autoCorrect={false}
-            clearButtonMode="while-editing"
-            accessibilityLabel={t("events.search")}
-          />
-        </View>
+        <View style={styles.content}>
 
         <ScrollView
           horizontal
@@ -125,6 +130,13 @@ export default function EventsScreen() {
 
         {loading ? (
           <EventsSkeleton />
+        ) : loadFailed ? (
+          <LoadErrorState
+            onRetry={() => {
+              void feedQuery.refetch();
+              void discoverQuery.refetch();
+            }}
+          />
         ) : results.length === 0 ? (
           <View style={styles.empty}>
             <Icon name="compass-outline" size={32} color={c.textPrimary} />
@@ -154,18 +166,16 @@ export default function EventsScreen() {
             {rest.length > 0 && (
               <>
                 <Text style={styles.section}>{t("events.list")}</Text>
-                {rest.map((event, index) => (
-                  <View key={event.id}>
-                    {index > 0 && <View style={styles.divider} />}
-                    <EventRow event={event} onPress={() => open(event.slug)} />
-                  </View>
+                {rest.map((event) => (
+                  <EventRow key={event.id} event={event} onPress={() => open(event.slug)} />
                 ))}
               </>
             )}
           </>
         )}
+        </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -173,16 +183,11 @@ function EventsSkeleton() {
   const styles = useThemedStyles(makeStyles);
   return (
     <View>
-      <View style={[styles.skeleton, styles.skeletonHero]} />
+      <View style={styles.skeletonHero}>
+        <EventHeroSkeleton />
+      </View>
       {[0, 1, 2].map((i) => (
-        <View key={i} style={styles.skeletonRow}>
-          <View style={[styles.skeleton, styles.skeletonThumb]} />
-          <View style={styles.skeletonLines}>
-            <View style={[styles.skeleton, { width: "40%", height: 12 }]} />
-            <View style={[styles.skeleton, { width: "85%", height: 18 }]} />
-            <View style={[styles.skeleton, { width: "60%", height: 12 }]} />
-          </View>
-        </View>
+        <EventRowSkeleton key={i} />
       ))}
     </View>
   );
@@ -196,68 +201,55 @@ const makeStyles = (c: ThemeTokens) =>
     },
     content: {
       paddingHorizontal: spacing.screen,
-      paddingTop: spacing.lg,
-    },
-    title: {
-      ...textStyles.headingLarge,
-      color: c.textPrimary,
-    },
-    subtitle: {
-      ...textStyles.paragraphMedium,
-      color: c.textSecondary,
-      marginTop: spacing.xs,
     },
     search: {
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
-      height: 48,
-      marginTop: spacing.lg,
-      paddingHorizontal: spacing.md,
+      height: 52,
+      paddingHorizontal: spacing.lg,
       borderRadius: radii.pill,
-      backgroundColor: c.inputBackground,
+      backgroundColor: c.nightRaised,
     },
     searchInput: {
       flex: 1,
       ...textStyles.paragraphMedium,
-      color: c.textPrimary,
+      fontSize: 17,
+      color: c.onNight,
       paddingVertical: 0,
     },
     bleed: {
       marginHorizontal: -spacing.screen,
-      marginTop: spacing.md,
+      marginTop: spacing.lg,
     },
     filters: {
       gap: spacing.sm,
       paddingHorizontal: spacing.screen,
     },
     filter: {
-      height: 36,
+      height: 44,
       justifyContent: "center",
       paddingHorizontal: spacing.lg,
       borderRadius: radii.pill,
-      backgroundColor: c.surfaceMuted,
+      borderWidth: 1.5,
+      borderColor: c.borderStrong,
     },
     filterActive: {
-      backgroundColor: c.textPrimary,
+      backgroundColor: c.inverseSurface,
+      borderColor: c.inverseSurface,
     },
     filterText: {
       ...textStyles.labelSmall,
       color: c.textPrimary,
     },
     filterTextActive: {
-      color: c.textInverse,
+      color: c.onInverseSurface,
     },
     section: {
-      ...textStyles.headingXSmall,
+      ...textStyles.labelLarge,
       color: c.textPrimary,
       marginTop: spacing.xl,
       marginBottom: spacing.md,
-    },
-    divider: {
-      height: StyleSheet.hairlineWidth,
-      backgroundColor: c.border,
-      marginLeft: 104 + spacing.md,
     },
     empty: {
       alignItems: "center",
@@ -269,29 +261,8 @@ const makeStyles = (c: ThemeTokens) =>
       color: c.textSecondary,
       textAlign: "center",
     },
-    skeleton: {
-      backgroundColor: c.skeleton,
-      borderRadius: radii.sm,
-    },
     skeletonHero: {
-      height: 400,
-      borderRadius: radii.lg + spacing.xs,
       marginTop: spacing.xl,
       marginBottom: spacing.lg,
-    },
-    skeletonRow: {
-      flexDirection: "row",
-      gap: spacing.md,
-      paddingVertical: spacing.md,
-    },
-    skeletonThumb: {
-      width: 104,
-      height: 104,
-      borderRadius: radii.md,
-    },
-    skeletonLines: {
-      flex: 1,
-      gap: spacing.sm,
-      justifyContent: "center",
     },
   });

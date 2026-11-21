@@ -12,7 +12,8 @@ jest.mock("axios", () => {
     const put = jest.fn();
     return {
         __esModule: true,
-        default: { create: jest.fn(() => ({ put })), __put: put },
+        create: jest.fn(() => ({ put })),
+        default: { __put: put },
     };
 });
 
@@ -86,4 +87,26 @@ describe("MediaService.upload", () => {
             MediaService.upload(signed, "file:///tmp/pic.jpg", "image/jpeg"),
         ).resolves.toBe(signed.key);
     });
+});
+
+it('passes a React Native Blob through Axios without JSON serialization', async () => {
+    // The native Blob exposes _data; Axios treats it as an object by default.
+    class NativeBlob {
+        _data = { blobId: 'native-blob', size: 1234, type: 'image/jpeg' };
+    }
+    const nativeBlob = new NativeBlob();
+    (global as any).fetch = jest.fn(async () => ({ blob: async () => nativeBlob }));
+    await MediaService.upload(signed, 'file:///tmp/native.jpg', 'image/jpeg');
+    const [url, body, config] = barePut.mock.calls[0];
+    const actualAxios = jest.requireActual('axios').default;
+    let sentBody: unknown;
+    await actualAxios.put(url, body, {
+        ...config,
+        adapter: async (request: any) => {
+            sentBody = request.data;
+            return { status: 200, statusText: 'OK', data: '', headers: {}, config: request };
+        },
+    });
+    expect(sentBody).toBe(nativeBlob);
+    expect(typeof sentBody).not.toBe('string');
 });

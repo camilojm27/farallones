@@ -9,20 +9,22 @@ import {
   StyleProp,
 } from "react-native";
 import { Icon, type IconName } from "./Icon";
-import { textStyles } from "../../constants/typography";
+import { fonts, textStyles } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
 import { radii } from "../../constants/radii";
 import { useTheme } from "../../hooks/useTheme";
 import type { ThemeTokens } from "../../theme";
 
 /**
- * Base's button hierarchy:
- * - `primary`   — the one bold action on a screen (dawn yellow).
- * - `secondary` — a flat gray fill for the alternatives next to it.
- * - `ghost`     — text only, for low-emphasis and inline actions.
- * - `danger`    — destructive actions, on its own tint.
+ * Button hierarchy (guide, sections 3 and 5). Every button is a pill.
+ * - `primary`   — Alba: the one main action on a screen.
+ * - `secondary` — Bruma fill for the alternatives next to it.
+ * - `inverse`   — Noche (Bruma in the dark): "Continue" in step-by-step
+ *                 forms, where Alba is saved for the last step.
+ * - `ghost`     — text only, in the link color, for low-emphasis actions.
+ * - `danger`    — destructive actions, on the red tint.
  */
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+type ButtonVariant = "primary" | "secondary" | "inverse" | "night" | "ghost" | "danger";
 type ButtonSize = "large" | "medium" | "small";
 
 interface ButtonProps {
@@ -42,8 +44,13 @@ function getVariant(c: ThemeTokens, variant: ButtonVariant): { bg: string; text:
   switch (variant) {
     case "secondary":
       return { bg: c.surfaceMuted, text: c.textPrimary };
+    case "inverse":
+      return { bg: c.inverseSurface, text: c.onInverseSurface };
+    case "night":
+      // A quiet button sitting on a Noche panel.
+      return { bg: c.nightRaised, text: c.onNight };
     case "ghost":
-      return { bg: "transparent", text: c.textPrimary };
+      return { bg: "transparent", text: c.brandStrong };
     case "danger":
       return { bg: c.dangerSubtle, text: c.dangerText };
     default:
@@ -51,7 +58,14 @@ function getVariant(c: ThemeTokens, variant: ButtonVariant): { bg: string; text:
   }
 }
 
-const HEIGHTS: Record<ButtonSize, number> = { large: 56, medium: 48, small: 36 };
+const HEIGHTS: Record<ButtonSize, number> = { large: 56, medium: 48, small: 40 };
+const PADDING: Record<ButtonSize, number> = { large: 28, medium: spacing.xl, small: spacing.lg };
+/** Buttons are Plex Sans 700 at every size. */
+const LABELS = {
+  large: textStyles.labelLarge,
+  medium: textStyles.labelMedium,
+  small: { ...textStyles.labelSmall, fontFamily: fonts.bold },
+} as const;
 
 export function Button({
   title,
@@ -67,7 +81,7 @@ export function Button({
   const { tokens } = useTheme();
   const { bg, text: textColor } = getVariant(tokens, variant);
   const isDisabled = disabled || loading;
-  const label = size === "small" ? textStyles.labelSmall : textStyles.labelMedium;
+  const label = LABELS[size];
 
   return (
     <Pressable
@@ -80,7 +94,7 @@ export function Button({
         {
           backgroundColor: bg,
           minHeight: HEIGHTS[size],
-          paddingHorizontal: size === "small" ? spacing.md : spacing.lg,
+          paddingHorizontal: PADDING[size],
         },
         pressed && styles.pressed,
         isDisabled && styles.disabled,
@@ -103,7 +117,7 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: radii.sm,
+    borderRadius: radii.pill,
     alignItems: "center",
     justifyContent: "center",
   },

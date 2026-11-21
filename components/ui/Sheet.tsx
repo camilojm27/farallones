@@ -8,7 +8,7 @@ import {
   KeyboardAvoidingView,
   ScrollView,
 } from "react-native";
-import { textStyles } from "../../constants/typography";
+import { DISPLAY_MAX_FONT_SCALE, textStyles } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
 import { radii } from "../../constants/radii";
 import { useThemedStyles } from "../../hooks/useThemedStyles";
@@ -24,8 +24,9 @@ interface SheetProps {
 }
 
 /**
- * Base's bottom sheet: a grab handle, a left-aligned bold title and the
- * content. The sheet is the one surface that is allowed real elevation.
+ * The bottom sheet: a grab handle, a left-aligned title in the compact
+ * display face and the content. Corner 32 on iOS, 28 on Android. A sheet
+ * floats, so it is allowed real elevation.
  *
  * It rides on top of the keyboard. A modal is its own window, so the screen
  * behind it never resizes for the keyboard; the sheet has to lift itself, on
@@ -51,7 +52,11 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
           <View style={styles.handleArea}>
             <View style={styles.handle} />
           </View>
-          {title && <Text style={styles.title}>{title}</Text>}
+          {title && (
+            <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}>
+              {title}
+            </Text>
+          )}
           <ScrollView
             style={styles.content}
             bounces={false}
@@ -85,19 +90,19 @@ const makeStyles = (c: ThemeTokens) =>
     sheet: {
       maxHeight: SCREEN_HEIGHT * 0.85,
       backgroundColor: c.surface,
-      borderTopLeftRadius: radii.lg,
-      borderTopRightRadius: radii.lg,
+      borderTopLeftRadius: radii.sheet,
+      borderTopRightRadius: radii.sheet,
       paddingBottom: spacing["3xl"],
       shadowColor: c.shadow,
       shadowOffset: { width: 0, height: -4 },
-      shadowOpacity: 0.12,
+      shadowOpacity: 0.16,
       shadowRadius: 16,
       elevation: 16,
     },
     handleArea: {
       alignItems: "center",
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.md,
+      paddingTop: spacing.md,
+      paddingBottom: spacing.lg,
     },
     handle: {
       width: 36,

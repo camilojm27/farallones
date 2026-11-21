@@ -1,6 +1,6 @@
 import { buildNavigationTheme } from '../navigation';
 import { resolveMode } from '../resolve';
-import { palettes } from '../tokens';
+import { themes } from '../tokens';
 
 describe('resolveMode', () => {
     it('follows the system scheme when the mode is "system"', () => {
@@ -22,11 +22,11 @@ describe('resolveMode', () => {
 
 describe('buildNavigationTheme', () => {
     it('maps tokens onto the React Navigation shape', () => {
-        const theme = buildNavigationTheme(palettes.sobrio.dark, true);
+        const theme = buildNavigationTheme(themes.dark, true);
 
         expect(theme.dark).toBe(true);
-        expect(theme.colors.primary).toBe(palettes.sobrio.dark.brand);
-        expect(theme.colors.background).toBe(palettes.sobrio.dark.background);
-        expect(theme.colors.card).toBe(palettes.sobrio.dark.surface);
+        expect(theme.colors.primary).toBe(themes.dark.brand);
+        expect(theme.colors.background).toBe(themes.dark.background);
+        expect(theme.colors.card).toBe(themes.dark.surface);
     });
 });
