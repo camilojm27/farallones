@@ -5,16 +5,17 @@ import * as Notifications from 'expo-notifications';
 import i18n from '../i18n';
 import { DeviceService } from '../services/DeviceService';
 import { notificationHref } from './notificationLinks';
-import type { NotificationResourceRef } from '../types';
+import type { EventAttendeeStatus, EventDetail, NotificationResourceRef } from '../types';
 
 /**
  * FARA-26 — push on the device side.
  *
  * - The installation id is generated once and survives logins, so the
  *   backend can move this phone between accounts instead of duplicating it.
- * - The OS permission is never requested on launch: only `offerPushAfterRegistration`
- *   asks, once, with an explanation, after the user signs up for an event.
- *   Declining never blocks anything.
+ * - The OS permission is never requested on a bare launch. It is offered once,
+ *   with an explanation, after the user signs up for an event, or at sign-in
+ *   when they already have upcoming plans (e.g. after a reinstall). Declining
+ *   never blocks anything.
  * - Without an EAS project id (no `eas init` yet) the device still registers,
  *   just without a token.
  */
@@ -84,11 +85,38 @@ export async function syncPushDevice(): Promise<void> {
  * Asks for the OS permission once, explaining why, right after the user
  * registered for an event — the moment push is obviously useful.
  */
-export async function offerPushAfterRegistration(): Promise<void> {
+export function offerPushAfterRegistration(): Promise<void> {
+    return offerPushOnce();
+}
+
+/**
+ * The same offer at sign-in, but only for someone who already has upcoming
+ * plans. Reinstalling the app (or clearing its data) resets the OS permission
+ * and the "asked" flag, and an already-registered user would otherwise never
+ * see the question again until their next registration.
+ */
+export async function offerPushIfHasPlans(hasPlans: boolean): Promise<void> {
+    if (!hasPlans) return;
+    await offerPushOnce();
+}
+
+/** Registration states in which push is worth having: the event can still change for them. */
+const ACTIVE_REGISTRATION_STATUSES: readonly EventAttendeeStatus[] = ['going', 'maybe', 'pending_approval', 'waitlist'];
+
+/** Whether the viewer is signed up for any of these events (the feed also lists community events they are not). */
+export function hasActiveRegistration(events: readonly Pick<EventDetail, 'registration'>[]): boolean {
+    return events.some((event) => event.registration != null && ACTIVE_REGISTRATION_STATUSES.includes(event.registration.status));
+}
+
+async function offerPushOnce(): Promise<void> {
     if (!isNativePlatform(Platform.OS)) return;
 
+    // Not `status === 'undetermined'`: on Android 13+ expo-notifications reports
+    // 'denied' for a permission that was never requested (notifications are off
+    // until granted). `canAskAgain` is what tells whether the system dialog can
+    // still appear; on iOS it is false once the user said no.
     const { status, canAskAgain } = await Notifications.getPermissionsAsync();
-    if (status !== 'undetermined' || !canAskAgain || (await AsyncStorage.getItem(PUSH_ASKED_KEY))) {
+    if (status === 'granted' || !canAskAgain || (await AsyncStorage.getItem(PUSH_ASKED_KEY))) {
         return;
     }
     await AsyncStorage.setItem(PUSH_ASKED_KEY, '1');

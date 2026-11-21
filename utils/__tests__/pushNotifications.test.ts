@@ -2,10 +2,13 @@ import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { DeviceService } from '../../services/DeviceService';
+import type { EventDetail } from '../../types';
 import {
     getInstallationId,
+    hasActiveRegistration,
     INSTALLATION_ID_KEY,
     offerPushAfterRegistration,
+    offerPushIfHasPlans,
     PUSH_ASKED_KEY,
     pushHref,
     syncPushDevice,
@@ -106,12 +109,74 @@ describe('offerPushAfterRegistration', () => {
         expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1);
     });
 
+    it('offers on Android 13+, which reports a never-requested permission as denied', async () => {
+        perms.mockResolvedValue({ status: 'denied', canAskAgain: true });
+
+        await offerPushAfterRegistration();
+
+        expect(Alert.alert).toHaveBeenCalledTimes(1);
+    });
+
     it('stays quiet once the user already decided', async () => {
         perms.mockResolvedValue({ status: 'denied', canAskAgain: false });
 
         await offerPushAfterRegistration();
 
         expect(Alert.alert).not.toHaveBeenCalled();
+    });
+});
+
+describe('offerPushIfHasPlans', () => {
+    it('offers again after a reinstall when the user already has plans', async () => {
+        // A reinstall wipes both the OS permission and the "asked" flag.
+        perms.mockResolvedValue({ status: 'undetermined', canAskAgain: true });
+
+        await offerPushIfHasPlans(true);
+
+        expect(Alert.alert).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not ask someone without plans', async () => {
+        perms.mockResolvedValue({ status: 'undetermined', canAskAgain: true });
+
+        await offerPushIfHasPlans(false);
+
+        expect(Alert.alert).not.toHaveBeenCalled();
+        expect(perms).not.toHaveBeenCalled();
+    });
+
+    it('shares the once-only flag with the offer after registering', async () => {
+        perms.mockResolvedValue({ status: 'undetermined', canAskAgain: true });
+
+        await offerPushAfterRegistration();
+        await offerPushIfHasPlans(true);
+
+        expect(Alert.alert).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays quiet when the permission is already granted', async () => {
+        perms.mockResolvedValue({ status: 'granted', canAskAgain: true });
+
+        await offerPushIfHasPlans(true);
+
+        expect(Alert.alert).not.toHaveBeenCalled();
+    });
+});
+
+describe('hasActiveRegistration', () => {
+    const withStatus = (status: string | null) => ({
+        registration: status ? ({ status } as NonNullable<EventDetail['registration']>) : null,
+    });
+
+    it('counts going, maybe, pending approval and waitlist', () => {
+        for (const status of ['going', 'maybe', 'pending_approval', 'waitlist']) {
+            expect(hasActiveRegistration([withStatus(status)])).toBe(true);
+        }
+    });
+
+    it('ignores community events the user never joined, or left', () => {
+        expect(hasActiveRegistration([])).toBe(false);
+        expect(hasActiveRegistration([withStatus(null), withStatus('not_going'), withStatus('cancelled_by_user'), withStatus('rejected')])).toBe(false);
     });
 });
 

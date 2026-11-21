@@ -8,8 +8,10 @@ import { AuthContext } from '../context/AuthContext';
 import { notificationKeys } from '../hooks/useNotifications';
 import { eventKeys } from '../hooks/useEvent';
 import { communityKeys } from '../hooks/useCommunity';
+import { feedKeys } from '../hooks/useFeed';
+import { FeedService } from '../services/FeedService';
 import { NotificationService } from '../services/NotificationService';
-import { pushHref, syncPushDevice, type PushData } from '../utils/pushNotifications';
+import { hasActiveRegistration, offerPushIfHasPlans, pushHref, syncPushDevice, type PushData } from '../utils/pushNotifications';
 
 /** The screen on display, read by the foreground handler (outside React). */
 const navigation = { path: '/' };
@@ -59,10 +61,16 @@ export function PushNotificationsBridge() {
         }
     }, []);
 
-    // Register after login and on every return to the foreground.
+    // Register after login and on every return to the foreground. At sign-in,
+    // someone with upcoming plans who has never answered the permission
+    // (typically after a reinstall) gets the one-time offer again.
     useEffect(() => {
         if (!user) return;
         void syncPushDevice();
+        queryClient
+            .fetchQuery({ queryKey: feedKeys.all, queryFn: () => FeedService.getFeed() })
+            .then((feed) => offerPushIfHasPlans(hasActiveRegistration(feed.upcoming_events)))
+            .catch(() => undefined);
         const subscription = AppState.addEventListener('change', (state) => {
             if (state === 'active') void syncPushDevice();
         });
