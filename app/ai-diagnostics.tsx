@@ -1,0 +1,281 @@
+import React, { useState } from "react";
+import { ScrollView, StyleSheet, Text } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
+import { useQuery } from "@tanstack/react-query";
+import { z } from "zod";
+import { Button, Card, Icon, Input, ListItem, Notice, SectionHeader, Skeleton } from "../components/ui";
+import { ToggleRow } from "../components/ToggleRow";
+import { textStyles } from "../constants/typography";
+import { spacing } from "../constants/spacing";
+import { useTheme } from "../hooks/useTheme";
+import { useThemedStyles } from "../hooks/useThemedStyles";
+import {
+  AiError,
+  generate,
+  getAiConfig,
+  getAppCheckDebugToken,
+  getAvailability,
+  INFERENCE_MODES,
+  prepare,
+  type AiErrorCode,
+  type Availability,
+  type DownloadProgress,
+  type GenerateResult,
+  type InferenceMode,
+} from "../lib/ai";
+import type { ThemeTokens } from "../theme";
+
+/**
+ * FARA-72 — AI diagnostics (development builds and the judges' APK only).
+ * Shows whether this phone has the local model, downloads it, and runs one
+ * sentence in a chosen mode, saying who answered and how long it took.
+ * Nothing typed here is stored or logged.
+ */
+
+/** The shape FARA-75 will ask for; here it only proves JSON works end to end. */
+const outingSchema = z.object({
+  title: z.string(),
+  date: z.string().nullable(),
+  time: z.string().nullable(),
+  seats: z.number().int().nullable(),
+});
+
+const OUTING_SYSTEM =
+  "Extract the outing described by the user. Use null for anything not stated. Dates as YYYY-MM-DD, times as HH:MM (24 h).";
+
+const AVAILABILITY_TEXT: Record<Availability, string> = {
+  available: "aiDiagnostics.model.available",
+  downloadable: "aiDiagnostics.model.downloadable",
+  downloading: "aiDiagnostics.model.downloading",
+  unavailable: "aiDiagnostics.model.unavailable",
+};
+
+const MODE_TEXT: Record<InferenceMode, { title: string; hint: string }> = {
+  only_on_device: { title: "aiDiagnostics.mode.only_on_device", hint: "aiDiagnostics.mode.only_on_deviceHint" },
+  prefer_on_device: { title: "aiDiagnostics.mode.prefer_on_device", hint: "aiDiagnostics.mode.prefer_on_deviceHint" },
+  prefer_in_cloud: { title: "aiDiagnostics.mode.prefer_in_cloud", hint: "aiDiagnostics.mode.prefer_in_cloudHint" },
+  only_in_cloud: { title: "aiDiagnostics.mode.only_in_cloud", hint: "aiDiagnostics.mode.only_in_cloudHint" },
+};
+
+const ERROR_TEXT: Record<AiErrorCode, string> = {
+  not_supported: "aiDiagnostics.errors.not_supported",
+  on_device_unavailable: "aiDiagnostics.errors.on_device_unavailable",
+  network: "aiDiagnostics.errors.network",
+  app_check: "aiDiagnostics.errors.app_check",
+  service_disabled: "aiDiagnostics.errors.service_disabled",
+  busy: "aiDiagnostics.errors.busy",
+  invalid_format: "aiDiagnostics.errors.invalid_format",
+  invalid_request: "aiDiagnostics.errors.invalid_request",
+  unknown: "aiDiagnostics.errors.unknown",
+};
+
+const errorCode = (e: unknown): AiErrorCode => (e instanceof AiError ? e.code : "unknown");
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`;
+  return `${Math.round(bytes / 1024 / 1024)} MB`;
+}
+
+export default function AiDiagnostics() {
+  const { t } = useTranslation();
+  const { tokens: c } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+
+  const [progress, setProgress] = useState<DownloadProgress | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [prompt, setPrompt] = useState("");
+  const [mode, setMode] = useState<InferenceMode>("prefer_on_device");
+  const [asJson, setAsJson] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState<GenerateResult<unknown> | null>(null);
+  const [error, setError] = useState<AiErrorCode | null>(null);
+  const [token, setToken] = useState<string | null | undefined>(undefined);
+  const config = getAiConfig();
+
+  const { data: availability, refetch } = useQuery<Availability>({
+    queryKey: ["ai", "availability"],
+    queryFn: getAvailability,
+  });
+
+  const download = async () => {
+    setDownloading(true);
+    setError(null);
+    try {
+      await prepare(setProgress);
+    } catch (e) {
+      setError(errorCode(e));
+    } finally {
+      setDownloading(false);
+      setProgress(null);
+      void refetch();
+    }
+  };
+
+  const run = async () => {
+    setRunning(true);
+    setError(null);
+    setResult(null);
+    try {
+      setResult(
+        asJson
+          ? await generate({ prompt, mode, system: OUTING_SYSTEM, schema: outingSchema })
+          : await generate({ prompt, mode }),
+      );
+    } catch (e) {
+      setError(errorCode(e));
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const loadToken = async () => setToken(await getAppCheckDebugToken());
+
+  return (
+    <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Text style={styles.intro}>{t("aiDiagnostics.intro")}</Text>
+
+        <SectionHeader title={t("aiDiagnostics.model.title")} />
+        {availability === undefined ? (
+          <Skeleton height={56} />
+        ) : (
+          <Notice
+            kind={availability === "available" ? "positive" : availability === "unavailable" ? "warning" : "info"}
+            message={t(AVAILABILITY_TEXT[availability])}
+          />
+        )}
+        {progress && progress.bytesTotal > 0 ? (
+          <Text style={styles.hint}>
+            {t("aiDiagnostics.model.progress", {
+              done: formatBytes(progress.bytesDownloaded),
+              total: formatBytes(progress.bytesTotal),
+            })}
+          </Text>
+        ) : null}
+        {availability === "downloadable" || availability === "downloading" ? (
+          <Button
+            title={t("aiDiagnostics.model.download")}
+            variant="secondary"
+            onPress={() => void download()}
+            loading={downloading}
+            style={styles.gap}
+          />
+        ) : null}
+
+        <SectionHeader title={t("aiDiagnostics.mode.title")} />
+        {INFERENCE_MODES.map((key, index) => (
+          <ListItem
+            key={key}
+            title={t(MODE_TEXT[key].title)}
+            description={t(MODE_TEXT[key].hint)}
+            onPress={() => setMode(key)}
+            trailing={<Icon name={mode === key ? "radio-button-on" : "radio-button-off"} size={22} color={mode === key ? c.brand : c.textMuted} />}
+            divider={index < INFERENCE_MODES.length - 1}
+          />
+        ))}
+
+        <Input
+          label={t("aiDiagnostics.prompt.label")}
+          placeholder={t("aiDiagnostics.prompt.placeholder")}
+          value={prompt}
+          onChangeText={setPrompt}
+          multiline
+          style={styles.prompt}
+        />
+        <ToggleRow label={t("aiDiagnostics.json")} hint={t("aiDiagnostics.jsonHint")} value={asJson} onChange={setAsJson} />
+
+        <Button title={t("aiDiagnostics.run")} onPress={() => void run()} loading={running} disabled={!prompt.trim()} style={styles.gap} />
+
+        {error ? <Notice kind="negative" message={t(ERROR_TEXT[error])} style={styles.gap} /> : null}
+
+        {result ? (
+          <>
+            <SectionHeader title={t("aiDiagnostics.result.title")} />
+            <Card variant="filled">
+              <Text style={styles.source}>
+                {t(result.source === "on_device" ? "aiDiagnostics.result.sourceOnDevice" : "aiDiagnostics.result.sourceCloud", {
+                  ms: result.ms,
+                })}
+              </Text>
+              <Text style={styles.answer} selectable>
+                {result.json ? JSON.stringify(result.json, null, 2) : result.text}
+              </Text>
+            </Card>
+          </>
+        ) : null}
+
+        {config.appCheckProvider !== "none" ? (
+          <>
+            <SectionHeader title={t("aiDiagnostics.appCheck.title")} />
+            <Text style={styles.hint}>{t("aiDiagnostics.appCheck.provider", { provider: config.appCheckProvider })}</Text>
+            {config.appCheckProvider === "debug" ? (
+              <>
+                {token ? (
+                  <>
+                    <Text style={styles.token} selectable>
+                      {token}
+                    </Text>
+                    <Text style={styles.hint}>{t("aiDiagnostics.appCheck.tokenHint")}</Text>
+                  </>
+                ) : token === null ? (
+                  <Text style={styles.hint}>{t("aiDiagnostics.appCheck.noToken")}</Text>
+                ) : null}
+                <Button
+                  title={t("aiDiagnostics.appCheck.load")}
+                  variant="ghost"
+                  size="small"
+                  onPress={() => void loadToken()}
+                  style={styles.gap}
+                />
+              </>
+            ) : null}
+          </>
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const makeStyles = (c: ThemeTokens) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: c.background,
+    },
+    content: {
+      paddingHorizontal: spacing.screen,
+      paddingBottom: spacing["3xl"],
+    },
+    intro: {
+      ...textStyles.paragraphMedium,
+      color: c.textSecondary,
+      marginTop: spacing.lg,
+    },
+    hint: {
+      ...textStyles.paragraphSmall,
+      color: c.textSecondary,
+      marginTop: spacing.sm,
+    },
+    gap: {
+      marginTop: spacing.lg,
+    },
+    prompt: {
+      minHeight: 88,
+      textAlignVertical: "top",
+    },
+    source: {
+      ...textStyles.labelMedium,
+      color: c.textPrimary,
+    },
+    answer: {
+      ...textStyles.paragraphSmall,
+      color: c.textPrimary,
+      marginTop: spacing.sm,
+    },
+    token: {
+      ...textStyles.labelSmall,
+      color: c.textPrimary,
+      marginTop: spacing.sm,
+    },
+  });

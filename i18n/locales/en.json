@@ -249,7 +249,8 @@
     "about": {
       "title": "About",
       "designSystem": "Design system",
-      "versionSentence": "Version {{version}}. Made in Cali for heading to the hills."
+      "versionSentence": "Version {{version}}. Made in Cali for heading to the hills.",
+      "aiDiagnostics": "AI diagnostics"
     },
     "saveError": "We could not save the change. Try again.",
     "signIn": "Sign in",
@@ -1333,5 +1334,59 @@
     "openLink": "Open",
     "whoIsGoing": "Who's going",
     "addToCalendar": "Calendar"
+  },
+  "aiDiagnostics": {
+    "title": "AI diagnostics",
+    "intro": "Try the phone model and the cloud model. What you type here is not saved.",
+    "model": {
+      "title": "Phone model",
+      "available": "This phone has the model ready and can answer offline.",
+      "downloadable": "This phone can use the model, but it has to be downloaded first.",
+      "downloading": "The model is downloading.",
+      "unavailable": "This phone has no local model. Answers will come from the cloud.",
+      "progress": "Downloaded {{done}} of {{total}}.",
+      "download": "Download model"
+    },
+    "prompt": {
+      "label": "Sentence",
+      "placeholder": "Ride to Pance on Saturday at 6, room for 15"
+    },
+    "mode": {
+      "title": "Who answers",
+      "only_on_device": "Phone only",
+      "only_on_deviceHint": "Fails if the phone has no model.",
+      "prefer_on_device": "Phone first",
+      "prefer_on_deviceHint": "Uses the phone, and the cloud when it cannot.",
+      "prefer_in_cloud": "Cloud first",
+      "prefer_in_cloudHint": "Uses the cloud, and the phone when offline.",
+      "only_in_cloud": "Cloud only",
+      "only_in_cloudHint": "Always the cloud. Needs a connection."
+    },
+    "json": "Ask for a JSON answer",
+    "jsonHint": "Asks for title, date, time and seats, and checks the format is valid.",
+    "run": "Try it",
+    "result": {
+      "title": "Answer",
+      "sourceOnDevice": "The phone answered in {{ms}} ms.",
+      "sourceCloud": "The cloud answered in {{ms}} ms."
+    },
+    "errors": {
+      "not_supported": "This version of the app does not include the AI module.",
+      "on_device_unavailable": "This phone has no local model. Try “Phone first”.",
+      "network": "No connection to the cloud. Check the network or use the phone model.",
+      "app_check": "Firebase rejected the app (App Check). Register the debug token in the console.",
+      "service_disabled": "Firebase AI Logic is not enabled for the project. Turn it on in the Firebase console, under AI Logic, “Get started”.",
+      "busy": "The phone model is busy. Try again in a moment.",
+      "invalid_format": "The answer did not come in the requested format.",
+      "invalid_request": "Type a sentence to try.",
+      "unknown": "The AI could not answer. Try again."
+    },
+    "appCheck": {
+      "title": "App Check",
+      "provider": "Provider: {{provider}}.",
+      "tokenHint": "Register this token in Firebase, under App Check, “Manage debug tokens”.",
+      "noToken": "No token yet. Run a cloud test and load it again.",
+      "load": "Show token"
+    }
   }
 }

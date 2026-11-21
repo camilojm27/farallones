@@ -134,6 +134,7 @@ function RootNavigator() {
             <Stack.Protected guard={user !== null}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="playground" options={{ headerShown: true, title: "Muestrario", headerBackButtonDisplayMode: "minimal" }} />
+              <Stack.Screen name="ai-diagnostics" options={{ headerShown: true, title: i18n.t("aiDiagnostics.title"), headerBackButtonDisplayMode: "minimal" }} />
             </Stack.Protected>
             <Stack.Protected guard={user === null}>
               <Stack.Screen name="login" />
