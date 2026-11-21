@@ -144,7 +144,7 @@ class FarallonesAiModule : Module() {
         return@Coroutine null
       }
       runCatching { Firebase.appCheck.getAppCheckToken(false).awaitResult() }
-      withContext(Dispatchers.IO) { readDebugSecretFromLog() }
+      withContext(Dispatchers.IO) { readStoredDebugSecret() ?: readDebugSecretFromLog() }
     }
   }
 
@@ -211,7 +211,7 @@ class FarallonesAiModule : Module() {
         AiException("ERR_APP_CHECK", "Firebase rejected the request (App Check or project permissions)", error)
       text.contains("BUSY") || text.contains("QUOTA_EXCEEDED") ->
         AiException("ERR_BUSY", "The on-device model is busy; try again", error)
-      mode == "only_on_device" ->
+      chain.any { it.javaClass.simpleName == "FirebaseAIOnDeviceNotAvailableException" } || mode == "only_on_device" ->
         AiException("ERR_ON_DEVICE_UNAVAILABLE", "The on-device model is not available", error)
       chain.any { it is IOException } || text.contains("Unable to resolve host", ignoreCase = true) ->
         AiException("ERR_NETWORK", "No connection to the cloud model", error)
@@ -222,6 +222,24 @@ class FarallonesAiModule : Module() {
   private fun isDebuggable(): Boolean {
     val info = appContext.reactContext?.applicationInfo ?: return false
     return info.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+  }
+
+  /**
+   * The debug provider keeps its secret in the app's own preferences
+   * (`com.google.firebase.appcheck.debug.store.<app>` / `DEBUG_SECRET`). Not a
+   * public API, so it is only a convenience for the diagnostics screen; the
+   * log below is the fallback.
+   */
+  private fun readStoredDebugSecret(): String? {
+    val context = appContext.reactContext?.applicationContext ?: return null
+    val prefsDir = java.io.File(context.applicationInfo.dataDir, "shared_prefs")
+    val prefix = "com.google.firebase.appcheck.debug.store."
+    return prefsDir.listFiles()
+      ?.filter { it.name.startsWith(prefix) && it.name.endsWith(".xml") }
+      ?.firstNotNullOfOrNull { file ->
+        context.getSharedPreferences(file.name.removeSuffix(".xml"), android.content.Context.MODE_PRIVATE)
+          .getString("com.google.firebase.appcheck.debug.DEBUG_SECRET", null)
+      }
   }
 
   private fun readDebugSecretFromLog(): String? {
