@@ -1,17 +1,19 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { spacing } from '../constants/spacing';
-import { tabBar, tabBarBottomOffset } from '../constants/tabBar';
+import { tabBarFootprint } from '../constants/tabBar';
 
 /**
- * Room a tab screen leaves at the end of its scrollable content.
+ * Room a tab screen leaves at the end of its scrollable content, and the
+ * height above which floating pieces (the ticket bar, Android's create
+ * button) sit.
  *
- * The tab bar floats over the screen (so content shows through the glass),
- * which means the navigator reserves no space for it. Screens pad their
- * scroll content by the capsule's height, its offset from the bottom edge,
- * and a little slack so the last item never sits under the bar.
+ * The bar is drawn over the screen (the iOS capsule so content shows through
+ * the glass; Android's bar to run under the system inset), so the navigator
+ * reserves no space for it. Screens pad by its footprint plus a little slack
+ * so the last item never sits under it.
  */
 export function useTabBarClearance(): number {
     const insets = useSafeAreaInsets();
-    return tabBar.height + tabBarBottomOffset(insets) + spacing.lg;
+    return tabBarFootprint(insets) + spacing.lg;
 }

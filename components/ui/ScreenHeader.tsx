@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, StyleProp, ViewStyle } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { textStyles } from "../../constants/typography";
+import { DISPLAY_MAX_FONT_SCALE, textStyles } from "../../constants/typography";
 import { spacing } from "../../constants/spacing";
 import { useThemedStyles } from "../../hooks/useThemedStyles";
 import type { ThemeTokens } from "../../theme";
@@ -10,7 +10,7 @@ import { IconButton } from "./IconButton";
 interface ScreenHeaderProps {
   title?: string;
   subtitle?: string;
-  /** Shows Base's round back button above the title. */
+  /** Shows the round back button above the title. */
   back?: boolean | (() => void);
   /** Controls on the right of the top row (icon buttons, a text action). */
   actions?: React.ReactNode;
@@ -20,8 +20,9 @@ interface ScreenHeaderProps {
 }
 
 /**
- * Base's screen header: navigation on a top row, then a large bold title
- * aligned to the left edge — no centered nav-bar title.
+ * The screen header: navigation on a top row, then the title aligned to the
+ * left edge in the display face — no centered nav-bar title. `large` uses
+ * the wide cut; `compact` (inner screens) the narrower one.
  */
 export function ScreenHeader({
   title,
@@ -55,6 +56,7 @@ export function ScreenHeader({
         <Text
           style={[styles.title, size === "compact" && styles.titleCompact]}
           accessibilityRole="header"
+          maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}
         >
           {title}
         </Text>

@@ -7,6 +7,7 @@ import type {
     RegisterForEventResponse,
     UpdateAttendancePayload,
     EventAttendee,
+    PublicEventAttendee,
 } from '../types';
 
 interface SingleResource<T> {
@@ -81,7 +82,23 @@ export const EventService = {
         return response.data.data;
     },
 
-    listAttendees: async (slug: string): Promise<EventAttendee[]> => {
+    /**
+     * The roster as everyone sees it. The backend picks the shape from the
+     * viewer's permissions, so call this only when the event's
+     * `viewer.can_see_attendee_details` is false.
+     */
+    listAttendees: async (slug: string): Promise<PublicEventAttendee[]> => {
+        const response = await axios.get<PaginatedResource<PublicEventAttendee>>(
+            `/events/${slug}/attendees`,
+        );
+        return response.data.data ?? [];
+    },
+
+    /**
+     * The detailed roster (contact details + extra_data, every live status).
+     * Same endpoint; only valid when `viewer.can_see_attendee_details` is true.
+     */
+    listAttendeeDetails: async (slug: string): Promise<EventAttendee[]> => {
         const response = await axios.get<PaginatedResource<EventAttendee>>(
             `/events/${slug}/attendees`,
         );

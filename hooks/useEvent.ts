@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EventService } from '../services/EventService';
 import { feedKeys } from './useFeed';
 import { communityKeys } from './useCommunity';
+import { offerPushAfterRegistration } from '../utils/pushNotifications';
 import type {
     EventFormPayload,
     RegisterForEventPayload,
@@ -31,11 +32,25 @@ export function useEvent(slug: string | undefined) {
     });
 }
 
-export function useEventAttendees(slug: string | undefined) {
+/** Public roster (first name + last initial). For viewers without attendee details. */
+export function useEventAttendees(slug: string | undefined, enabled = true) {
     return useQuery({
-        queryKey: slug ? eventKeys.attendees(slug) : ['events', 'none', 'attendees'],
+        queryKey: slug ? [...eventKeys.attendees(slug), 'public'] : ['events', 'none', 'attendees', 'public'],
         queryFn: () => EventService.listAttendees(slug as string),
-        enabled: !!slug,
+        enabled: !!slug && enabled,
+    });
+}
+
+/**
+ * Detailed roster for reviewers. Pass the event's
+ * `viewer.can_see_attendee_details` as `enabled`. Shares the attendees key
+ * prefix, so every existing invalidation refreshes it too.
+ */
+export function useEventAttendeeDetails(slug: string | undefined, enabled = true) {
+    return useQuery({
+        queryKey: slug ? [...eventKeys.attendees(slug), 'details'] : ['events', 'none', 'attendees', 'details'],
+        queryFn: () => EventService.listAttendeeDetails(slug as string),
+        enabled: !!slug && enabled,
     });
 }
 
@@ -54,7 +69,12 @@ export function useRegisterForEvent(slug: string) {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: eventKeys.detail(slug) });
             qc.invalidateQueries({ queryKey: eventKeys.attendees(slug) });
+            qc.invalidateQueries({ queryKey: eventKeys.registrationForm(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.all });
             qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: eventKeys.discover() });
+            // FARA-26 — the moment push is clearly useful; asks at most once.
+            void offerPushAfterRegistration();
         },
     });
 }
@@ -64,6 +84,8 @@ export function useCreateEvent(communitySlug: string) {
     return useMutation({
         mutationFn: (payload: EventFormPayload) => EventService.create(communitySlug, payload),
         onSuccess: (event) => {
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: eventKeys.discover() });
             qc.invalidateQueries({ queryKey: communityKeys.events(communitySlug) });
             qc.invalidateQueries({ queryKey: communityKeys.detail(communitySlug) });
             qc.setQueryData(eventKeys.detail(event.slug), event);
@@ -82,6 +104,7 @@ export function useUpdateEvent(slug: string, communitySlug?: string) {
                 qc.invalidateQueries({ queryKey: communityKeys.events(communitySlug) });
             }
             qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: eventKeys.discover() });
         },
     });
 }
@@ -100,6 +123,7 @@ export function usePublishEvent(communitySlug?: string) {
                 qc.invalidateQueries({ queryKey: communityKeys.detail(communitySlug) });
             }
             qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: eventKeys.discover() });
         },
     });
 }
@@ -115,6 +139,7 @@ export function useCancelEvent(slug: string, communitySlug?: string) {
                 qc.invalidateQueries({ queryKey: communityKeys.events(communitySlug) });
             }
             qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: eventKeys.discover() });
         },
     });
 }
@@ -130,6 +155,7 @@ export function useDeleteEvent(slug: string, communitySlug?: string) {
                 qc.invalidateQueries({ queryKey: communityKeys.detail(communitySlug) });
             }
             qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: eventKeys.discover() });
         },
     });
 }
@@ -142,7 +168,10 @@ export function useUpdateAttendance(slug: string) {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: eventKeys.detail(slug) });
             qc.invalidateQueries({ queryKey: eventKeys.attendees(slug) });
+            qc.invalidateQueries({ queryKey: eventKeys.registrationForm(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.all });
             qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: eventKeys.discover() });
         },
     });
 }
@@ -165,7 +194,26 @@ export function useReviewEventAttendee(slug: string) {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: eventKeys.detail(slug) });
             qc.invalidateQueries({ queryKey: eventKeys.attendees(slug) });
+            qc.invalidateQueries({ queryKey: eventKeys.registrationForm(slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.all });
             qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: eventKeys.discover() });
+        },
+    });
+}
+
+/** A slug supplied at submit time also supports create → upload → save. */
+export function useSaveEvent(communitySlug: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({ slug, payload }: { slug?: string; payload: Partial<EventFormPayload> }) =>
+            slug ? EventService.update(slug, payload) : EventService.create(communitySlug, payload as EventFormPayload),
+        onSuccess: (event) => {
+            qc.setQueryData(eventKeys.detail(event.slug), event);
+            qc.invalidateQueries({ queryKey: eventKeys.detail(event.slug) });
+            qc.invalidateQueries({ queryKey: communityKeys.events(communitySlug) });
+            qc.invalidateQueries({ queryKey: feedKeys.all });
+            qc.invalidateQueries({ queryKey: eventKeys.discover() });
         },
     });
 }

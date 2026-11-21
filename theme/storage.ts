@@ -1,26 +1,23 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { PALETTES, type PaletteName } from './tokens';
-
 export const MODES = ['system', 'light', 'dark'] as const;
 export type ThemeMode = (typeof MODES)[number];
 
 export type ThemePreference = {
-    palette: PaletteName;
     mode: ThemeMode;
 };
 
 export const DEFAULT_PREFERENCE: ThemePreference = {
-    palette: 'aventura',
     mode: 'system',
 };
 
-const PALETTE_KEY = 'app.theme.palette';
 const MODE_KEY = 'app.theme.mode';
 
-export function normalizePalette(value: string | null | undefined): PaletteName | null {
-    return PALETTES.includes(value as PaletteName) ? (value as PaletteName) : null;
-}
+/**
+ * Older builds also stored a palette choice under `app.theme.palette`. There
+ * is a single look now, so that entry is simply never read; it is harmless
+ * if it lingers on a device.
+ */
 
 export function normalizeMode(value: string | null | undefined): ThemeMode | null {
     return MODES.includes(value as ThemeMode) ? (value as ThemeMode) : null;
@@ -28,28 +25,21 @@ export function normalizeMode(value: string | null | undefined): ThemeMode | nul
 
 /**
  * Reads the stored preference. Any failure or unrecognized value falls back
- * to the default for that key, so a corrupted entry never blocks startup.
+ * to the default, so a corrupted entry never blocks startup.
  */
 export async function loadThemePreference(): Promise<ThemePreference> {
     try {
-        const entries = await AsyncStorage.multiGet([PALETTE_KEY, MODE_KEY]);
-        const stored = Object.fromEntries(entries);
+        const stored = await AsyncStorage.getItem(MODE_KEY);
 
-        return {
-            palette: normalizePalette(stored[PALETTE_KEY]) ?? DEFAULT_PREFERENCE.palette,
-            mode: normalizeMode(stored[MODE_KEY]) ?? DEFAULT_PREFERENCE.mode,
-        };
+        return { mode: normalizeMode(stored) ?? DEFAULT_PREFERENCE.mode };
     } catch {
         return DEFAULT_PREFERENCE;
     }
 }
 
-/** Persists whichever keys are provided. Failures are non-fatal. */
+/** Persists the preference. Failures are non-fatal. */
 export async function saveThemePreference(preference: Partial<ThemePreference>): Promise<void> {
     try {
-        if (preference.palette) {
-            await AsyncStorage.setItem(PALETTE_KEY, preference.palette);
-        }
         if (preference.mode) {
             await AsyncStorage.setItem(MODE_KEY, preference.mode);
         }

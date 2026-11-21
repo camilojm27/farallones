@@ -7,6 +7,8 @@ import { RoleBadge } from './RoleBadge';
 import { useThemedStyles } from '../hooks/useThemedStyles';
 import { useTheme } from '../hooks/useTheme';
 import type { ThemeTokens } from '../theme';
+import { fonts, textStyles } from '../constants/typography';
+import { radii } from '../constants/radii';
 
 interface Props {
     community: Community;
@@ -82,7 +84,7 @@ const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     card: {
         backgroundColor: c.surface,
-        borderRadius: 12,
+        borderRadius: radii.card,
         marginBottom: 16,
         overflow: 'hidden',
         borderWidth: 1,
@@ -108,21 +110,21 @@ const makeStyles = (c: ThemeTokens) =>
         left: 16,
         padding: 3,
         backgroundColor: c.surface,
-        borderRadius: 999,
+        borderRadius: radii.card + 3,
     },
     avatar: {
         width: 56,
         height: 56,
-        borderRadius: 28,
+        borderRadius: radii.card,
     },
     avatarPlaceholder: {
-        backgroundColor: c.brandSubtleStrong,
+        backgroundColor: c.surfaceMuted,
         alignItems: 'center',
         justifyContent: 'center',
     },
     avatarInitial: {
-        color: c.brand,
-        fontWeight: 'bold',
+        color: c.brandStrong,
+        fontFamily: fonts.display,
         fontSize: 22,
     },
     body: {
@@ -131,15 +133,13 @@ const makeStyles = (c: ThemeTokens) =>
         paddingBottom: 16,
     },
     title: {
-        fontSize: 18,
-        fontWeight: 'bold',
+        ...textStyles.labelLarge,
         color: c.textPrimary,
         marginBottom: 4,
     },
     description: {
-        fontSize: 14,
+        ...textStyles.paragraphSmall,
         color: c.textSecondary,
-        lineHeight: 20,
         marginBottom: 12,
     },
     metaRow: {
@@ -157,8 +157,7 @@ const makeStyles = (c: ThemeTokens) =>
         borderRadius: 999,
     },
     memberText: {
-        fontSize: 12,
+        ...textStyles.labelXSmall,
         color: c.textPrimary,
-        fontWeight: '600',
     },
 });

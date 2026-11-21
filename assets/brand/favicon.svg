@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Web favicon: the mark on Noche, 48 square. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <rect x="0" y="0" width="48" height="48" fill="#1A1226"/>
+  <rect x="9" y="14.25" width="30" height="8.1" rx="2.1" fill="#F5B800"/>
+  <rect x="9" y="25.65" width="30" height="8.1" rx="2.1" fill="#6B4C9A"/>
+</svg>

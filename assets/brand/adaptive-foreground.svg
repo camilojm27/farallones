@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Android adaptive icon foreground: transparent, the mark well inside the
+     central safe zone (360 of 1024 wide). The background is Noche, set as
+     android.adaptiveIcon.backgroundColor in app.json. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect x="332" y="395" width="360" height="97.2" rx="25.2" fill="#F5B800"/>
+  <rect x="332" y="531.8" width="360" height="97.2" rx="25.2" fill="#6B4C9A"/>
+</svg>

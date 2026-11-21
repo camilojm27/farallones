@@ -1,61 +1,46 @@
 import React, { useContext, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { AuthContext } from "../../../context/AuthContext";
-import { Icon, type IconName } from "../../../components/ui/Icon";
-import { Divider, ListItem, ScreenHeader, SectionHeader, Sheet } from "../../../components/ui";
+import { ConfirmSheet, EmptyState, ListItem, ScreenHeader, SectionHeader, useToast } from "../../../components/ui";
+import { SegmentedControl } from "../../../components/profile/SegmentedControl";
 import { textStyles } from "../../../constants/typography";
 import { spacing } from "../../../constants/spacing";
 import { useLocale, LocalePreference } from "../../../hooks/useLocale";
 import { useTheme } from "../../../hooks/useTheme";
 import { useThemedStyles } from "../../../hooks/useThemedStyles";
 import { logout } from "../../../services/AuthService";
-import type { PaletteName, ThemeMode, ThemeTokens } from "../../../theme";
+import type { ThemeMode, ThemeTokens } from "../../../theme";
 import { useTabBarClearance } from "../../../hooks/useTabBarClearance";
 
-type SheetName = "language" | "palette" | "mode";
-
-type Option<T extends string> = { key: T; label: string; hint?: string };
-
+/**
+ * Ajustes: appearance and language as segmented controls (they take effect at
+ * once, so they need no sheet), the notifications link, and the account with
+ * "Cerrar sesión" last, in the danger color, confirmed in a sheet. No Alba:
+ * nothing here is the one thing to do.
+ */
 const Settings = () => {
   const { t } = useTranslation();
   const { user, setUser } = useContext(AuthContext);
   const { preference, setPreference } = useLocale();
-  const { tokens, palette, mode, setPalette, setMode } = useTheme();
+  const { mode, setMode } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const toast = useToast();
   const tabBarClearance = useTabBarClearance();
-  const [openSheet, setOpenSheet] = useState<SheetName | null>(null);
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
-  const languageOptions: Option<LocalePreference>[] = [
-    { key: "system", label: t("settings.language.system"), hint: t("settings.language.systemHint") },
-    { key: "es", label: t("settings.language.es") },
-    { key: "en", label: t("settings.language.en") },
-  ];
-
-  const paletteOptions: Option<PaletteName>[] = [
-    {
-      key: "aventura",
-      label: t("settings.appearance.aventura"),
-      hint: t("settings.appearance.aventuraHint"),
-    },
-    {
-      key: "sobrio",
-      label: t("settings.appearance.sobrio"),
-      hint: t("settings.appearance.sobrioHint"),
-    },
-  ];
-
-  const modeOptions: Option<ThemeMode>[] = [
-    {
-      key: "system",
-      label: t("settings.appearance.system"),
-      hint: t("settings.appearance.systemHint"),
-    },
+  const modeOptions: { key: ThemeMode; label: string }[] = [
+    { key: "system", label: t("settings.appearance.system") },
     { key: "light", label: t("settings.appearance.light") },
     { key: "dark", label: t("settings.appearance.dark") },
+  ];
+  const languageOptions: { key: LocalePreference; label: string }[] = [
+    { key: "system", label: t("settings.language.system") },
+    { key: "es", label: t("settings.language.es") },
+    { key: "en", label: t("settings.language.en") },
   ];
 
   // The version people quote when they report a problem. The build number is
@@ -64,76 +49,35 @@ const Settings = () => {
   const build = config?.ios?.buildNumber ?? config?.android?.versionCode;
   const version = build ? `${config?.version ?? "—"} (${build})` : (config?.version ?? "—");
 
-  const handleLogout = () => {
-    Alert.alert(t("profile.logoutTitle"), t("profile.logoutMessage"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("profile.logoutTitle"),
-        style: "destructive",
-        onPress: async () => {
-          await logout();
-          setUser(null);
-          router.replace("/login");
-        },
-      },
-    ]);
+  const handleLogout = async () => {
+    setConfirmLogout(false);
+    try {
+      await logout();
+    } finally {
+      setUser(null);
+      router.replace("/login");
+    }
   };
 
-  const labelFor = <T extends string>(options: Option<T>[], selected: T) =>
-    options.find((option) => option.key === selected)?.label ?? "";
-
-  const renderRow = (
-    sheet: SheetName,
-    icon: IconName,
-    label: string,
-    value: string,
-    divider = true
-  ) => (
-    <ListItem
-      leading={icon}
-      title={label}
-      description={value}
-      divider={divider}
-      onPress={() => setOpenSheet(sheet)}
-    />
-  );
-
-  const renderSheet = <T extends string>(
-    sheet: SheetName,
-    title: string,
-    options: Option<T>[],
-    selected: T,
-    onSelect: (key: T) => Promise<void>
-  ) => (
-    <Sheet visible={openSheet === sheet} onClose={() => setOpenSheet(null)} title={title}>
-      {options.map((option, index) => (
-        <ListItem
-          key={option.key}
-          title={option.label}
-          description={option.hint}
-          divider={index < options.length - 1}
-          trailing={
-            <Icon
-              name={option.key === selected ? "radio-button-on" : "radio-button-off"}
-              size={22}
-              color={option.key === selected ? tokens.brand : tokens.borderStrong}
-            />
-          }
-          onPress={async () => {
-            await onSelect(option.key);
-            setOpenSheet(null);
-          }}
-        />
-      ))}
-    </Sheet>
-  );
+  const choose = async <T,>(apply: (value: T) => Promise<void>, value: T) => {
+    try {
+      await apply(value);
+    } catch {
+      toast.show(t("settings.saveError"));
+    }
+  };
 
   if (!user) {
     return (
-      <SafeAreaView style={styles.emptyState}>
-        <Icon name="person-outline" size={40} color={tokens.textPrimary} />
-        <Text style={styles.emptyStateTitle}>{t("settings.emptyTitle")}</Text>
-        <Text style={styles.emptyStateSubtitle}>{t("settings.emptySubtitle")}</Text>
+      <SafeAreaView style={styles.container} edges={["top"]}>
+        <ScreenHeader back title={t("settings.title")} size="compact" />
+        <EmptyState
+          title={t("settings.emptyTitle")}
+          message={t("settings.emptySubtitle")}
+          actionLabel={t("settings.signIn")}
+          onAction={() => router.replace("/login")}
+          style={styles.section}
+        />
       </SafeAreaView>
     );
   }
@@ -141,70 +85,72 @@ const Settings = () => {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={{ paddingBottom: tabBarClearance }}>
-        <ScreenHeader back title={t("settings.title")} size="compact" style={styles.section} />
+        <ScreenHeader back title={t("settings.title")} size="compact" />
 
         <View style={styles.section}>
-          <SectionHeader title={t("settings.preferences")} style={styles.sectionHeader} />
-          {renderRow(
-            "language",
-            "language-outline",
-            t("settings.language.title"),
-            labelFor(languageOptions, preference)
-          )}
-          {renderRow(
-            "palette",
-            "color-palette-outline",
-            t("settings.appearance.theme"),
-            labelFor(paletteOptions, palette)
-          )}
-          {renderRow(
-            "mode",
-            "contrast-outline",
-            t("settings.appearance.mode"),
-            labelFor(modeOptions, mode),
-            false
-          )}
-        </View>
+          <SectionHeader title={t("settings.appearance.title")} style={styles.firstHeader} />
+          <SegmentedControl
+            options={modeOptions}
+            value={mode}
+            onChange={(next) => void choose(setMode, next)}
+            accessibilityLabel={t("settings.appearance.title")}
+          />
+          <Text style={styles.hint}>{t("settings.appearance.systemHint")}</Text>
 
-        <Divider variant="thick" style={styles.band} />
+          <SectionHeader title={t("settings.language.title")} />
+          <SegmentedControl
+            options={languageOptions}
+            value={preference}
+            onChange={(next) => void choose(setPreference, next)}
+            accessibilityLabel={t("settings.language.title")}
+          />
+          <Text style={styles.hint}>{t("settings.language.systemHint")}</Text>
 
-        <View style={styles.section}>
-          <SectionHeader title={t("profile.account")} style={styles.sectionHeader} />
-          <ListItem leading="log-out-outline" title={t("profile.logout")} onPress={handleLogout} destructive />
-          <Text style={styles.hint}>{t("profile.deleteHint")}</Text>
-        </View>
+          <SectionHeader title={t("notifications.settings.title")} />
+          <ListItem
+            leading="notifications-outline"
+            title={t("settings.notificationsRow")}
+            description={t("notifications.settings.rowHint")}
+            divider
+            onPress={() => router.push("/notification-settings")}
+          />
 
-        <Divider variant="thick" style={styles.band} />
-
-        <View style={styles.section}>
-          <SectionHeader title={t("settings.about.title")} style={styles.sectionHeader} />
-          <ListItem leading="information-circle-outline" title={t("settings.about.version")} description={version} />
           {__DEV__ && (
-            <ListItem
-              leading="color-palette-outline"
-              title={t("settings.about.designSystem")}
-              onPress={() => router.push("/playground")}
-            />
+            <>
+              <SectionHeader title={t("settings.about.title")} />
+              <ListItem
+                leading="color-palette-outline"
+                title={t("settings.about.designSystem")}
+                divider
+                onPress={() => router.push("/playground")}
+              />
+            </>
           )}
-          <Text style={styles.hint}>{t("settings.about.madeIn")}</Text>
-        </View>
 
-        {renderSheet(
-          "language",
-          t("settings.language.title"),
-          languageOptions,
-          preference,
-          setPreference
-        )}
-        {renderSheet(
-          "palette",
-          t("settings.appearance.theme"),
-          paletteOptions,
-          palette,
-          setPalette
-        )}
-        {renderSheet("mode", t("settings.appearance.mode"), modeOptions, mode, setMode)}
+          <SectionHeader title={t("profile.account")} />
+          <ListItem
+            leading="log-out-outline"
+            title={t("profile.logout")}
+            onPress={() => setConfirmLogout(true)}
+            destructive
+            trailing={null}
+            divider
+          />
+          <Text style={styles.hint}>{t("profile.deleteHint")}</Text>
+
+          <Text style={styles.version}>{t("settings.about.versionSentence", { version })}</Text>
+        </View>
       </ScrollView>
+
+      <ConfirmSheet
+        visible={confirmLogout}
+        onClose={() => setConfirmLogout(false)}
+        title={t("profile.logoutTitle")}
+        message={t("profile.logoutMessage")}
+        confirmLabel={t("profile.logout")}
+        confirmVariant="danger"
+        onConfirm={() => void handleLogout()}
+      />
     </SafeAreaView>
   );
 };
@@ -218,34 +164,18 @@ const makeStyles = (c: ThemeTokens) =>
     section: {
       paddingHorizontal: spacing.screen,
     },
-    sectionHeader: {
-      marginTop: spacing.lg,
-    },
-    // Base separates unrelated groups with a full-bleed gray band.
-    band: {
-      marginTop: spacing.sm,
+    firstHeader: {
+      marginTop: 0,
     },
     hint: {
       ...textStyles.paragraphSmall,
       color: c.textSecondary,
       marginTop: spacing.sm,
     },
-    emptyState: {
-      flex: 1,
-      alignItems: "flex-start",
-      justifyContent: "center",
-      paddingHorizontal: spacing.xl,
-      gap: spacing.sm,
-      backgroundColor: c.background,
-    },
-    emptyStateTitle: {
-      ...textStyles.headingSmall,
-      color: c.textPrimary,
-      marginTop: spacing.sm,
-    },
-    emptyStateSubtitle: {
-      ...textStyles.paragraphMedium,
-      color: c.textSecondary,
+    version: {
+      ...textStyles.paragraphSmall,
+      color: c.textMuted,
+      marginTop: spacing["2xl"],
     },
   });
 

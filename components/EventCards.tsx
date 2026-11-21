@@ -1,185 +1,129 @@
-import { Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Icon, type IconName } from "./ui/Icon";
-import { textStyles } from "../constants/typography";
+import { Icon } from "./ui/Icon";
+import { DateBlock, RidgeCover, Stamp } from "./brand";
+import { DISPLAY_MAX_FONT_SCALE, textStyles } from "../constants/typography";
 import { spacing } from "../constants/spacing";
 import { radii } from "../constants/radii";
 import { useThemedStyles } from "../hooks/useThemedStyles";
 import { useTheme } from "../hooks/useTheme";
-import { isOpenToAll, spotsLeft } from "../utils/events";
-import i18n from "../i18n";
+import { isOpenToAll } from "../utils/events";
+import { eventRowSentence, posterLine, stampKindFor } from "../utils/eventPresentation";
 import type { EventDetail } from "../types";
 import type { ThemeTokens } from "../theme";
 
 /**
  * Darkens the lower part of a photo so white type stays legible on any
- * image, sky or snow included. A native CSS gradient: no extra package.
+ * image, sky or snow included. A native CSS gradient: no extra package. The
+ * only gradient the style guide allows, and only over a real photo.
  */
-export const imageScrim = {
-  backgroundImage: "linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,0.45) 60%, rgba(0,0,0,0.82) 100%)",
-} as const;
-
-function localeTag(): string {
-  return i18n.language === "en" ? "en-US" : "es-CO";
-}
-
-function dayAndMonth(iso: string): { day: string; month: string } {
-  const date = new Date(iso);
-  return {
-    day: String(date.getDate()),
-    month: date.toLocaleDateString(localeTag(), { month: "short" }).replace(".", "").toUpperCase(),
-  };
-}
-
-/** "sáb 12 nov · 7:00 a. m." */
-export function formatEventWhen(iso: string): string {
-  const date = new Date(iso);
-  const day = date.toLocaleDateString(localeTag(), { weekday: "short", day: "numeric", month: "short" });
-  const time = date.toLocaleTimeString(localeTag(), { hour: "numeric", minute: "2-digit" });
-  const text = `${day} · ${time}`;
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-function placeOf(event: EventDetail, online: string): string | null {
-  if (event.location?.name) return event.location.name;
-  return event.mode === "virtual" ? online : null;
-}
-
-/** A calendar leaf: the day large, the month above it. Sits on the photo's corner. */
-function DateLeaf({ iso, style }: { iso: string; style?: StyleProp<ViewStyle> }) {
-  const styles = useThemedStyles(makeStyles);
-  const { day, month } = dayAndMonth(iso);
-  return (
-    <View style={[styles.leaf, style]}>
-      <Text style={styles.leafMonth}>{month}</Text>
-      <Text style={styles.leafDay}>{day}</Text>
-    </View>
-  );
-}
-
-function Cover({ uri, style }: { uri: string | null; style: StyleProp<ViewStyle> }) {
+export function ImageScrim() {
   const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-  return uri ? (
-    <Image source={{ uri }} style={[styles.coverFill, style as object]} resizeMode="cover" />
-  ) : (
-    <View style={[styles.coverFill, styles.coverPlaceholder, style]}>
-      <Icon name="trail-sign" size={36} color={c.textMuted} />
-    </View>
-  );
+  const veil = {
+    backgroundImage: `linear-gradient(180deg, ${c.imageVeilClear} 30%, ${c.imageVeilMid} 60%, ${c.imageVeilDeep} 100%)`,
+  } as const;
+  return <View style={[StyleSheet.absoluteFill, veil]} pointerEvents="none" />;
 }
 
-function MetaOnImage({ icon, text }: { icon: IconName; text: string }) {
-  const { tokens: c } = useTheme();
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <View style={styles.metaItem}>
-      <Icon name={icon} size={14} color={c.onImageMuted} />
-      <Text style={styles.metaOnImage} numberOfLines={1}>
-        {text}
-      </Text>
-    </View>
-  );
+/**
+ * The art of a poster: the organizer's photo under its veil or, without one,
+ * the generated ridge cover. Fills its parent.
+ */
+export function PosterArt({ event }: { event: Pick<EventDetail, "id" | "cover_image_url"> }) {
+  if (event.cover_image_url) {
+    return (
+      <>
+        <Image source={{ uri: event.cover_image_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <ImageScrim />
+      </>
+    );
+  }
+  return <RidgeCover seed={event.id} style={StyleSheet.absoluteFill} />;
 }
 
-/** The "open to all" chip: the one fact a non-member needs before tapping. */
+/** The "open to all" / "members only" chip: the one fact a non-member needs before tapping. */
 export function AccessChip({ event, onImage = false }: { event: EventDetail; onImage?: boolean }) {
   const { t } = useTranslation();
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const open = isOpenToAll(event);
+  // On a poster the chip is white paper with Noche ink, the same in both modes.
+  const ink = onImage ? c.onAction : open ? c.successText : c.textSecondary;
   return (
     <View style={[styles.chip, onImage ? styles.chipOnImage : open ? styles.chipOpen : styles.chipMembers]}>
-      <Icon
-        name={open ? "earth" : "lock-closed"}
-        size={12}
-        color={onImage ? c.textPrimary : open ? c.successText : c.textSecondary}
-      />
-      <Text
-        style={[
-          styles.chipText,
-          { color: onImage ? c.textPrimary : open ? c.successText : c.textSecondary },
-        ]}
-      >
-        {open ? t("events.openToAll") : t("events.membersOnly")}
-      </Text>
+      <Icon name={open ? "earth" : "lock-closed"} size={12} color={ink} />
+      <Text style={[styles.chipText, { color: ink }]}>{open ? t("events.openToAll") : t("events.membersOnly")}</Text>
     </View>
   );
 }
 
 /**
- * The featured event: a tall photo card with everything on the image, and
- * a call to action in the corner, the way a poster sells a plan.
+ * The featured event as a poster (guide, section 6): the date block top
+ * left, the viewer's stamp (or the open chip) top right, and community,
+ * title and one sentence of time and place at the bottom. The whole card is
+ * the button.
  */
 export function EventHeroCard({ event, onPress }: { event: EventDetail; onPress: () => void }) {
-  const { t } = useTranslation();
-  const { tokens: c } = useTheme();
+  const { t, i18n } = useTranslation();
   const styles = useThemedStyles(makeStyles);
-  const place = placeOf(event, t("events.online"));
-  const registered = !!event.registration;
+  const stamp = stampKindFor(event.registration);
+  const line = posterLine(event, t, i18n.language);
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={event.title}
+      accessibilityLabel={[event.title, event.community?.name, line].filter(Boolean).join(". ")}
       style={({ pressed }) => [styles.hero, pressed && styles.pressed]}
     >
-      <Cover uri={event.cover_image_url} style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, imageScrim]} pointerEvents="none" />
-
-      <View style={styles.heroTop}>
-        <DateLeaf iso={event.starts_at} />
-        <AccessChip event={event} onImage />
-      </View>
-
-      <View style={styles.heroBottom}>
-        {event.community && (
-          <Text style={styles.eyebrowOnImage} numberOfLines={1}>
-            {event.community.name}
+      <View style={styles.posterClip}>
+        <PosterArt event={event} />
+        <DateBlock iso={event.starts_at} size="poster" tone="onPoster" style={styles.heroDate} />
+        {stamp ? (
+          <Stamp kind={stamp} size="poster" style={styles.heroStamp} />
+        ) : isOpenToAll(event) ? (
+          <View style={styles.heroChip}>
+            <AccessChip event={event} onImage />
+          </View>
+        ) : null}
+        <View style={styles.heroBottom}>
+          {event.community && (
+            <Text style={styles.community} numberOfLines={1}>
+              {event.community.name}
+            </Text>
+          )}
+          <Text style={styles.heroTitle} numberOfLines={2} maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}>
+            {event.title}
           </Text>
-        )}
-        <Text style={styles.heroTitle} numberOfLines={2}>
-          {event.title}
-        </Text>
-        <View style={styles.metaRow}>
-          <MetaOnImage icon="time-outline" text={formatEventWhen(event.starts_at)} />
-          {place && <MetaOnImage icon="location-outline" text={place} />}
-        </View>
-        <View style={styles.heroFooter}>
-          <View style={styles.goingPill}>
-            <Icon name="people" size={14} color={c.onImage} />
-            <Text style={styles.goingText}>{t("events.going", { count: event.attendee_count })}</Text>
-          </View>
-          <View style={[styles.cta, registered && styles.ctaDone]}>
-            {registered && <Icon name="checkmark" size={14} color={c.textPrimary} weight="bold" />}
-            <Text style={styles.ctaText}>{registered ? t("events.registered") : t("events.attend")}</Text>
-          </View>
+          <Text style={styles.line} numberOfLines={1}>
+            {line}
+          </Text>
         </View>
       </View>
     </Pressable>
   );
 }
 
-/** A carousel tile: a wide photo with the title set on it. */
+/** A small poster for carousels: same rules as the featured one, in the compact cut. */
 export function EventTile({ event, onPress }: { event: EventDetail; onPress: () => void }) {
   const styles = useThemedStyles(makeStyles);
+  const stamp = stampKindFor(event.registration);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={event.title}
+      accessibilityLabel={[event.title, event.community?.name].filter(Boolean).join(". ")}
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
-      <Cover uri={event.cover_image_url} style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, imageScrim]} pointerEvents="none" />
-      <DateLeaf iso={event.starts_at} style={styles.tileLeaf} />
+      <PosterArt event={event} />
+      <DateBlock iso={event.starts_at} size="row" tone="onPoster" style={styles.tileDate} />
+      {stamp && <Stamp kind={stamp} size="small" style={styles.tileStamp} />}
       <View style={styles.tileBody}>
-        <Text style={styles.tileTitle} numberOfLines={2}>
+        <Text style={styles.tileTitle} numberOfLines={2} maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}>
           {event.title}
         </Text>
         {event.community && (
-          <Text style={styles.metaOnImage} numberOfLines={1}>
+          <Text style={styles.community} numberOfLines={1}>
             {event.community.name}
           </Text>
         )}
@@ -189,103 +133,89 @@ export function EventTile({ event, onPress }: { event: EventDetail; onPress: () 
 }
 
 /**
- * A list row: square photo on the left, the facts on the right. Dense enough
- * to scan a dozen events, with the access chip so "can I go?" is answered
- * before the tap.
+ * A list row (guide, section 7): the date block, the title and one
+ * supporting sentence ("Moteros del Pacífico. Quedan 4 cupos.").
+ * `emphasis` paints the date in Alba, for the one featured row on a screen.
  */
-export function EventRow({ event, onPress }: { event: EventDetail; onPress: () => void }) {
+export function EventRow({
+  event,
+  onPress,
+  emphasis = false,
+}: {
+  event: EventDetail;
+  onPress: () => void;
+  emphasis?: boolean;
+}) {
   const { t } = useTranslation();
-  const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const place = placeOf(event, t("events.online"));
-  const left = spotsLeft(event);
+  const sentence = eventRowSentence(event, t);
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
-      <View style={styles.thumb}>
-        <Cover uri={event.cover_image_url} style={StyleSheet.absoluteFill} />
-        {event.registration && (
-          <View style={styles.thumbBadge}>
-            <Icon name="checkmark" size={12} color={c.onAction} weight="bold" />
-          </View>
-        )}
-      </View>
+      <DateBlock iso={event.starts_at} size="row" tone={emphasis ? "action" : "muted"} />
       <View style={styles.rowBody}>
-        <Text style={styles.rowWhen} numberOfLines={1}>
-          {formatEventWhen(event.starts_at)}
-        </Text>
         <Text style={styles.rowTitle} numberOfLines={2}>
           {event.title}
         </Text>
-        <Text style={styles.rowMeta} numberOfLines={1}>
-          {[event.community?.name, place].filter(Boolean).join(" · ")}
+        <Text style={styles.rowSentence} numberOfLines={2}>
+          {sentence}
         </Text>
-        <View style={styles.rowFooter}>
-          <AccessChip event={event} />
-          <Text style={styles.rowCount} numberOfLines={1}>
-            {left === 0
-              ? t("events.full")
-              : left !== null
-                ? t("events.spotsLeft", { count: left })
-                : t("events.going", { count: event.attendee_count })}
-          </Text>
-        </View>
       </View>
     </Pressable>
   );
 }
 
+/** Loading silhouette of an `EventRow`: a date block and two lines. */
+export function EventRowSkeleton() {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[styles.skeleton, styles.skeletonDate]} />
+      <View style={styles.rowBody}>
+        <View style={[styles.skeleton, styles.skeletonTitle]} />
+        <View style={[styles.skeleton, styles.skeletonLine]} />
+      </View>
+    </View>
+  );
+}
+
+/** Loading silhouette of an `EventHeroCard`. */
+export function EventHeroSkeleton() {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View
+      style={[styles.skeleton, styles.skeletonHero]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View style={[styles.skeletonDateOnPoster]} />
+    </View>
+  );
+}
+
+const HERO_HEIGHT = 252;
+
 const makeStyles = (c: ThemeTokens) =>
   StyleSheet.create({
     pressed: {
-      opacity: 0.85,
       transform: [{ scale: 0.985 }],
-    },
-    coverFill: {
-      width: "100%",
-      height: "100%",
-      backgroundColor: c.surfaceMuted,
-    },
-    coverPlaceholder: {
-      alignItems: "center",
-      justifyContent: "center",
-    },
-
-    leaf: {
-      width: 48,
-      paddingVertical: spacing.xs,
-      borderRadius: radii.sm,
-      backgroundColor: c.surface,
-      alignItems: "center",
-    },
-    leafMonth: {
-      ...textStyles.labelXSmall,
-      fontSize: 10,
-      lineHeight: 12,
-      color: c.dangerText,
-      letterSpacing: 0.5,
-    },
-    leafDay: {
-      ...textStyles.headingXSmall,
-      lineHeight: 24,
-      color: c.textPrimary,
     },
 
     chip: {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 3,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 6,
       borderRadius: radii.pill,
       alignSelf: "flex-start",
     },
     chipOnImage: {
-      backgroundColor: c.surface,
+      backgroundColor: c.onNight,
     },
     chipOpen: {
       backgroundColor: c.successSubtle,
@@ -295,163 +225,152 @@ const makeStyles = (c: ThemeTokens) =>
     },
     chipText: {
       ...textStyles.labelXSmall,
-      fontSize: 11,
-      lineHeight: 14,
+      lineHeight: 15,
     },
 
+    // The featured poster is the one card that floats.
     hero: {
-      height: 400,
-      borderRadius: radii.lg + spacing.xs,
-      overflow: "hidden",
+      height: HERO_HEIGHT,
+      borderRadius: radii.poster,
       backgroundColor: c.surfaceMuted,
-      justifyContent: "space-between",
+      shadowColor: c.shadow,
+      shadowOpacity: 0.28,
+      shadowRadius: 36,
+      shadowOffset: { width: 0, height: 18 },
+      elevation: 10,
     },
-    heroTop: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "flex-start",
-      padding: spacing.lg,
+    posterClip: {
+      flex: 1,
+      borderRadius: radii.poster,
+      overflow: "hidden",
+    },
+    heroDate: {
+      position: "absolute",
+      top: spacing.lg,
+      left: spacing.lg,
+    },
+    heroStamp: {
+      position: "absolute",
+      top: 14,
+      right: 14,
+    },
+    heroChip: {
+      position: "absolute",
+      top: spacing.lg,
+      right: spacing.lg,
     },
     heroBottom: {
-      padding: spacing.lg,
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      paddingHorizontal: 18,
+      paddingTop: spacing.lg,
+      paddingBottom: 18,
       gap: spacing.xs,
     },
-    eyebrowOnImage: {
-      ...textStyles.labelXSmall,
+    community: {
+      ...textStyles.paragraphXSmall,
       color: c.onImageMuted,
-      textTransform: "uppercase",
-      letterSpacing: 0.6,
     },
     heroTitle: {
-      ...textStyles.headingMedium,
+      ...textStyles.headingSmall,
       color: c.onImage,
     },
-    metaRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      columnGap: spacing.md,
-      rowGap: 2,
-    },
-    metaItem: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-      maxWidth: "100%",
-    },
-    metaOnImage: {
+    line: {
       ...textStyles.paragraphSmall,
       color: c.onImageMuted,
-      flexShrink: 1,
-    },
-    heroFooter: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginTop: spacing.md,
-    },
-    goingPill: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: spacing.xs,
-      paddingHorizontal: spacing.md,
-      height: 36,
-      borderRadius: radii.pill,
-      backgroundColor: "rgba(255,255,255,0.18)",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: "rgba(255,255,255,0.35)",
-    },
-    goingText: {
-      ...textStyles.labelSmall,
-      color: c.onImage,
-    },
-    cta: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: spacing.xs,
-      paddingHorizontal: spacing.xl,
-      height: 40,
-      borderRadius: radii.pill,
-      backgroundColor: c.action,
-    },
-    ctaDone: {
-      backgroundColor: c.surface,
-      paddingHorizontal: spacing.lg,
-    },
-    ctaText: {
-      ...textStyles.labelMedium,
-      color: c.onAction,
     },
 
     tile: {
       width: 240,
       height: 168,
-      borderRadius: radii.lg,
+      borderRadius: radii.poster,
       overflow: "hidden",
       backgroundColor: c.surfaceMuted,
-      justifyContent: "flex-end",
     },
-    tileLeaf: {
+    tileDate: {
       position: "absolute",
       top: spacing.md,
       left: spacing.md,
     },
+    tileStamp: {
+      position: "absolute",
+      top: spacing.sm,
+      right: spacing.sm,
+    },
     tileBody: {
-      padding: spacing.md,
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      padding: spacing.lg,
       gap: 2,
     },
     tileTitle: {
-      ...textStyles.labelLarge,
+      ...textStyles.headingXSmall,
+      fontSize: 19,
+      lineHeight: 21,
       color: c.onImage,
     },
 
     row: {
       flexDirection: "row",
-      gap: spacing.md,
-      paddingVertical: spacing.md,
-    },
-    thumb: {
-      width: 104,
-      height: 104,
-      borderRadius: radii.md,
-      overflow: "hidden",
-      backgroundColor: c.surfaceMuted,
-    },
-    thumbBadge: {
-      position: "absolute",
-      top: spacing.xs,
-      right: spacing.xs,
-      width: 22,
-      height: 22,
-      borderRadius: 11,
-      backgroundColor: c.action,
       alignItems: "center",
-      justifyContent: "center",
+      gap: 14,
+      padding: spacing.md,
+      marginBottom: spacing.sm,
+      borderRadius: radii.card,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surface,
+    },
+    rowPressed: {
+      backgroundColor: c.surfaceMuted,
     },
     rowBody: {
       flex: 1,
+      minWidth: 0,
       gap: 2,
-    },
-    rowWhen: {
-      ...textStyles.labelXSmall,
-      color: c.brand,
     },
     rowTitle: {
       ...textStyles.labelMedium,
       color: c.textPrimary,
     },
-    rowMeta: {
-      ...textStyles.paragraphSmall,
+    rowSentence: {
+      ...textStyles.paragraphXSmall,
       color: c.textSecondary,
     },
-    rowFooter: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: spacing.sm,
-      marginTop: spacing.xs,
+
+    skeleton: {
+      backgroundColor: c.skeleton,
+      borderRadius: radii.xs,
     },
-    rowCount: {
-      ...textStyles.paragraphXSmall,
-      color: c.textMuted,
-      flexShrink: 1,
+    skeletonDate: {
+      width: 52,
+      height: 56,
+      borderRadius: radii.dateBlock,
+    },
+    skeletonTitle: {
+      width: "75%",
+      height: 16,
+      marginBottom: spacing.xs,
+    },
+    skeletonLine: {
+      width: "55%",
+      height: 12,
+    },
+    skeletonHero: {
+      height: HERO_HEIGHT,
+      borderRadius: radii.poster,
+    },
+    skeletonDateOnPoster: {
+      position: "absolute",
+      top: spacing.lg,
+      left: spacing.lg,
+      width: 60,
+      height: 64,
+      borderRadius: radii.dateBlock,
+      backgroundColor: c.surfaceMuted,
     },
   });

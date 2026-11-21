@@ -43,3 +43,10 @@ yarn-error.*
 #build
 android
 ios
+# Firebase service account (FCM V1 server key). Upload it to EAS, never commit it.
+*-firebase-adminsdk-*.json
+
+# EAS local artifacts
+*.apk
+*.aab
+*.ipa

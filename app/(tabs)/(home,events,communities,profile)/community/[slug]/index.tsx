@@ -17,7 +17,10 @@ import { Icon } from '../../../../../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import { VisibilityBadge } from '../../../../../components/VisibilityBadge';
 import { RoleBadge } from '../../../../../components/RoleBadge';
-import { Badge, Button, IconButton, ListItem, SectionHeader } from '../../../../../components/ui';
+import { shareMessage } from '../../../../../utils/share';
+import { Avatar, Badge, Button, IconButton, ListItem, Notice, SectionHeader } from '../../../../../components/ui';
+import { DateBlock, RidgeCover } from '../../../../../components/brand';
+import { formatClock } from '../../../../../utils/eventPresentation';
 import { textStyles } from '../../../../../constants/typography';
 import { spacing } from '../../../../../constants/spacing';
 import { radii } from '../../../../../constants/radii';
@@ -25,6 +28,7 @@ import {
     useCommunity,
     useCommunityEvents,
     useLeaveCommunity,
+    useCancelJoinRequest,
 } from '../../../../../hooks/useCommunity';
 import i18n from '../../../../../i18n';
 import type { CommunityEvent } from '../../../../../types';
@@ -32,37 +36,17 @@ import { useThemedStyles } from '../../../../../hooks/useThemedStyles';
 import { useTheme } from '../../../../../hooks/useTheme';
 import type { ThemeTokens } from '../../../../../theme';
 
-function eventLocaleTag() {
-    return i18n.language === 'en' ? 'en-US' : 'es-CO';
-}
-
-function getEventDay(value: string | null | undefined) {
-    if (!value) return '';
-    const date = new Date(value);
-    return date.toLocaleDateString(eventLocaleTag(), { day: 'numeric' });
-}
-
-function getEventMonth(value: string | null | undefined) {
-    if (!value) return '';
-    const date = new Date(value);
-    return date.toLocaleDateString(eventLocaleTag(), { month: 'short' }).toUpperCase().replace('.', '');
-}
-
-function getEventTime(value: string | null | undefined) {
-    if (!value) return '';
-    const date = new Date(value);
-    return date.toLocaleTimeString(eventLocaleTag(), { hour: '2-digit', minute: '2-digit' });
-}
-
 export default function CommunityDetailScreen() {
     const tabBarClearance = useTabBarClearance();
-    // A broken avatar image falls back to the initial rather than an empty hole.
-    const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
   const { tokens: c } = useTheme();
   const styles = useThemedStyles(makeStyles);
     const router = useRouter();
     const { t } = useTranslation();
-    const { slug, requestSent } = useLocalSearchParams<{ slug: string; requestSent?: string }>();
+    const { slug, requestSent, verificationPending } = useLocalSearchParams<{
+        slug: string;
+        requestSent?: string;
+        verificationPending?: string;
+    }>();
     const [refreshing, setRefreshing] = useState(false);
     const requestAlertShownRef = useRef(false);
 
@@ -70,6 +54,7 @@ export default function CommunityDetailScreen() {
     const eventsQuery = useCommunityEvents(slug);
 
     const leave = useLeaveCommunity(slug ?? '');
+    const cancelRequest = useCancelJoinRequest(slug ?? '');
 
     useEffect(() => {
         if (requestSent === '1' && !requestAlertShownRef.current) {
@@ -78,8 +63,15 @@ export default function CommunityDetailScreen() {
                 t('community.requestSentTitle'),
                 t('community.requestSentMessage'),
             );
+        } else if (verificationPending === '1' && !requestAlertShownRef.current) {
+            // FARA-68 — joined through an invite, data still to be verified.
+            requestAlertShownRef.current = true;
+            Alert.alert(
+                t('community.verificationPendingTitle'),
+                t('community.verificationPendingMessage'),
+            );
         }
-    }, [requestSent, t]);
+    }, [requestSent, verificationPending, t]);
 
     const onRefresh = useCallback(async () => {
         setRefreshing(true);
@@ -95,6 +87,12 @@ export default function CommunityDetailScreen() {
         !!viewer?.can_manage_invites ||
         !!viewer?.can_verify_members ||
         !!viewer?.can_manage_members ||
+        !!viewer?.can_ban_members ||
+        !!viewer?.can_unban_members ||
+        !!viewer?.can_remove_members ||
+        !!viewer?.can_transfer_ownership ||
+        !!viewer?.can_manage_field_requirements ||
+        !!viewer?.can_delete ||
         !!viewer?.can_edit;
     const canCreateEvents = !!viewer?.can_create_events;
 
@@ -152,7 +150,7 @@ export default function CommunityDetailScreen() {
         );
     }
 
-    const actionLoading = leave.isPending;
+    const actionLoading = leave.isPending || cancelRequest.isPending;
     const events = eventsQuery.data ?? [];
 
     return (
@@ -176,7 +174,7 @@ export default function CommunityDetailScreen() {
                             style={styles.coverImage}
                         />
                     ) : (
-                        <View style={styles.coverPlaceholder} />
+                        <RidgeCover seed={community.id} style={styles.coverImage} />
                     )}
 
                     <SafeAreaView style={styles.headerOverlay} edges={['top']}>
@@ -186,13 +184,29 @@ export default function CommunityDetailScreen() {
                             onPress={() => router.back()}
                             accessibilityLabel={t('common.back')}
                         />
-                        {canEdit ? (
-                            <IconButton
-                                icon="create-outline"
-                                variant="onImage"
-                                onPress={() => router.push(`/community/${slug}/edit`)}
-                                accessibilityLabel={t('common.edit')}
-                            />
+                        {canEdit || community?.share_url ? (
+                            <View style={styles.headerActions}>
+                                {community?.share_url ? (
+                                    <IconButton
+                                        icon="share-outline"
+                                        variant="onImage"
+                                        onPress={() => {
+                                            if (community.share_url) {
+                                                void shareMessage(t('community.shareMessage', { name: community.name, url: community.share_url }));
+                                            }
+                                        }}
+                                        accessibilityLabel={t('community.share')}
+                                    />
+                                ) : null}
+                                {canEdit ? (
+                                    <IconButton
+                                        icon="create-outline"
+                                        variant="onImage"
+                                        onPress={() => router.push(`/community/${slug}/edit`)}
+                                        accessibilityLabel={t('common.edit')}
+                                    />
+                                ) : null}
+                            </View>
                         ) : (
                             <View style={styles.iconButtonSpacer} />
                         )}
@@ -201,19 +215,12 @@ export default function CommunityDetailScreen() {
 
                 <View style={styles.body}>
                     <View style={styles.avatarContainer}>
-                        {community.avatar_url && community.avatar_url !== failedAvatar ? (
-                            <Image
-                                source={{ uri: community.avatar_url }}
-                                style={styles.avatar}
-                                onError={() => setFailedAvatar(community.avatar_url ?? null)}
-                            />
-                        ) : (
-                            <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                                <Text style={styles.avatarInitial}>
-                                    {community.name?.charAt(0).toUpperCase() ?? '?'}
-                                </Text>
-                            </View>
-                        )}
+                        <Avatar
+                            name={community.name}
+                            source={community.avatar_url ? { uri: community.avatar_url } : null}
+                            size={80}
+                            shape="community"
+                        />
                     </View>
 
                     <Text style={styles.title}>{community.name}</Text>
@@ -251,14 +258,31 @@ export default function CommunityDetailScreen() {
                                 {!viewer?.is_owner && (
                                     <Button
                                         title={t('community.leave')}
-                                        variant="danger"
-                                        size="medium"
+                                        variant="ghost"
+                                        size="small"
+                                        textStyle={styles.leaveText}
                                         onPress={handleLeave}
                                         loading={leave.isPending}
                                         disabled={actionLoading}
                                     />
                                 )}
                             </>
+                        ) : viewer?.membership_verification === 'pending_verification' ? (
+                            <Notice
+                                kind="warning"
+                                title={t('community.verificationPendingTitle')}
+                                message={t('community.verificationPendingMessage')}
+                            />
+                        ) : viewer?.membership_verification === 'rejected' ? (
+                            <Notice kind="negative" message={t('community.verificationRejectedMessage')} />
+                        ) : viewer?.pending_join_request?.status === 'pending' ? (
+                            <Button title={t('community.cancelRequest')} variant="secondary" loading={actionLoading}
+                                onPress={() => Alert.alert(t('community.cancelRequest'), t('community.cancelRequestMessage'), [
+                                    { text: t('common.back'), style: 'cancel' },
+                                    { text: t('community.cancelRequest'), style: 'destructive', onPress: () => cancelRequest.mutate(viewer.pending_join_request!.id, {
+                                        onError: () => Alert.alert(t('community.errorTitle'), t('community.cancelRequestError')),
+                                    }) },
+                                ])} />
                         ) : (
                             <Button
                                 title={
@@ -311,14 +335,7 @@ export default function CommunityDetailScreen() {
                                     onPress={() => router.push(`/event/${event.slug}`)}
                                     activeOpacity={0.6}
                                 >
-                                    <View style={styles.eventDateBox}>
-                                        <Text style={styles.eventMonthText}>
-                                            {getEventMonth(event.starts_at)}
-                                        </Text>
-                                        <Text style={styles.eventDayText}>
-                                            {getEventDay(event.starts_at)}
-                                        </Text>
-                                    </View>
+                                    <DateBlock iso={event.starts_at} size="row" tone="muted" />
                                     <View style={styles.eventBody}>
                                         {event.status === 'draft' ? (
                                             <Badge label={t('community.draft')} style={styles.statusBadge} />
@@ -331,31 +348,13 @@ export default function CommunityDetailScreen() {
                                         >
                                             {event.title}
                                         </Text>
-                                        <View style={styles.eventMetaRow}>
-                                            <Text style={styles.eventMetaText}>
-                                                <Icon
-                                                    name="time-outline"
-                                                    size={12}
-                                                    color={c.textSecondary}
-                                                />{' '}
-                                                {getEventTime(event.starts_at)}
-                                            </Text>
-                                            {event.location?.name ? (
-                                                <Text
-                                                    style={[styles.eventMetaText, { flex: 1 }]}
-                                                    numberOfLines={1}
-                                                >
-                                                    <Icon
-                                                        name="location-outline"
-                                                        size={12}
-                                                        color={c.textSecondary}
-                                                    />{' '}
-                                                    {event.location.name}
-                                                </Text>
-                                            ) : null}
-                                        </View>
+                                        <Text style={styles.eventMetaText} numberOfLines={1}>
+                                            {event.location?.name
+                                                ? t('eventCard.whenAt', { time: formatClock(event.starts_at, i18n.language), place: event.location.name })
+                                                : formatClock(event.starts_at, i18n.language)}
+                                        </Text>
                                     </View>
-                                    {canCreateEvents ? (
+                                    {event.viewer?.can_edit ? (
                                         <IconButton
                                             icon="create-outline"
                                             size={36}
@@ -395,7 +394,7 @@ const makeStyles = (c: ThemeTokens) =>
         textAlign: 'center',
     },
     cover: {
-        height: 200,
+        height: 240,
         width: '100%',
         backgroundColor: c.brand,
     },
@@ -411,8 +410,13 @@ const makeStyles = (c: ThemeTokens) =>
         flexDirection: 'row',
         justifyContent: 'space-between',
     },
+    headerActions: { flexDirection: 'row', gap: spacing.sm },
     iconButtonSpacer: { width: 40, height: 40 },
     body: {
+        marginTop: -radii.poster,
+        borderTopLeftRadius: radii.sheet,
+        borderTopRightRadius: radii.sheet,
+        backgroundColor: c.background,
         paddingHorizontal: spacing.screen,
     },
     avatarContainer: {
@@ -451,6 +455,7 @@ const makeStyles = (c: ThemeTokens) =>
         color: c.textMuted,
         marginBottom: spacing.xl,
     },
+    leaveText: { color: c.dangerText },
     actionContainer: { gap: spacing.sm, marginBottom: spacing.sm },
     membersRow: {
         borderBottomWidth: StyleSheet.hairlineWidth,

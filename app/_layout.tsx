@@ -8,6 +8,8 @@ import { setTokenExpiredCallback } from "../utils/axios";
 import SplashScreen from "./splash";
 import { StatusBar } from "expo-status-bar";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { PushNotificationsBridge } from "../components/PushNotificationsBridge";
+import { ToastProvider } from "../components/ui/Toast";
 import { ThemeProvider as NavigationThemeProvider } from "expo-router/react-navigation";
 import { queryClient } from "../lib/queryClient";
 import { ThemeProvider } from "../context/ThemeContext";
@@ -16,10 +18,14 @@ import { buildNavigationTheme } from "../theme";
 import i18n, { getStoredLocale, initI18n } from "../i18n";
 import { resolveInitialRoute } from "../utils/deepLinks";
 import { preloadIconFonts } from "../components/ui/Icon";
+import { loadAppFonts } from "../utils/fonts";
+import { initSentry, Sentry, setSentryUser } from "../lib/sentry";
 
-export default function Layout() {
+initSentry();
+
+function Layout() {
   // Wraps everything, splash included, so the very first paint already uses
-  // the stored palette and mode.
+  // the stored theme mode.
   return (
     <ThemeProvider>
       <RootNavigator />
@@ -37,6 +43,9 @@ function RootNavigator() {
   const initialUrl = useRef<string | null>(null);
   const router = useRouter();
   const { tokens, isDark } = useTheme();
+  useEffect(() => {
+    setSentryUser(user?.id ?? null);
+  }, [user]);
   const navigationTheme = React.useMemo(
     () => buildNavigationTheme(tokens, isDark),
     [tokens, isDark],
@@ -44,9 +53,10 @@ function RootNavigator() {
 
   useEffect(() => {
     async function bootstrap() {
-      // Resolve the UI language (stored override → device → default) before
-      // rendering any screen, so the first paint is already localized.
-      await Promise.all([initI18n(), preloadIconFonts()]);
+      // Resolve the UI language (stored override → device → default) and load
+      // the fonts before rendering any screen, so the first paint is already
+      // localized and set in the app's type.
+      await Promise.all([initI18n(), preloadIconFonts(), loadAppFonts()]);
       initialUrl.current = await Linking.getInitialURL();
 
       // Skip the API call entirely if there's no stored token.
@@ -110,7 +120,9 @@ function RootNavigator() {
     <QueryClientProvider client={queryClient}>
       <NavigationThemeProvider value={navigationTheme}>
         <AuthContext.Provider value={{ user, setUser, isOffline, setIsOffline }}>
+          <ToastProvider>
           <StatusBar style={isDark ? "light" : "dark"} />
+          <PushNotificationsBridge />
           {/*
             The session decides which screens exist. Signed in, the login
             screens are gone from the stack, so Back from Home can never land
@@ -121,7 +133,7 @@ function RootNavigator() {
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Protected guard={user !== null}>
               <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="playground" options={{ headerShown: true, title: "Design System" }} />
+              <Stack.Screen name="playground" options={{ headerShown: true, title: "Muestrario", headerBackButtonDisplayMode: "minimal" }} />
             </Stack.Protected>
             <Stack.Protected guard={user === null}>
               <Stack.Screen name="login" />
@@ -132,8 +144,11 @@ function RootNavigator() {
             <Stack.Screen name="c/[slug]" />
             <Stack.Screen name="e/[slug]" />
           </Stack>
+          </ToastProvider>
         </AuthContext.Provider>
       </NavigationThemeProvider>
     </QueryClientProvider>
   );
 }
+
+export default Sentry.wrap(Layout);

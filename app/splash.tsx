@@ -1,48 +1,13 @@
-import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
-import React from "react";
-import { Icon } from "../components/ui/Icon";
-import { textStyles } from "../constants/typography";
-import { spacing } from "../constants/spacing";
+import { StyleSheet, View } from "react-native";
+import { BrandMark, useLightStatusBar } from "../components/brand";
 import { useThemedStyles } from "../hooks/useThemedStyles";
-import { useTheme } from "../hooks/useTheme";
 import type { ThemeTokens } from "../theme";
 
-/** A full-bleed brand field with the wordmark, Base-style: nothing else. */
-const SplashScreen = () => {
-  const { tokens: c } = useTheme();
+export default function SplashScreen() {
   const styles = useThemedStyles(makeStyles);
-  return (
-    <View style={styles.container}>
-      <View style={styles.lockup}>
-        <Icon name="compass" size={40} color={c.highlight} />
-        <Text style={styles.title}>Farallones</Text>
-      </View>
-      <ActivityIndicator size="small" color={c.onBrand} style={styles.spinner} />
-    </View>
-  );
-};
-
-const makeStyles = (c: ThemeTokens) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      justifyContent: "center",
-      alignItems: "center",
-      backgroundColor: c.brand,
-    },
-    lockup: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: spacing.sm,
-    },
-    title: {
-      ...textStyles.display,
-      color: c.onBrand,
-    },
-    spinner: {
-      position: "absolute",
-      bottom: spacing["4xl"],
-    },
-  });
-
-export default SplashScreen;
+  useLightStatusBar();
+  return <View style={styles.page}><BrandMark size={72} /></View>;
+}
+const makeStyles = (c: ThemeTokens) => StyleSheet.create({
+  page: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.night },
+});

@@ -12,7 +12,10 @@ interface SectionHeaderProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** A bold section title with an optional text action, Base-style. */
+/**
+ * A section title: a short phrase in Plex Sans 700, never a small uppercase
+ * label, with an optional text action in the link color.
+ */
 export function SectionHeader({ title, actionLabel, onAction, style }: SectionHeaderProps) {
   const styles = useThemedStyles(makeStyles);
 
@@ -41,12 +44,12 @@ const makeStyles = (c: ThemeTokens) =>
       marginBottom: spacing.sm,
     },
     title: {
-      ...textStyles.headingXSmall,
+      ...textStyles.labelLarge,
       color: c.textPrimary,
       flexShrink: 1,
     },
     action: {
-      ...textStyles.labelSmall,
-      color: c.brand,
+      ...textStyles.labelMedium,
+      color: c.brandStrong,
     },
   });

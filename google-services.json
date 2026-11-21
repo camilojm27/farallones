@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "124630476389",
+    "project_id": "farallones1",
+    "storage_bucket": "farallones1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:124630476389:android:d4a6f2ffafced63a79488c",
+        "android_client_info": {
+          "package_name": "tech.vestigio.farallones"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAqbLOdepXu9_xYUGZ1NOUNrixYa1UAJso"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

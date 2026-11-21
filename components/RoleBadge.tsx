@@ -1,13 +1,12 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Icon, type IconName } from './ui/Icon';
 import { useTranslation } from 'react-i18next';
 import { roleLabel } from '../utils/labels';
 import type { CommunityRoleKey } from '../types';
 import { textStyles } from '../constants/typography';
 import { spacing } from '../constants/spacing';
 import { radii } from '../constants/radii';
-import { useTheme } from '../hooks/useTheme';
+import { useThemedStyles } from '../hooks/useThemedStyles';
 import type { ThemeTokens } from '../theme';
 
 interface Props {
@@ -15,52 +14,45 @@ interface Props {
     size?: 'sm' | 'md';
 }
 
-interface RoleStyle {
-    icon: IconName | null;
-    fg: string;
-    bg: string;
-}
+const STAFF = new Set(['owner', 'admin', 'moderator']);
 
-/** Text always uses an ink or `*Text` token: the plain accents fail AA. */
-const roleStyles = (c: ThemeTokens): Record<string, RoleStyle> => ({
-    owner: { icon: 'star', fg: c.onHighlight, bg: c.highlight },
-    admin: { icon: 'shield-checkmark', fg: c.brand, bg: c.brandSubtle },
-    moderator: { icon: 'hammer', fg: c.dangerText, bg: c.dangerSubtle },
-    member: { icon: 'person', fg: c.textPrimary, bg: c.surfaceMuted },
-});
-
-/** A Base badge naming the viewer's role in a community. */
+/**
+ * Someone's role in a community, as a quiet label. Roles are told apart by
+ * their name, not by color: staff get a faint Montaña fill, members are
+ * plain text. Never a stamp (guide, section 6).
+ */
 export function RoleBadge({ role, size = 'md' }: Props) {
-    const { tokens: c } = useTheme();
+    const styles = useThemedStyles(makeStyles);
     useTranslation(); // re-render on language change so roleLabel stays current
     if (!role) {
         return null;
     }
 
-    const config = roleStyles(c)[role] ?? { icon: null, fg: c.textPrimary, bg: c.surfaceMuted };
+    const staff = STAFF.has(String(role).toLowerCase());
     const small = size === 'sm';
 
     return (
-        <View style={[styles.badge, { backgroundColor: config.bg }, small && styles.badgeSm]}>
-            {config.icon ? <Icon name={config.icon} size={small ? 11 : 13} color={config.fg} /> : null}
-            <Text style={[small ? textStyles.labelXSmall : textStyles.labelSmall, { color: config.fg }]}>
+        <View style={[styles.badge, staff && styles.staff, small && styles.badgeSm]}>
+            <Text style={[small ? styles.textSm : styles.text, staff && styles.staffText]} numberOfLines={1}>
                 {roleLabel(role)}
             </Text>
         </View>
     );
 }
 
-const styles = StyleSheet.create({
-    badge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        alignSelf: 'flex-start',
-        gap: spacing.xs,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: spacing.xs,
-        borderRadius: radii.xs,
-    },
-    badgeSm: {
-        paddingVertical: 2,
-    },
-});
+const makeStyles = (c: ThemeTokens) =>
+    StyleSheet.create({
+        badge: {
+            alignSelf: 'flex-start',
+            paddingVertical: spacing.xs,
+            borderRadius: radii.pill,
+        },
+        badgeSm: { paddingVertical: 2 },
+        staff: {
+            backgroundColor: c.brandSubtle,
+            paddingHorizontal: spacing.sm,
+        },
+        text: { ...textStyles.labelSmall, color: c.textSecondary },
+        textSm: { ...textStyles.labelXSmall, color: c.textSecondary },
+        staffText: { color: c.brandStrong },
+    });
