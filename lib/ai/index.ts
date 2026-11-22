@@ -59,6 +59,8 @@ const NATIVE_CODES: Record<string, AiErrorCode> = {
     ERR_SERVICE_DISABLED: 'service_disabled',
     ERR_BUSY: 'busy',
     ERR_INVALID_REQUEST: 'invalid_request',
+    // iOS without GoogleService-Info.plist: only the phone's model works.
+    ERR_NOT_CONFIGURED: 'not_supported',
 };
 
 /** A failure a screen can explain. Deliberately carries no prompt or answer text. */

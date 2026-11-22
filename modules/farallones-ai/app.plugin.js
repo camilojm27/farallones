@@ -1,14 +1,21 @@
-const { AndroidConfig, withAndroidManifest, withGradleProperties } = require('expo/config-plugins');
+const fs = require('fs');
+const path = require('path');
+const { AndroidConfig, withAndroidManifest, withEntitlementsPlist, withGradleProperties, withInfoPlist } = require('expo/config-plugins');
 
 /**
  * FARA-72 — native setup for the farallones-ai module.
  *
  * - minSdk 26: `firebase-ai-ondevice` pulls in ML Kit's Prompt API, which
  *   needs API 26 (Expo defaults to 24). Never lowers a higher value.
- * - App Check provider, written to the manifest and read by the module:
- *   `play_integrity` for store builds, `debug` for development builds and the
- *   judges' APK. FARALLONES_APP_CHECK_PROVIDER wins; otherwise only the EAS
- *   `production` profile gets Play Integrity.
+ * - App Check provider, written to the manifest (Android) and Info.plist
+ *   (iOS) and read by the module: the store provider (Play Integrity, App
+ *   Attest) for store builds, `debug` for development builds and the judges'
+ *   APK. FARALLONES_APP_CHECK_PROVIDER wins (`debug`, or the store provider);
+ *   otherwise only the EAS `production` profile gets the store provider.
+ * - iOS (FARA-77): App Attest builds get the App Attest entitlement, and
+ *   `GoogleService-Info.plist` in the project root is used when present.
+ *   Without it the iOS app still runs Apple's on-device model; only the
+ *   cloud is off.
  */
 const MIN_SDK = 26;
 // firebase-ai 18.2 and ML Kit GenAI ship Kotlin 2.4 metadata (and pull
@@ -16,17 +23,21 @@ const MIN_SDK = 26;
 // compiler cannot read it.
 const KOTLIN_VERSION = '2.4.0';
 const PROVIDER_KEY = 'tech.vestigio.farallones.APP_CHECK_PROVIDER';
-const PROVIDERS = ['debug', 'play_integrity'];
+const IOS_PROVIDER_KEY = 'FarallonesAppCheckProvider';
+const PROVIDERS = ['debug', 'play_integrity', 'app_attest'];
+const IOS_FIREBASE_CONFIG = 'GoogleService-Info.plist';
 
-function appCheckProvider() {
+/** `debug`, or the platform's store provider. */
+function appCheckProvider(platform) {
+    const store = platform === 'ios' ? 'app_attest' : 'play_integrity';
     const explicit = process.env.FARALLONES_APP_CHECK_PROVIDER?.trim();
     if (explicit) {
         if (!PROVIDERS.includes(explicit)) {
             throw new Error(`FARALLONES_APP_CHECK_PROVIDER must be one of ${PROVIDERS.join(', ')}, got "${explicit}"`);
         }
-        return explicit;
+        return explicit === 'debug' ? 'debug' : store;
     }
-    return process.env.EAS_BUILD_PROFILE === 'production' ? 'play_integrity' : 'debug';
+    return process.env.EAS_BUILD_PROFILE === 'production' ? store : 'debug';
 }
 
 function compareVersions(a, b) {
@@ -59,10 +70,35 @@ const withMinSdk = (config) =>
 const withAppCheckProvider = (config) =>
     withAndroidManifest(config, (mod) => {
         const application = AndroidConfig.Manifest.getMainApplicationOrThrow(mod.modResults);
-        AndroidConfig.Manifest.addMetaDataItemToMainApplication(application, PROVIDER_KEY, appCheckProvider());
+        AndroidConfig.Manifest.addMetaDataItemToMainApplication(application, PROVIDER_KEY, appCheckProvider('android'));
         return mod;
     });
 
-module.exports = function withFarallonesAi(config) {
-    return withAppCheckProvider(withMinSdk(config));
+const withIosAppCheck = (config) => {
+    const provider = appCheckProvider('ios');
+    config = withInfoPlist(config, (mod) => {
+        mod.modResults[IOS_PROVIDER_KEY] = provider;
+        return mod;
+    });
+    if (provider !== 'app_attest') return config;
+    return withEntitlementsPlist(config, (mod) => {
+        // App Check rejects tokens from the App Attest sandbox.
+        mod.modResults['com.apple.developer.devicecheck.appattest-environment'] = 'production';
+        return mod;
+    });
 };
+
+/** Uses ./GoogleService-Info.plist when it exists and app.json names none. */
+const withIosFirebaseConfig = (config) => {
+    const root = config._internal?.projectRoot ?? process.cwd();
+    if (config.ios?.googleServicesFile || !fs.existsSync(path.join(root, IOS_FIREBASE_CONFIG))) return config;
+    return { ...config, ios: { ...config.ios, googleServicesFile: `./${IOS_FIREBASE_CONFIG}` } };
+};
+
+module.exports = function withFarallonesAi(config) {
+    return withIosAppCheck(withIosFirebaseConfig(withAppCheckProvider(withMinSdk(config))));
+};
+
+// For tests.
+module.exports.appCheckProvider = appCheckProvider;
+module.exports.withIosFirebaseConfig = withIosFirebaseConfig;
