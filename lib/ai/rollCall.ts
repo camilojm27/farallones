@@ -85,7 +85,9 @@ const SURELY_EVERYONE = /\b(todos|todas|todo el (mundo|grupo)|los demas|las dema
  * the model's answer counts only when the sentence has a word that backs it.
  */
 function backedRest(rest: unknown, sentence: string): RestOfGroup {
-    const folded = fold(sentence);
+    // "Santiago just got here": "just" before an arrival verb means "a moment
+    // ago", not "only", so it says nothing about the others.
+    const folded = fold(sentence).replace(/\bjust (?=(got|arrived|came|showed|made|turned)\b)/g, '');
     if (SURELY_PRESENT.test(folded)) return 'present';
     if (SURELY_ABSENT.test(folded)) return 'absent';
     if (SURELY_EVERYONE.test(folded)) return 'present';

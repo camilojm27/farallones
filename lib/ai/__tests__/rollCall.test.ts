@@ -34,6 +34,12 @@ describe('resolveRollCall', () => {
         expect(resolveRollCall({ rest: 'absent', present: ['Ana'] }, 'Ya llegó Ana', roster).rest).toBeNull();
     });
 
+    it('reads "just got here" as a moment ago, not "only"', () => {
+        // Seen from Apple's on-device model on iOS (FARA-77).
+        expect(resolveRollCall({ rest: 'absent', present: ['Santiago'] }, 'Santiago just got here', roster).rest).toBeNull();
+        expect(resolveRollCall({ rest: 'absent', present: ['Ana'] }, 'Just Ana made it', roster).rest).toBe('absent');
+    });
+
     it('drops names the sentence never wrote', () => {
         const reading = resolveRollCall({ rest: 'present', absent: ['Mateo', 'Ana'] }, 'Están todos menos Mateo', roster);
         expect(reading.named).toEqual([{ id: 1, attended: false }]);
