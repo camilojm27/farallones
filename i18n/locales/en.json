@@ -1508,7 +1508,7 @@
       "title": "Before you leave",
       "packReady_one": "List saved: {{count}} person",
       "packReady_other": "List saved: {{count}} people",
-      "packDetail": "Downloaded {{saved}}. Deleted from this phone {{deleted}}.",
+      "packDetail": "Downloaded {{saved}} and deleted from this phone {{deleted}}",
       "packMissing": "List not downloaded",
       "packHint": "Download it while you have signal. It brings everyone confirmed, with their phone, emergency contact, blood type and allergies.",
       "download": "Download list",

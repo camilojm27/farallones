@@ -9,7 +9,7 @@ import type { TrailPack } from '../types';
 
 /** Whether this phone (or this Chrome) has the local model. Same key as AI diagnostics. */
 export function useAiAvailability() {
-    return useQuery<Availability>({ queryKey: ['ai', 'availability'], queryFn: getAvailability, staleTime: 60_000 });
+    return useQuery<Availability>({ queryKey: ['ai', 'availability'], queryFn: getAvailability });
 }
 
 /** Server marks newer than the phone's (another organizer's roll call) are taken as uploaded. */

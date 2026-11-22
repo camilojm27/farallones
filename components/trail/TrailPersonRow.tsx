@@ -52,18 +52,21 @@ export function TrailPersonRow({
   const stateLabel = t(attended === false ? "trail.status.missing" : attended === true ? "trail.status.here" : "trail.status.unmarked");
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${name}. ${stateLabel}`}
-      accessibilityHint={t("trail.row.openHint")}
-      onPress={onOpen}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-    >
-      <Avatar name={name} size={44} />
-      <View style={styles.info}>
-        <Text style={styles.name}>{name}</Text>
-        <AttendanceText attended={attended} />
-      </View>
+    // The row's actions sit beside the pressable area, never inside it (no button in a button).
+    <View style={styles.row}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${name}. ${stateLabel}`}
+        accessibilityHint={t("trail.row.openHint")}
+        onPress={onOpen}
+        style={({ pressed }) => [styles.open, pressed && styles.pressed]}
+      >
+        <Avatar name={name} size={44} />
+        <View style={styles.info}>
+          <Text style={styles.name}>{name}</Text>
+          <AttendanceText attended={attended} />
+        </View>
+      </Pressable>
       {attended === false ? (
         number ? (
           <View style={styles.actions}>
@@ -81,7 +84,7 @@ export function TrailPersonRow({
           onPress={onToggleHere}
         />
       )}
-    </Pressable>
+    </View>
   );
 }
 
@@ -96,6 +99,7 @@ const makeStyles = (c: ThemeTokens) =>
       borderBottomWidth: 1,
       borderBottomColor: c.border,
     },
+    open: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48 },
     pressed: { backgroundColor: c.surfaceMuted },
     info: { flex: 1, gap: 2 },
     name: { ...textStyles.labelMedium, color: c.textPrimary },

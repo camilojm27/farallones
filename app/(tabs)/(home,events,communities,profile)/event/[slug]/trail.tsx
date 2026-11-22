@@ -12,7 +12,6 @@ import { useAiAvailability, useTrailMode } from "../../../../../hooks/useTrail";
 import { useThemedStyles } from "../../../../../hooks/useThemedStyles";
 import { prepare, type DownloadProgress } from "../../../../../lib/ai";
 import { searchRoster } from "../../../../../lib/trail/names";
-import { formatWeekdayClock } from "../../../../../utils/eventPresentation";
 import { callUrl, internationalNumber, smsUrl, whatsAppUrl } from "../../../../../utils/phone";
 import { textStyles } from "../../../../../constants/typography";
 import { spacing } from "../../../../../constants/spacing";
@@ -26,6 +25,17 @@ import type { ThemeTokens } from "../../../../../theme";
  * attendees' data never leaves the phone: the AI runs `only_on_device`, and
  * without a local model the AI controls are simply not there.
  */
+/** "domingo, 22 de noviembre, 1:41 a. m.": reads inside a sentence, no capital. */
+function moment(iso: string, language: string): string {
+  return new Date(iso).toLocaleString(language === "en" ? "en-US" : "es-CO", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 export default function TrailModeScreen() {
   const { t, i18n } = useTranslation();
   const styles = useThemedStyles(makeStyles);
@@ -46,7 +56,8 @@ export default function TrailModeScreen() {
   // Offline, the event may not load: the pack alone is enough to work.
   const canUse = !!pack || !!event?.viewer?.can_see_attendee_details;
   const aiReady = availability.data === "available";
-  const attendees = pack?.attendees ?? [];
+  // Sorted here with the language's rules, so "Óscar" sits with the O's.
+  const attendees = [...(pack?.attendees ?? [])].sort((a, b) => trailName(a).localeCompare(trailName(b), i18n.language));
   const roster = attendees.map((a) => ({ ...a, id: a.attendee_id, firstName: a.first_name, lastName: a.last_name }));
   const shown = searchRoster(roster, search);
   const current = Object.fromEntries(attendees.map((a) => [a.attendee_id, trail.attended(a.attendee_id)]));
@@ -116,8 +127,8 @@ export default function TrailModeScreen() {
               <Text style={fact.detail}>
                 {pack
                   ? t("trail.prep.packDetail", {
-                      saved: formatWeekdayClock(pack.generated_at, i18n.language),
-                      deleted: formatWeekdayClock(pack.delete_after, i18n.language),
+                      saved: moment(pack.generated_at, i18n.language),
+                      deleted: moment(pack.delete_after, i18n.language),
                     })
                   : t("trail.prep.packHint")}
               </Text>
@@ -187,7 +198,7 @@ export default function TrailModeScreen() {
                 ))}
                 {!shown.length ? <Text style={styles.hint}>{t("trail.list.noResults")}</Text> : null}
               </View>
-              {attendees.length > 0 && attendees.some((a) => current[a.attendee_id] !== true) ? (
+              {attendees.some((a) => current[a.attendee_id] == null) ? (
                 <Button
                   title={t("trail.list.markAll")}
                   variant="ghost"

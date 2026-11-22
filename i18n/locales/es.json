@@ -1508,7 +1508,7 @@
       "title": "Antes de salir",
       "packReady_one": "Lista guardada: {{count}} persona",
       "packReady_other": "Lista guardada: {{count}} personas",
-      "packDetail": "Descargada el {{saved}}. Se borra del teléfono el {{deleted}}.",
+      "packDetail": "Descargada el {{saved}} y se borra del teléfono el {{deleted}}",
       "packMissing": "Lista sin descargar",
       "packHint": "Descárgala mientras tengas señal. Trae a los confirmados con su teléfono, contacto de emergencia, tipo de sangre y alergias.",
       "download": "Descargar lista",

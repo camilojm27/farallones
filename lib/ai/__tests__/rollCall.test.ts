@@ -86,12 +86,15 @@ describe('the sample sentences', () => {
     it('grade missed, invented and wrong marks', () => {
         const sample = ROLL_CALL_SAMPLES[0]; // todos menos Mateo y Laura
         const reading = resolveRollCall({ rest: 'present', present: ['Laura'] }, sample.phrase, SAMPLE_ROSTER);
-        expect(checkRollCall(sample, reading).failures).toEqual([
-            { name: 'Mateo', failure: 'wrong' },
-            { name: 'Laura', failure: 'wrong' },
+        // Laura's side comes from the sentence ("menos"), so only the unnamed Mateo is wrong.
+        expect(checkRollCall(sample, reading).failures).toEqual([{ name: 'Mateo', failure: 'wrong' }]);
+        // A model that finds no names misses everyone the sentence names.
+        const named = ROLL_CALL_SAMPLES[5]; // Llegaron Daniela y Carolina, Sebastián no viene
+        expect(checkRollCall(named, resolveRollCall({}, named.phrase, SAMPLE_ROSTER)).failures).toEqual([
+            { name: 'Daniela', failure: 'missed' },
+            { name: 'Carolina', failure: 'missed' },
+            { name: 'Sebastián', failure: 'missed' },
         ]);
-        const none = resolveRollCall({}, sample.phrase, SAMPLE_ROSTER);
-        expect(checkRollCall(sample, none).failures.every((f) => f.failure === 'missed')).toBe(true);
     });
 });
 
@@ -105,5 +108,33 @@ describe('readRollCall', () => {
         expect(call.system).toContain('Mateo Ardila');
         expect(call.system).not.toMatch(/sangre|blood|alerg|allerg/i);
         expect(result.reading.named).toEqual([{ id: 1, attended: false }]);
+    });
+});
+
+describe('answers seen from Gemini Nano in Chrome', () => {
+    // Real answers from the on-device model (22 Nov 2026), sides swapped or "null" as text.
+    const cases: [string, object][] = [
+        ['Llegaron todos menos Mateo y Laura', { rest: 'present', present: ['Mateo', 'Laura'], absent: null }],
+        ['Solo llegaron Ana, Felipe y Camila', { rest: 'null', present: ['Ana', 'Felipe', 'Camila'], absent: ['Daniela Mosquera', 'Carolina Lozano', 'Mateo Ardila'] }],
+        ['Ya llegó Santiago', { rest: 'null', present: ['Santiago'], absent: null }],
+        ['Faltan Mariana y David, los demás ya están', { rest: 'null', present: [], absent: ['Mariana', 'David'] }],
+        ['Llegaron Daniela y Carolina, Sebastián no viene', { rest: 'null', present: ['Daniela', 'Carolina'], absent: ['Sebastián'] }],
+        ["Everyone's here except Mateo and Laura", { rest: 'present', present: ['Ana Quintero', 'Mateo Ardila', 'Laura Caicedo', 'David Perlaza'] }],
+    ];
+    it.each(cases)('%s', (phrase, answer) => {
+        const sample = ROLL_CALL_SAMPLES.find((s) => s.phrase === phrase)!;
+        const reading = resolveRollCall(answer, phrase, SAMPLE_ROSTER);
+        expect(checkRollCall(sample, reading)).toEqual({ failures: [], unplaced: [] });
+    });
+
+    it('reads the side of every sample from the sentence when the model swaps them all', () => {
+        for (const sample of ROLL_CALL_SAMPLES) {
+            const named = [...(sample.here ?? []), ...(sample.missing ?? [])];
+            // The model finds the names (as the sentence writes them) but puts them all on the wrong side.
+            const written = named.map((name) => sample.phrase.split(/[\s,]+/).find((w) => w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').startsWith(name.slice(0, 4).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')))!);
+            const swapped = { present: written.filter((_, i) => i >= (sample.here ?? []).length), absent: written.filter((_, i) => i < (sample.here ?? []).length) };
+            const reading = resolveRollCall({ rest: null, ...swapped }, sample.phrase, SAMPLE_ROSTER);
+            expect({ phrase: sample.phrase, ...checkRollCall(sample, reading) }).toEqual({ phrase: sample.phrase, failures: [], unplaced: [] });
+        }
     });
 });
