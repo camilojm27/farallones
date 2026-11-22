@@ -61,33 +61,55 @@ describe('parseMeetingPoint', () => {
 
 describe('resolveDay', () => {
     it('counts today and tomorrow from the phone calendar', () => {
-        expect(resolveDay({ relative_day: 'today' }, NOW)).toEqual({ year: 2026, month: 11, day: 21 });
-        expect(resolveDay({ relative_day: 'tomorrow' }, NOW)).toEqual({ year: 2026, month: 11, day: 22 });
-        expect(resolveDay({ relative_day: 'day_after_tomorrow' }, NOW)).toEqual({ year: 2026, month: 11, day: 23 });
+        expect(resolveDay({ relative_day: 'today' }, NOW, 'Salida hoy a las 2')).toEqual({ year: 2026, month: 11, day: 21 });
+        expect(resolveDay({ relative_day: 'tomorrow' }, NOW, 'Caminata mañana a las 5')).toEqual({ year: 2026, month: 11, day: 22 });
+        expect(resolveDay({ relative_day: 'day_after_tomorrow' }, NOW, 'Aves pasado mañana')).toEqual({ year: 2026, month: 11, day: 23 });
     });
 
     it('takes the next occurrence of a named weekday, today included', () => {
-        expect(resolveDay({ weekday: 'sunday' }, NOW)).toEqual({ year: 2026, month: 11, day: 22 });
-        expect(resolveDay({ weekday: 'saturday' }, NOW)).toEqual({ year: 2026, month: 11, day: 21 });
-        expect(resolveDay({ weekday: 'friday' }, NOW)).toEqual({ year: 2026, month: 11, day: 27 });
+        expect(resolveDay({ weekday: 'sunday' }, NOW, 'este domingo')).toEqual({ year: 2026, month: 11, day: 22 });
+        expect(resolveDay({ weekday: 'saturday' }, NOW, 'el sábado')).toEqual({ year: 2026, month: 11, day: 21 });
+        expect(resolveDay({ weekday: 'friday' }, NOW, 'el viernes')).toEqual({ year: 2026, month: 11, day: 27 });
     });
 
     it('keeps an explicit date when its weekday agrees', () => {
-        expect(resolveDay({ date: '2026-12-13', weekday: 'sunday' }, NOW)).toEqual({ year: 2026, month: 12, day: 13 });
+        expect(resolveDay({ date: '2026-12-13', weekday: 'sunday' }, NOW, 'el domingo 13 de diciembre')).toEqual({ year: 2026, month: 12, day: 13 });
     });
 
     it('trusts the named weekday over a date the model miscounted', () => {
-        expect(resolveDay({ date: '2026-11-23', weekday: 'sunday' }, NOW)).toEqual({ year: 2026, month: 11, day: 22 });
+        expect(resolveDay({ date: '2026-11-23', weekday: 'sunday' }, NOW, 'este domingo')).toEqual({ year: 2026, month: 11, day: 22 });
     });
 
     it('moves a month already past to next year', () => {
-        expect(resolveDay({ date: '2026-01-03' }, NOW)).toEqual({ year: 2027, month: 1, day: 3 });
+        expect(resolveDay({ date: '2026-01-03' }, NOW, 'el 3 de enero')).toEqual({ year: 2027, month: 1, day: 3 });
     });
 
     it('drops impossible dates and leaves the day empty when nothing is said', () => {
-        expect(resolveDay({ date: '2026-02-31' }, NOW)).toBeNull();
-        expect(resolveDay({ date: 'el domingo' }, NOW)).toBeNull();
-        expect(resolveDay({}, NOW)).toBeNull();
+        expect(resolveDay({ date: '2026-02-31' }, NOW, 'el 31 de febrero')).toBeNull();
+        expect(resolveDay({ date: 'el domingo' }, NOW, 'Paseo al río')).toBeNull();
+        expect(resolveDay({}, NOW, 'Paseo al río Pance')).toBeNull();
+    });
+
+    it('ignores a day the sentence never gave (seen with the phone model)', () => {
+        expect(resolveDay({ relative_day: 'today' }, NOW, 'Paseo al río Pance')).toBeNull();
+        expect(resolveDay({ weekday: 'saturday' }, NOW, 'Paseo al río Pance')).toBeNull();
+        expect(resolveDay({ date: '2026-11-28' }, NOW, 'Paseo al río Pance')).toBeNull();
+    });
+
+    it('falls back to the named weekday when the relative day is not in the sentence', () => {
+        expect(resolveDay({ relative_day: 'today', weekday: 'saturday' }, NOW, 'Rodada a Dapa el sábado')).toEqual({ year: 2026, month: 11, day: 21 });
+        expect(resolveDay({ relative_day: 'today', weekday: 'friday' }, NOW, 'Travesía el viernes, salida 4 am')).toEqual({ year: 2026, month: 11, day: 27 });
+    });
+
+    it('reads the day from the sentence when the model misses it (seen with the phone model)', () => {
+        expect(resolveDay({ date: '2026-11-28' }, NOW, 'Rodada a Dapa el sábado')).toEqual({ year: 2026, month: 11, day: 21 });
+        expect(resolveDay({}, NOW, 'Yoga en el parque este jueves')).toEqual({ year: 2026, month: 11, day: 26 });
+        expect(resolveDay({ relative_day: 'tomorrow' }, NOW, 'Aves en el Km 18 pasado mañana')).toEqual({ year: 2026, month: 11, day: 23 });
+    });
+
+    it('does not read "de la mañana" as tomorrow', () => {
+        expect(resolveDay({ relative_day: 'tomorrow', weekday: 'wednesday' }, NOW, 'Trote el miércoles a las 6 de la mañana')).toEqual({ year: 2026, month: 11, day: 25 });
+        expect(resolveDay({ relative_day: 'tomorrow' }, NOW, 'Trote a las 6 de la mañana')).toBeNull();
     });
 });
 

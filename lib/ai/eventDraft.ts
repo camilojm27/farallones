@@ -117,29 +117,64 @@ function parseIsoDay(value: unknown): Date | null {
     return date.getMonth() === month - 1 && date.getDate() === day ? date : null;
 }
 
+/** How each weekday is written, so a day the model names can be checked against the sentence. */
+const WEEKDAY_WORDS: Record<(typeof WEEKDAYS)[number], RegExp> = {
+    sunday: /\bdomingo\b|\bsunday\b/i,
+    monday: /\blunes\b|\bmonday\b/i,
+    tuesday: /\bmartes\b|\btuesday\b/i,
+    wednesday: /\bmi[eé]rcoles\b|\bwednesday\b/i,
+    thursday: /\bjueves\b|\bthursday\b/i,
+    friday: /\bviernes\b|\bfriday\b/i,
+    saturday: /\bs[aá]bado\b|\bsaturday\b/i,
+};
+
 /**
- * The outing's day, computed here rather than trusted from the model: small
- * models are unreliable at calendar arithmetic. Precedence: "today/tomorrow",
- * then an explicit date (if its weekday agrees with a named one), then the
- * next occurrence of the named weekday (today counts). Past dates and dates
- * more than a year away are dropped.
+ * "Today", "tomorrow" or "the day after", read straight from the sentence. In
+ * Spanish "mañana" is also "morning": "6 de la mañana" is not tomorrow.
  */
-export function resolveDay(raw: Pick<RawEventDraft, 'date' | 'weekday' | 'relative_day'>, now: Date): DayParts | null {
+export function relativeDayInPhrase(phrase: string): keyof typeof RELATIVE_DAYS | null {
+    const text = phrase.toLocaleLowerCase('es');
+    if (/pasado\s+ma[ñn]ana|day after tomorrow/.test(text)) return 'day_after_tomorrow';
+    const withoutMorning = text.replace(/(de|por|en)\s+la\s+ma[ñn]ana/g, '');
+    if (/(^|[^a-zñ])ma[ñn]ana([^a-zñ]|$)|\btomorrow\b/.test(withoutMorning)) return 'tomorrow';
+    if (/(^|[^a-zñ])hoy([^a-zñ]|$)|\btoday\b|\btonight\b|esta noche|esta tarde/.test(text)) return 'today';
+    return null;
+}
+
+/** The weekday the sentence names, when it names exactly one. */
+export function weekdayInPhrase(phrase: string): number | null {
+    const named = WEEKDAYS.filter((day) => WEEKDAY_WORDS[day].test(phrase));
+    return named.length === 1 ? WEEKDAYS.indexOf(named[0]) : null;
+}
+
+/**
+ * The outing's day, worked out here rather than trusted from the model: small
+ * models are unreliable at calendar arithmetic, and the phone model both
+ * misses days the sentence gives and fills days it never gave. "Hoy",
+ * "mañana", "pasado mañana" and weekday names are read from the sentence
+ * itself; the model is only needed for dates like "13 de diciembre", and
+ * such a date counts only if the sentence writes its day number. Precedence:
+ * relative day, then the date (if its weekday agrees with a named one), then
+ * the next occurrence of the named weekday (today counts). Past dates and
+ * dates more than a year away are dropped.
+ */
+export function resolveDay(raw: Pick<RawEventDraft, 'date' | 'weekday' | 'relative_day'>, now: Date, phrase: string): DayParts | null {
     const today = startOfDay(now);
     const inRange = (d: Date) => {
         const days = Math.round((startOfDay(d).getTime() - today.getTime()) / 86400000);
         return days >= 0 && days <= MAX_DAYS_AHEAD;
     };
 
-    const relative = cleanText(raw.relative_day, 30)?.toLowerCase() as keyof typeof RELATIVE_DAYS | undefined;
-    if (relative && relative in RELATIVE_DAYS) {
+    const relative = relativeDayInPhrase(phrase);
+    if (relative) {
         return toParts(new Date(today.getFullYear(), today.getMonth(), today.getDate() + RELATIVE_DAYS[relative]));
     }
 
-    const weekdayName = cleanText(raw.weekday, 20)?.toLowerCase();
-    const weekday = weekdayName ? WEEKDAYS.indexOf(weekdayName as (typeof WEEKDAYS)[number]) : -1;
+    const weekday = weekdayInPhrase(phrase) ?? -1;
 
     let date = parseIsoDay(raw.date);
+    // A date whose day of the month the sentence never wrote is a guess.
+    if (date && !new RegExp(`(^|\\D)0?${date.getDate()}(\\D|$)`).test(phrase)) date = null;
     // "el 3 de enero" said in November: the model may keep this year.
     if (date && !inRange(date)) {
         const nextYear = new Date(date.getFullYear() + 1, date.getMonth(), date.getDate());
@@ -201,7 +236,7 @@ export function normalizeDraft(raw: RawEventDraft, phrase: string, now: Date): E
     return {
         title: cleanText(raw.title, 160),
         difficulty: parseDifficulty(raw.difficulty, phrase),
-        day: resolveDay(raw, now),
+        day: resolveDay(raw, now, phrase),
         startTime,
         endTime,
         endDayOffset: overnight ? 1 : 0,

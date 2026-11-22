@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, G, Path, Rect } from "react-native-svg";
 import { posterArt } from "../../theme/tokens";
 import { ridgeColorway } from "./logic";
@@ -23,6 +23,15 @@ interface RidgeCoverProps {
  * wide box loses sky, a tall one loses the sides, and the ridge always
  * shows. The same in light and dark, as posters are.
  */
+/**
+ * The drawing is decoration. react-native-svg hands its props to the DOM on
+ * web, where only aria-hidden is valid; the native props would warn there.
+ */
+const HIDDEN_FROM_ASSISTIVE_TECH =
+  Platform.OS === "web"
+    ? ({ "aria-hidden": true } as const)
+    : ({ accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" } as const);
+
 export function RidgeCover({ seed, children, style }: RidgeCoverProps) {
   const colorway = ridgeColorway(seed);
   const { sky, sun } = posterArt.skies[colorway];
@@ -35,8 +44,7 @@ export function RidgeCover({ seed, children, style }: RidgeCoverProps) {
         style={StyleSheet.absoluteFill}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         preserveAspectRatio="xMidYMax slice"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
+        {...HIDDEN_FROM_ASSISTIVE_TECH}
       >
         <Rect width={WIDTH} height={HEIGHT} fill={sky} />
         <G transform={mirrored ? `translate(${WIDTH} 0) scale(-1 1)` : undefined}>
