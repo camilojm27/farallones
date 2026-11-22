@@ -391,7 +391,8 @@ public class FarallonesAiModule: Module {
     if lower.contains("app check") || lower.contains("appcheck") || lower.contains("permission_denied") || lower.contains("403") {
       return AiException("ERR_APP_CHECK", "Firebase rejected the request (App Check or project permissions)")
     }
-    if lower.contains("serviceunavailable") || lower.contains("503") {
+    // Gemini overloaded: HTTP 503, or 500 with "high demand". Temporary, so busy.
+    if lower.contains("serviceunavailable") || lower.contains("503") || lower.contains("high demand") || lower.contains("http 500") {
       return AiException("ERR_BUSY", "The cloud model is overloaded; try again")
     }
     if error is URLError || lower.contains("networkfailure") || lower.contains("offline") {

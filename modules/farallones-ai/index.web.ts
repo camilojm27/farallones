@@ -68,9 +68,10 @@ function toNativeError(error: unknown, mode: NativeGenerateRequest['mode'] | nul
     }
     if (error instanceof AIError) {
         const message = error.message.toLowerCase();
-        // The free tier's requests-per-minute limit. The SDK's message names
-        // the firebasevertexai API, so this check goes before "disabled".
-        if (error.customErrorData?.status === 429 || message.includes('429') || message.includes('resource exhausted') || message.includes('quota')) {
+        // The free tier's requests-per-minute limit, or Gemini under high
+        // demand (HTTP 500/503). The SDK's message names the firebasevertexai
+        // API, so this check goes before "disabled".
+        if (error.customErrorData?.status === 429 || message.includes('429') || message.includes('resource exhausted') || message.includes('quota') || message.includes('high demand') || message.includes('overloaded')) {
             return nativeError('ERR_BUSY');
         }
         if (error.code === 'api-not-enabled' && mode === 'only_on_device') return nativeError('ERR_ON_DEVICE_UNAVAILABLE');
