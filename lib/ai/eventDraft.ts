@@ -74,6 +74,7 @@ export function buildEventDraftSystem(now: Date): string {
         'You extract the details of a group outing (a hike, ride or meetup) from one sentence written by its organizer.',
         `Today is ${weekday} ${isoDay(now)} (${zone}).`,
         'Copy only what the sentence says. Never invent or assume a value: every field the sentence does not state is null.',
+        'Title: the activity and the place the sentence names, in a few words ("Caminata al Cerro de las Tres Cruces", not just "Caminata fácil").',
         'Keep names, places and gear in the language of the sentence. Times use 24-hour HH:MM (6:30 am is 06:30, 2 pm is 14:00).',
         'Difficulty: easy for low, basic or beginner; moderate for medium or intermediate; hard for high, demanding or advanced.',
         'Meeting point: where people gather. When none is given but the activity happens at one place (yoga in a park, a run along a boulevard), use that place. A destination people travel to (a peak, a river, a lagoon) is never the meeting point.',
@@ -231,10 +232,49 @@ export function parseMeetingPoint(value: unknown, phrase: string): string | null
     return place;
 }
 
-/** Turns the model's answer into form values, dropping anything unreadable or unsupported. */
+const fold = (text: string) => text.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/**
+ * A time counts only when the sentence writes its hour ("6", "18h30", "6 pm"
+ * for 18:00) or says noon or midnight. Small models fill a usual start time
+ * for sentences that give none.
+ */
+export function timeInPhrase(time: TimeParts | null, phrase: string): TimeParts | null {
+    if (!time) return null;
+    const text = fold(phrase);
+    if (time.minute === 0 && time.hour === 12 && /mediodia|\bnoon\b/.test(text)) return time;
+    if (time.minute === 0 && time.hour === 0 && /medianoche|midnight/.test(text)) return time;
+    const hours = new Set([time.hour, time.hour % 12 || 12]);
+    return [...hours].some((hour) => new RegExp(`(^|[^0-9])0?${hour}([^0-9]|$)`).test(text)) ? time : null;
+}
+
+/** Words that say nothing about the item itself. */
+const GEAR_FILLER = new Set(['los', 'las', 'del', 'con', 'una', 'uno', 'unos', 'unas', 'tus', 'sus', 'para', 'the', 'and', 'your', 'for', 'with', 'some']);
+
+/**
+ * Keeps the items of the gear list that the sentence mentions (by the start
+ * of one of their words), so "agua, bloqueador" stays and an invented
+ * "gorra" goes. Null when nothing is left.
+ */
+export function equipmentInPhrase(value: unknown, phrase: string): string | null {
+    const list = cleanText(value, 500);
+    if (!list) return null;
+    const text = fold(phrase);
+    const kept = list
+        .split(/\s*(?:,|;|\by\b|\band\b|\be\b)\s*/i)
+        .map((item) => item.trim())
+        .filter((item) =>
+            fold(item)
+                .match(/[a-z]{3,}/g)
+                ?.some((word) => !GEAR_FILLER.has(word) && text.includes(word.slice(0, 5))),
+        );
+    return kept.length ? kept.join(', ') : null;
+}
+
+/** Turns the model's answer into form values, dropping anything unreadable, unsupported or not in the sentence. */
 export function normalizeDraft(raw: RawEventDraft, phrase: string, now: Date): EventDraft {
-    const startTime = parseTime(raw.start_time);
-    const endTime = startTime ? parseTime(raw.end_time) : null;
+    const startTime = timeInPhrase(parseTime(raw.start_time), phrase);
+    const endTime = startTime ? timeInPhrase(parseTime(raw.end_time), phrase) : null;
     const overnight = !!(startTime && endTime && endTime.hour * 60 + endTime.minute <= startTime.hour * 60 + startTime.minute);
     return {
         title: cleanText(raw.title, 160),
@@ -245,7 +285,7 @@ export function normalizeDraft(raw: RawEventDraft, phrase: string, now: Date): E
         endDayOffset: overnight ? 1 : 0,
         meetingPoint: parseMeetingPoint(raw.meeting_point, phrase),
         capacity: parseCapacity(raw.capacity, phrase),
-        equipment: cleanText(raw.equipment, 500),
+        equipment: equipmentInPhrase(raw.equipment, phrase),
     };
 }
 
