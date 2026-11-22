@@ -226,7 +226,8 @@ export function parseMeetingPoint(value: unknown, phrase: string): string | null
         const at = lowerPhrase.indexOf(candidate);
         if (at === -1) continue;
         const before = lowerPhrase.slice(0, at);
-        if (/\b(al|a|hacia|hasta|to)\s+((el|la|los|las|the)\s+)?$/.test(before)) return null;
+        // "al río Pance" with the model's "Pance": one common noun may sit in between.
+        if (/\b(al|a|hacia|hasta|to)\s+((el|la|los|las|the)\s+)?([a-záéíóúñ]+\s+)?$/.test(before)) return null;
         break;
     }
     return place;
@@ -251,15 +252,22 @@ export function timeInPhrase(time: TimeParts | null, phrase: string): TimeParts 
 /** Words that say nothing about the item itself. */
 const GEAR_FILLER = new Set(['los', 'las', 'del', 'con', 'una', 'uno', 'unos', 'unas', 'tus', 'sus', 'para', 'the', 'and', 'your', 'for', 'with', 'some']);
 
+/** Words that ask people to bring something. */
+const GEAR_CUE = /\b(llev[a-z]*|tra(e|er|igan?|igas)|bring|pack|necesit[a-z]*|need)\b/;
+
 /**
- * Keeps the items of the gear list that the sentence mentions (by the start
- * of one of their words), so "agua, bloqueador" stays and an invented
- * "gorra" goes. Null when nothing is left.
+ * Keeps the items of the gear list that the sentence asks people to bring:
+ * after "llevar", "traer", "bring"…, by the start of one of their words. So
+ * "llevar agua y bloqueador" keeps both, an invented "gorra" goes, and so does
+ * "bici" from "Rodada en bici". Null when nothing is left.
  */
 export function equipmentInPhrase(value: unknown, phrase: string): string | null {
     const list = cleanText(value, 500);
     if (!list) return null;
-    const text = fold(phrase);
+    const folded = fold(phrase);
+    const cue = folded.match(GEAR_CUE);
+    if (cue?.index === undefined) return null;
+    const text = folded.slice(cue.index);
     const kept = list
         .split(/\s*(?:,|;|\by\b|\band\b|\be\b)\s*/i)
         .map((item) => item.trim())

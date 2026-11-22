@@ -278,5 +278,12 @@ describe('values the sentence never gave', () => {
         expect(equipmentInPhrase('tu mat', 'trae tu mat')).toBe('tu mat');
         expect(equipmentInPhrase('linterna frontal', 'Ciclopaseo nocturno el viernes, cupo para 30')).toBeNull();
         expect(equipmentInPhrase('binoculars', 'Bring binoculars and water')).toBe('binoculars');
+        expect(equipmentInPhrase('bici', 'Rodada en bici a Dapa el sábado, cupo para 20')).toBeNull();
+        expect(equipmentInPhrase('bici, casco', 'Paseo en bici el lunes, llevar casco')).toBe('casco');
+    });
+
+    it('treats a place named after "al <noun>" as a destination', () => {
+        expect(parseMeetingPoint('Pance', 'Paseo al río Pance')).toBeNull();
+        expect(parseMeetingPoint('Parque del Perro', 'Rodada el sábado, salimos 7:00 desde el Parque del Perro')).toBe('Parque del Perro');
     });
 });
