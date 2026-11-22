@@ -8,7 +8,7 @@ import {
     resolveDay,
     type RawEventDraft,
 } from '../eventDraft';
-import { checkSample, EVENT_DRAFT_SAMPLES, type EventDraftSample } from '../eventDraftSamples';
+import { checkSample, EVENT_DRAFT_SAMPLES, tallyReadings, type EventDraftSample } from '../eventDraftSamples';
 import { FarallonesAi } from '../../../modules/farallones-ai';
 
 jest.mock('../../../modules/farallones-ai', () => ({
@@ -194,7 +194,7 @@ describe('draftEventFromPhrase', () => {
     });
 });
 
-describe('the ten sample sentences', () => {
+describe('the sample sentences', () => {
     const WEEKDAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
     const RELATIVE = ['today', 'tomorrow', 'day_after_tomorrow'];
 
@@ -216,8 +216,9 @@ describe('the ten sample sentences', () => {
         };
     }
 
-    it('are ten, all in Spanish', () => {
-        expect(EVENT_DRAFT_SAMPLES).toHaveLength(10);
+    it('are 30 in Spanish and 10 in English', () => {
+        expect(EVENT_DRAFT_SAMPLES.filter((s) => s.lang === 'es')).toHaveLength(30);
+        expect(EVENT_DRAFT_SAMPLES.filter((s) => s.lang === 'en')).toHaveLength(10);
     });
 
     it.each(EVENT_DRAFT_SAMPLES.map((sample) => [sample.phrase, sample]))('a perfect reading of "%s" passes every check', (_, sample) => {
@@ -228,6 +229,26 @@ describe('the ten sample sentences', () => {
     it('flags a field the model invented', () => {
         const sample = EVENT_DRAFT_SAMPLES.find((s) => s.phrase === 'Paseo al río Pance')!;
         const draft = normalizeDraft({ title: 'Paseo al río Pance', start_time: '07:00' }, sample.phrase, NOW);
-        expect(checkSample(sample, draft, NOW).filter((check) => !check.ok).map((check) => check.field)).toEqual(['startTime']);
+        expect(checkSample(sample, draft, NOW).filter((check) => !check.ok)).toEqual([{ field: 'startTime', ok: false, failure: 'invented' }]);
+    });
+
+    it('tells a missed field from a wrong one', () => {
+        const sample = EVENT_DRAFT_SAMPLES.find((s) => s.phrase.startsWith('Rodada en bici a Dapa'))!;
+        const draft = normalizeDraft({ title: 'Rodada a Dapa', start_time: '08:00', capacity: 20 }, sample.phrase, NOW);
+        const failures = checkSample(sample, draft, NOW).filter((check) => !check.ok);
+        expect(failures).toEqual([
+            { field: 'startTime', ok: false, failure: 'wrong' },
+            { field: 'meetingPoint', ok: false, failure: 'missed' },
+        ]);
+    });
+
+    it('totals readings per field and kind of failure', () => {
+        const sample = EVENT_DRAFT_SAMPLES.find((s) => s.phrase === 'Paseo al río Pance')!;
+        const good = checkSample(sample, normalizeDraft({ title: 'Paseo al río Pance' }, sample.phrase, NOW), NOW);
+        const invented = checkSample(sample, normalizeDraft({ title: 'Paseo al río Pance', start_time: '07:00' }, sample.phrase, NOW), NOW);
+        const report = tallyReadings([good, invented, null]);
+        expect(report).toMatchObject({ readings: 3, perfect: 1, errors: 1 });
+        expect(report.fields.startTime).toEqual({ ok: 1, missed: 0, invented: 1, wrong: 0 });
+        expect(report.fields.title).toEqual({ ok: 2, missed: 0, invented: 0, wrong: 0 });
     });
 });

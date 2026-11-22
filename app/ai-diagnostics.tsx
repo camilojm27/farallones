@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ScrollView, StyleSheet, Text } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -7,6 +7,7 @@ import { Button, Card, Icon, Input, ListItem, Notice, SectionHeader, Skeleton } 
 import { ToggleRow } from "../components/ToggleRow";
 import { textStyles } from "../constants/typography";
 import { spacing } from "../constants/spacing";
+import { radii } from "../constants/radii";
 import { useTheme } from "../hooks/useTheme";
 import { useThemedStyles } from "../hooks/useThemedStyles";
 import {
@@ -24,7 +25,15 @@ import {
   type InferenceMode,
 } from "../lib/ai";
 import { buildEventDraftSystem, draftEventFromPhrase, eventDraftSchema } from "../lib/ai/eventDraft";
-import { checkSample, EVENT_DRAFT_SAMPLES, type SampleCheck, type SampleField } from "../lib/ai/eventDraftSamples";
+import {
+  checkSample,
+  EVENT_DRAFT_SAMPLES,
+  SAMPLE_FIELDS,
+  tallyReadings,
+  type SampleCheck,
+  type SampleFailure,
+  type SampleField,
+} from "../lib/ai/eventDraftSamples";
 import type { ThemeTokens } from "../theme";
 
 /**
@@ -34,7 +43,22 @@ import type { ThemeTokens } from "../theme";
  * Nothing typed here is stored or logged.
  */
 
-type SampleRun = { checks: SampleCheck[]; source: string; ms: number } | { error: AiErrorCode };
+type SampleRun = { sample: number; checks: SampleCheck[]; source: string; ms: number } | { sample: number; error: AiErrorCode };
+type SampleLang = "all" | "es" | "en";
+const SAMPLE_LANGS: SampleLang[] = ["all", "es", "en"];
+const SAMPLE_REPEATS = [1, 3, 5] as const;
+
+const SAMPLE_LANG_TEXT: Record<SampleLang, string> = {
+  all: "aiDiagnostics.samples.langAll",
+  es: "aiDiagnostics.samples.langEs",
+  en: "aiDiagnostics.samples.langEn",
+};
+
+const FAILURE_TEXT: Record<SampleFailure, string> = {
+  missed: "aiDiagnostics.samples.failure.missed",
+  invented: "aiDiagnostics.samples.failure.invented",
+  wrong: "aiDiagnostics.samples.failure.wrong",
+};
 
 const SAMPLE_FIELD_TEXT: Record<SampleField, string> = {
   title: "aiDiagnostics.samples.fields.title",
@@ -96,6 +120,9 @@ export default function AiDiagnostics() {
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [samples, setSamples] = useState<SampleRun[]>([]);
   const [samplesRunning, setSamplesRunning] = useState(false);
+  const [sampleLang, setSampleLang] = useState<SampleLang>("all");
+  const [repeats, setRepeats] = useState<(typeof SAMPLE_REPEATS)[number]>(1);
+  const [plannedReadings, setPlannedReadings] = useState(0);
   const config = getAiConfig();
 
   const { data: availability, refetch } = useQuery<Availability>({
@@ -134,25 +161,39 @@ export default function AiDiagnostics() {
     }
   };
 
-  /** FARA-75 — the ten sample sentences, one after another, graded field by field. */
+  const chosenSamples = EVENT_DRAFT_SAMPLES.map((sample, index) => ({ sample, index })).filter(
+    ({ sample }) => sampleLang === "all" || sample.lang === sampleLang,
+  );
+
+  /**
+   * FARA-75 — the sample sentences, each read `repeats` times (the phone
+   * model does not answer the same way twice), graded field by field.
+   */
   const runSamples = async () => {
     setSamplesRunning(true);
     setSamples([]);
+    setPlannedReadings(chosenSamples.length * repeats);
     const now = new Date();
-    for (const sample of EVENT_DRAFT_SAMPLES) {
-      let run: SampleRun;
-      try {
-        const { draft, source, ms } = await draftEventFromPhrase(sample.phrase, { now, mode });
-        run = { checks: checkSample(sample, draft, now), source, ms };
-      } catch (e) {
-        run = { error: errorCode(e) };
+    for (let round = 0; round < repeats; round++) {
+      for (const { sample, index } of chosenSamples) {
+        let run: SampleRun;
+        try {
+          const { draft, source, ms } = await draftEventFromPhrase(sample.phrase, { now, mode });
+          run = { sample: index, checks: checkSample(sample, draft, now), source, ms };
+        } catch (e) {
+          run = { sample: index, error: errorCode(e) };
+        }
+        setSamples((previous) => [...previous, run]);
       }
-      setSamples((previous) => [...previous, run]);
     }
     setSamplesRunning(false);
   };
 
-  const samplesPassed = samples.filter((run) => "checks" in run && run.checks.every((check) => check.ok)).length;
+  const report = tallyReadings(samples.map((run) => ("checks" in run ? run.checks : null)));
+  const answered = samples.filter((run): run is Extract<SampleRun, { checks: SampleCheck[] }> => "checks" in run);
+  const onDeviceCount = answered.filter((run) => run.source === "on_device").length;
+  const averageMs = answered.length ? Math.round(answered.reduce((sum, run) => sum + run.ms, 0) / answered.length) : 0;
+  const failedRuns = samples.filter((run) => !("checks" in run) || run.checks.some((check) => !check.ok));
 
   const loadToken = async () => setToken(await getAppCheckDebugToken());
 
@@ -235,21 +276,56 @@ export default function AiDiagnostics() {
 
         <SectionHeader title={t("aiDiagnostics.samples.title")} />
         <Text style={styles.hint}>{t("aiDiagnostics.samples.hint", { count: EVENT_DRAFT_SAMPLES.length })}</Text>
+        <View style={styles.chipRow}>
+          {SAMPLE_LANGS.map((lang) => (
+            <Chip key={lang} label={t(SAMPLE_LANG_TEXT[lang])} selected={sampleLang === lang} onPress={() => setSampleLang(lang)} disabled={samplesRunning} />
+          ))}
+        </View>
+        <View style={styles.chipRow}>
+          {SAMPLE_REPEATS.map((n) => (
+            <Chip key={n} label={t("aiDiagnostics.samples.repeats", { count: n })} selected={repeats === n} onPress={() => setRepeats(n)} disabled={samplesRunning} />
+          ))}
+        </View>
         <Button
-          title={t("aiDiagnostics.samples.run")}
+          title={t("aiDiagnostics.samples.run", { count: chosenSamples.length * repeats })}
           variant="secondary"
           onPress={() => void runSamples()}
           loading={samplesRunning}
           style={styles.gap}
         />
-        {samples.length > 0 ? (
-          <Text style={styles.source}>
-            {t("aiDiagnostics.samples.summary", { passed: samplesPassed, total: samples.length })}
-          </Text>
+        {samplesRunning ? (
+          <Text style={styles.hint}>{t("aiDiagnostics.samples.progress", { done: samples.length, total: plannedReadings })}</Text>
         ) : null}
-        {samples.map((run, index) => (
+        {samples.length > 0 ? (
+          <Card variant="filled" style={styles.sample}>
+            <Text style={styles.source}>
+              {t("aiDiagnostics.samples.summary", { passed: report.perfect, total: report.readings })}
+            </Text>
+            <Text style={styles.hint}>
+              {t("aiDiagnostics.samples.sources", { device: onDeviceCount, cloud: answered.length - onDeviceCount, ms: averageMs })}
+            </Text>
+            {report.errors > 0 ? <Text style={styles.failed}>{t("aiDiagnostics.samples.errors", { count: report.errors })}</Text> : null}
+            {SAMPLE_FIELDS.map((field) => {
+              const tally = report.fields[field];
+              const total = tally.ok + tally.missed + tally.invented + tally.wrong;
+              return (
+                <Text key={field} style={tally.ok === total ? styles.fieldOk : styles.fieldBad}>
+                  {t("aiDiagnostics.samples.fieldTally", {
+                    field: t(SAMPLE_FIELD_TEXT[field]),
+                    ok: tally.ok,
+                    total,
+                    missed: tally.missed,
+                    invented: tally.invented,
+                    wrong: tally.wrong,
+                  })}
+                </Text>
+              );
+            })}
+          </Card>
+        ) : null}
+        {failedRuns.map((run, index) => (
           <Card key={index} variant="filled" style={styles.sample}>
-            <Text style={styles.answer}>{EVENT_DRAFT_SAMPLES[index].phrase}</Text>
+            <Text style={styles.answer}>{EVENT_DRAFT_SAMPLES[run.sample].phrase}</Text>
             {"error" in run ? (
               <Text style={styles.failed}>{t(ERROR_TEXT[run.error])}</Text>
             ) : (
@@ -259,10 +335,12 @@ export default function AiDiagnostics() {
                 </Text>
                 {run.checks.filter((check) => !check.ok).map((check) => (
                   <Text key={check.field} style={styles.failed}>
-                    {t("aiDiagnostics.samples.fieldFailed", { field: t(SAMPLE_FIELD_TEXT[check.field]) })}
+                    {t("aiDiagnostics.samples.fieldFailed", {
+                      field: t(SAMPLE_FIELD_TEXT[check.field]),
+                      failure: t(FAILURE_TEXT[check.failure!]),
+                    })}
                   </Text>
                 ))}
-                {run.checks.every((check) => check.ok) ? <Text style={styles.passed}>{t("aiDiagnostics.samples.allOk")}</Text> : null}
               </>
             )}
           </Card>
@@ -297,6 +375,22 @@ export default function AiDiagnostics() {
         ) : null}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** A small toggle for the sample options. */
+function Chip({ label, selected, onPress, disabled }: { label: string; selected: boolean; onPress: () => void; disabled?: boolean }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled }}
+      onPress={onPress}
+      disabled={disabled}
+      style={[styles.chip, selected && styles.chipSelected]}
+    >
+      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -338,6 +432,39 @@ const makeStyles = (c: ThemeTokens) =>
     },
     sample: {
       marginTop: spacing.md,
+    },
+    chipRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: spacing.sm,
+      marginTop: spacing.md,
+    },
+    chip: {
+      minHeight: 44,
+      justifyContent: "center",
+      paddingHorizontal: spacing.lg,
+      borderRadius: radii.pill,
+      backgroundColor: c.surfaceMuted,
+    },
+    chipSelected: {
+      backgroundColor: c.inverseSurface,
+    },
+    chipText: {
+      ...textStyles.labelSmall,
+      color: c.textPrimary,
+    },
+    chipTextSelected: {
+      color: c.onInverseSurface,
+    },
+    fieldOk: {
+      ...textStyles.paragraphSmall,
+      color: c.textSecondary,
+      marginTop: spacing.xs,
+    },
+    fieldBad: {
+      ...textStyles.labelSmall,
+      color: c.dangerText,
+      marginTop: spacing.xs,
     },
     passed: {
       ...textStyles.labelSmall,

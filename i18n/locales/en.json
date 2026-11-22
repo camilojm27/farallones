@@ -1428,11 +1428,10 @@
     },
     "samples": {
       "title": "Outing sentences",
-      "hint": "Runs the {{count}} test sentences of \"Create an outing from a sentence\" in the mode chosen above and checks each field.",
-      "run": "Test the sentences",
-      "summary": "{{passed}} of {{total}} sentences came out right.",
-      "allOk": "Every field came out right.",
-      "fieldFailed": "Failed: {{field}}.",
+      "hint": "Runs the {{count}} test sentences of \"Create an outing from a sentence\" in the mode chosen above and checks each field. The phone model never answers the same way twice: repeat to measure.",
+      "run": "Test {{count}} readings",
+      "summary": "{{passed}} of {{total}} readings came out complete.",
+      "fieldFailed": "{{field}} failed: {{failure}}.",
       "fields": {
         "title": "title",
         "difficulty": "difficulty",
@@ -1442,6 +1441,21 @@
         "meetingPoint": "meeting point",
         "capacity": "spots",
         "equipment": "what to bring"
+      },
+      "langAll": "All",
+      "langEs": "Spanish",
+      "langEn": "English",
+      "repeats_one": "{{count}} time",
+      "repeats_other": "{{count}} times",
+      "progress": "{{done}} of {{total}} readings done.",
+      "sources": "The phone answered {{device}} times and the cloud {{cloud}}, in {{ms}} ms on average.",
+      "errors_one": "{{count}} reading failed before it could be checked.",
+      "errors_other": "{{count}} readings failed before they could be checked.",
+      "fieldTally": "{{field}}: {{ok}} of {{total}} right. Missed {{missed}}, invented {{invented}} and got {{wrong}} wrong.",
+      "failure": {
+        "missed": "the sentence said it and it came back empty",
+        "invented": "the sentence did not say it and it came back filled",
+        "wrong": "it came back with another value"
       }
     }
   }

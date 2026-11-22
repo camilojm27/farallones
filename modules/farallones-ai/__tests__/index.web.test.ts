@@ -75,6 +75,20 @@ it('reports the on-device answer as on_device and passes mode and cloud model th
     );
 });
 
+it('holds both models to the schema when one is given', async () => {
+    mockGenerateContent.mockResolvedValue({ response: { text: () => '{}', inferenceSource: 'on_device' } });
+    const schema = { type: 'object', properties: { title: { type: 'string' } } };
+    await load().FarallonesAi!.generate({ ...OPTIONS, mode: 'prefer_on_device', prompt: 'hola', responseSchema: schema });
+
+    const params = (mockGetGenerativeModel.mock.calls[0] as unknown[])[1] as {
+        inCloudParams: { generationConfig: unknown };
+        onDeviceParams: { promptOptions: unknown; createOptions: { topK: number } };
+    };
+    expect(params.inCloudParams.generationConfig).toEqual({ responseMimeType: 'application/json', responseJsonSchema: schema });
+    expect(params.onDeviceParams.promptOptions).toEqual({ responseConstraint: schema });
+    expect(params.onDeviceParams.createOptions.topK).toBe(1);
+});
+
 it('reports a cloud answer as cloud', async () => {
     mockGenerateContent.mockResolvedValue({ response: { text: () => 'ok', inferenceSource: 'in_cloud' } });
     const result = await load().FarallonesAi!.generate({ ...OPTIONS, mode: 'only_in_cloud', prompt: 'hola' });

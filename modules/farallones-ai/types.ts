@@ -18,6 +18,12 @@ export interface NativeModelOptions {
 export interface NativeGenerateRequest extends NativeModelOptions {
     prompt: string;
     mode: NativeInferenceMode;
+    /**
+     * JSON Schema the answer must follow. The web build enforces it on both
+     * models (Chrome's responseConstraint, Gemini's responseJsonSchema); the
+     * Android module ignores it for now and relies on the prompt.
+     */
+    responseSchema?: Record<string, unknown>;
 }
 
 export interface NativeGenerateResult {

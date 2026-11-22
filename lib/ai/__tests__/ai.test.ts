@@ -20,6 +20,20 @@ const nativeError = (code: string) => Object.assign(new Error('native'), { code 
 beforeEach(() => jest.clearAllMocks());
 
 describe('generate', () => {
+    it('sends the schema as plain JSON Schema so the models are held to it', async () => {
+        native.generate.mockResolvedValue({ text: '{"title":"x"}', source: 'cloud', ms: 1 });
+        await generate({ prompt: 'x', mode: 'prefer_on_device', schema: z.object({ title: z.string() }) });
+        const { responseSchema } = native.generate.mock.calls[0][0];
+        expect(responseSchema).toMatchObject({ type: 'object', properties: { title: { type: 'string' } } });
+        expect(responseSchema).not.toHaveProperty('$schema');
+    });
+
+    it('sends no schema for free text', async () => {
+        native.generate.mockResolvedValue({ text: 'ok', source: 'cloud', ms: 1 });
+        await generate({ prompt: 'x', mode: 'prefer_on_device' });
+        expect(native.generate.mock.calls[0][0]).not.toHaveProperty('responseSchema');
+    });
+
     it('passes the mode through and reports who answered', async () => {
         native.generate.mockResolvedValue({ text: 'Hola', source: 'cloud', ms: 420 });
 

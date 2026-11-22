@@ -109,11 +109,26 @@ function setup() {
     return firebase;
 }
 
-function model(options: NativeModelOptions, mode: NativeGenerateRequest['mode']) {
+/**
+ * With a schema, both models are held to it: Chrome's Prompt API through
+ * `responseConstraint` (plus topK 1, its least random setting) and Gemini in
+ * the cloud through `responseJsonSchema`. Gemini 3.x ignores temperature and
+ * topK, so the cloud gets no sampling settings.
+ */
+function model(options: NativeModelOptions, mode: NativeGenerateRequest['mode'], responseSchema?: Record<string, unknown>) {
     return getGenerativeModel(setup().ai, {
         mode,
-        inCloudParams: { model: options.cloudModel },
-        onDeviceParams: ON_DEVICE_PARAMS,
+        inCloudParams: {
+            model: options.cloudModel,
+            ...(responseSchema ? { generationConfig: { responseMimeType: 'application/json', responseJsonSchema: responseSchema } } : {}),
+        },
+        onDeviceParams: responseSchema
+            ? ({
+                  // Chrome takes topK/temperature at session creation; the SDK's types omit them.
+                  createOptions: { ...ON_DEVICE_PARAMS?.createOptions, topK: 1, temperature: 0.1 },
+                  promptOptions: { responseConstraint: responseSchema },
+              } as HybridParams['onDeviceParams'])
+            : ON_DEVICE_PARAMS,
     });
 }
 
@@ -153,7 +168,7 @@ const web: FarallonesAiNativeModule = {
         if (request.mode === 'only_on_device' && !promptApi()) throw nativeError('ERR_ON_DEVICE_UNAVAILABLE');
         const started = performance.now();
         try {
-            const result = await model(request, request.mode).generateContent(request.prompt);
+            const result = await model(request, request.mode, request.responseSchema).generateContent(request.prompt);
             return {
                 text: result.response.text(),
                 source: result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on_device' : 'cloud',
