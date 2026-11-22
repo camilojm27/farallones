@@ -1,0 +1,174 @@
+import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
+import { AIError, getAI, getGenerativeModel, GoogleAIBackend, InferenceSource, type AI, type HybridParams } from 'firebase/ai';
+import type {
+    FarallonesAiNativeModule,
+    NativeAvailability,
+    NativeConfig,
+    NativeDownloadProgress,
+    NativeGenerateRequest,
+    NativeGenerateResult,
+    NativeModelOptions,
+} from './types';
+
+export * from './types';
+
+/**
+ * FARA-72 — the AI module for the web build: Firebase AI Logic's JS SDK with
+ * hybrid inference. On desktop Chrome (139+) the on-device model is Gemini
+ * Nano through Chrome's Prompt API (`LanguageModel`); elsewhere only the
+ * cloud answers. Same contract as the Kotlin module, so `lib/ai`, the
+ * sentence reader and AI diagnostics work unchanged.
+ *
+ * Configuration comes from public EXPO_PUBLIC_FIREBASE_* values (a web app
+ * registered in the Firebase project). App Check: reCAPTCHA Enterprise when
+ * a site key is set, otherwise the debug provider with a token kept in
+ * localStorage, which AI diagnostics shows for registering in the console.
+ * Without the Firebase config the module is null, like on Expo Go.
+ */
+
+const env = {
+    apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
+    appId: process.env.EXPO_PUBLIC_FIREBASE_WEB_APP_ID,
+    projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
+    messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+    recaptchaSiteKey: process.env.EXPO_PUBLIC_FIREBASE_RECAPTCHA_SITE_KEY,
+};
+
+const DEBUG_TOKEN_KEY = 'farallones.appCheckDebugToken';
+
+/**
+ * The on-device session declares text in English (instructions) and
+ * Spanish (sentences, answers). The SDK's default also expects images,
+ * which Chrome may not offer on every machine.
+ */
+const ON_DEVICE_PARAMS: HybridParams['onDeviceParams'] = {
+    createOptions: {
+        expectedInputs: [{ type: 'text', languages: ['en', 'es'] }],
+        expectedOutputs: [{ type: 'text', languages: ['es'] }],
+    },
+};
+
+type PromptApi = { availability(options?: unknown): Promise<NativeAvailability> };
+const promptApi = (): PromptApi | undefined => (globalThis as { LanguageModel?: PromptApi }).LanguageModel;
+
+function nativeError(code: string): Error {
+    return Object.assign(new Error(code), { code });
+}
+
+/** Maps SDK failures to the codes the native modules use; never carries prompt text. */
+function toNativeError(error: unknown, mode: NativeGenerateRequest['mode'] | null): Error {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false && mode !== 'only_on_device') {
+        return nativeError('ERR_NETWORK');
+    }
+    if (error instanceof AIError) {
+        const message = error.message.toLowerCase();
+        if (error.code === 'api-not-enabled' && mode === 'only_on_device') return nativeError('ERR_ON_DEVICE_UNAVAILABLE');
+        if (error.code === 'api-not-enabled' || message.includes('firebasevertexai') || message.includes('has not been used')) {
+            return nativeError('ERR_SERVICE_DISABLED');
+        }
+        if (message.includes('app check') || message.includes('appcheck')) return nativeError('ERR_APP_CHECK');
+        if (error.code === 'fetch-error') return nativeError('ERR_NETWORK');
+        if (error.code === 'request-error' || error.code === 'invalid-content') return nativeError('ERR_INVALID_REQUEST');
+    }
+    return nativeError('ERR_UNKNOWN');
+}
+
+function appCheckDebugToken(): string {
+    const stored = localStorage.getItem(DEBUG_TOKEN_KEY);
+    if (stored) return stored;
+    const token = crypto.randomUUID();
+    localStorage.setItem(DEBUG_TOKEN_KEY, token);
+    return token;
+}
+
+let firebase: { app: FirebaseApp; ai: AI; provider: NativeConfig['appCheckProvider'] } | null = null;
+
+function setup() {
+    if (firebase) return firebase;
+    const app = getApps().length
+        ? getApp()
+        : initializeApp({ apiKey: env.apiKey, appId: env.appId, projectId: env.projectId, messagingSenderId: env.messagingSenderId });
+    let provider: NativeConfig['appCheckProvider'] = 'recaptcha_enterprise';
+    if (!env.recaptchaSiteKey) {
+        // The App Check SDK reads this global before its first token request.
+        (globalThis as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string }).FIREBASE_APPCHECK_DEBUG_TOKEN = appCheckDebugToken();
+        provider = 'debug';
+    }
+    initializeAppCheck(app, {
+        // With a debug token set, the site key is never used.
+        provider: new ReCaptchaEnterpriseProvider(env.recaptchaSiteKey ?? 'debug'),
+        isTokenAutoRefreshEnabled: true,
+    });
+    firebase = { app, ai: getAI(app, { backend: new GoogleAIBackend() }), provider };
+    return firebase;
+}
+
+function model(options: NativeModelOptions, mode: NativeGenerateRequest['mode']) {
+    return getGenerativeModel(setup().ai, {
+        mode,
+        inCloudParams: { model: options.cloudModel },
+        onDeviceParams: ON_DEVICE_PARAMS,
+    });
+}
+
+const listeners = new Set<(progress: NativeDownloadProgress) => void>();
+const emit = (progress: NativeDownloadProgress) => listeners.forEach((listener) => listener(progress));
+
+const web: FarallonesAiNativeModule = {
+    getConfig: () => ({ appCheckProvider: firebase?.provider ?? (env.recaptchaSiteKey ? 'recaptcha_enterprise' : 'debug'), platform: 'web' }),
+
+    async getAvailability() {
+        const api = promptApi();
+        if (!api) return 'unavailable';
+        try {
+            return await api.availability(ON_DEVICE_PARAMS?.createOptions);
+        } catch {
+            return 'unavailable';
+        }
+    },
+
+    /** Must run from a click: Chrome only starts the download on a user gesture. */
+    async prepare(options) {
+        if (!promptApi()) throw nativeError('ERR_ON_DEVICE_UNAVAILABLE');
+        emit({ state: 'started', bytesDownloaded: 0, bytesTotal: 0, fraction: 0 });
+        try {
+            await model(options, 'only_on_device').initializeDeviceModel((fraction) =>
+                emit({ state: 'downloading', bytesDownloaded: 0, bytesTotal: 0, fraction }),
+            );
+            emit({ state: 'completed', bytesDownloaded: 0, bytesTotal: 0, fraction: 1 });
+            return true;
+        } catch (error) {
+            emit({ state: 'failed', bytesDownloaded: 0, bytesTotal: 0 });
+            throw toNativeError(error, 'only_on_device');
+        }
+    },
+
+    async generate(request: NativeGenerateRequest): Promise<NativeGenerateResult> {
+        if (request.mode === 'only_on_device' && !promptApi()) throw nativeError('ERR_ON_DEVICE_UNAVAILABLE');
+        const started = performance.now();
+        try {
+            const result = await model(request, request.mode).generateContent(request.prompt);
+            return {
+                text: result.response.text(),
+                source: result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on_device' : 'cloud',
+                ms: Math.round(performance.now() - started),
+            };
+        } catch (error) {
+            throw toNativeError(error, request.mode);
+        }
+    },
+
+    async getAppCheckDebugToken() {
+        setup();
+        return firebase?.provider === 'debug' ? appCheckDebugToken() : null;
+    },
+
+    addListener(_event, listener) {
+        listeners.add(listener);
+        return { remove: () => listeners.delete(listener) };
+    },
+};
+
+/** Null until the web app's Firebase config is set, so screens hide the AI. */
+export const FarallonesAi: FarallonesAiNativeModule | null = env.apiKey && env.appId && env.projectId ? web : null;

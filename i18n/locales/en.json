@@ -1382,6 +1382,7 @@
       "downloading": "The model is downloading.",
       "unavailable": "This phone has no local model. Answers will come from the cloud.",
       "progress": "Downloaded {{done}} of {{total}}.",
+      "progressPercent": "{{percent}}% downloaded.",
       "download": "Download model"
     },
     "prompt": {

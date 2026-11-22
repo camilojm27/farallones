@@ -1382,6 +1382,7 @@
       "downloading": "El modelo se está descargando.",
       "unavailable": "Este teléfono no tiene modelo local. Las respuestas vendrán de la nube.",
       "progress": "Descargado {{done}} de {{total}}.",
+      "progressPercent": "Descargado el {{percent}} %.",
       "download": "Descargar modelo"
     },
     "prompt": {

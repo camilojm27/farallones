@@ -1,0 +1,49 @@
+import type { EventSubscription } from 'expo-modules-core';
+
+/**
+ * FARA-72 — the contract every platform build of the AI module meets:
+ * Kotlin on Android, Swift on iOS, and the Firebase JS SDK on web
+ * (`index.web.ts`).
+ */
+
+export type NativeInferenceMode = 'only_on_device' | 'prefer_on_device' | 'prefer_in_cloud' | 'only_in_cloud';
+export type NativeAvailability = 'available' | 'downloadable' | 'downloading' | 'unavailable';
+export type NativeOnDeviceModel = 'stable' | 'preview';
+
+export interface NativeModelOptions {
+    cloudModel: string;
+    onDeviceModel: NativeOnDeviceModel;
+}
+
+export interface NativeGenerateRequest extends NativeModelOptions {
+    prompt: string;
+    mode: NativeInferenceMode;
+}
+
+export interface NativeGenerateResult {
+    text: string;
+    source: 'on_device' | 'cloud';
+    ms: number;
+}
+
+export interface NativeDownloadProgress {
+    state: 'started' | 'downloading' | 'completed' | 'failed';
+    bytesDownloaded: number;
+    bytesTotal: number;
+    /** 0–1. Chrome reports only a fraction, so the web build sends bytes as 0. */
+    fraction?: number;
+}
+
+export interface NativeConfig {
+    appCheckProvider: 'debug' | 'play_integrity' | 'recaptcha_enterprise' | 'none';
+    platform: 'android' | 'ios' | 'web';
+}
+
+export interface FarallonesAiNativeModule {
+    getConfig(): NativeConfig;
+    getAvailability(options: NativeModelOptions): Promise<NativeAvailability>;
+    prepare(options: NativeModelOptions): Promise<boolean>;
+    generate(request: NativeGenerateRequest): Promise<NativeGenerateResult>;
+    getAppCheckDebugToken(): Promise<string | null>;
+    addListener(event: 'onDownloadProgress', listener: (progress: NativeDownloadProgress) => void): EventSubscription;
+}

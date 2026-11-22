@@ -2,6 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import * as Linking from "expo-linking";
 import { AuthContext, User } from "../context/AuthContext";
 import React, { useEffect, useRef, useState } from "react";
+import { Platform } from "react-native";
 import { loadUser, logout, ServiceUnavailableError } from "../services/AuthService";
 import { getToken } from "../services/TokenService";
 import { setTokenExpiredCallback } from "../utils/axios";
@@ -122,7 +123,8 @@ function RootNavigator() {
         <AuthContext.Provider value={{ user, setUser, isOffline, setIsOffline }}>
           <ToastProvider>
           <StatusBar style={isDark ? "light" : "dark"} />
-          <PushNotificationsBridge />
+          {/* Push lives on the phone; the web build (AI diagnostics in Chrome) has none. */}
+          {Platform.OS !== "web" && <PushNotificationsBridge />}
           {/*
             The session decides which screens exist. Signed in, the login
             screens are gone from the stack, so Back from Home can never land

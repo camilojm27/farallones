@@ -170,6 +170,9 @@ export default function AiDiagnostics() {
             message={t(AVAILABILITY_TEXT[availability])}
           />
         )}
+        {progress && progress.bytesTotal === 0 && progress.fraction !== undefined ? (
+          <Text style={styles.hint}>{t("aiDiagnostics.model.progressPercent", { percent: Math.round(progress.fraction * 100) })}</Text>
+        ) : null}
         {progress && progress.bytesTotal > 0 ? (
           <Text style={styles.hint}>
             {t("aiDiagnostics.model.progress", {
