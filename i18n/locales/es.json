@@ -1585,7 +1585,7 @@
       "call": "Llamar",
       "sms": "Mensaje de texto",
       "whatsapp": "WhatsApp",
-      "callContact": "Llamar al contacto de emergencia",
+      "callContact": "Llamar a {{name}}",
       "noPhone": "No dejó teléfono."
     },
     "delete": {

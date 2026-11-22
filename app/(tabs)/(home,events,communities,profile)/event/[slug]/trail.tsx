@@ -228,13 +228,13 @@ export default function TrailModeScreen() {
             <View style={styles.sheetRow}>
               <Button
                 title={t("trail.person.here")}
-                variant={trail.attended(selected.attendee_id) === true ? "night" : "secondary"}
+                variant={trail.attended(selected.attendee_id) === true ? "inverse" : "secondary"}
                 onPress={() => void trail.mark({ [selected.attendee_id]: true })}
                 style={styles.flex}
               />
               <Button
                 title={t("trail.person.missing")}
-                variant={trail.attended(selected.attendee_id) === false ? "night" : "secondary"}
+                variant={trail.attended(selected.attendee_id) === false ? "inverse" : "secondary"}
                 onPress={() => void trail.mark({ [selected.attendee_id]: false })}
                 style={styles.flex}
               />
@@ -261,7 +261,7 @@ export default function TrailModeScreen() {
               </Text>
               <Text style={fact.detail}>{t(SAFETY_FIELD_LABEL.emergency_contact)}</Text>
               {contactNumber ? (
-                <Button title={t("trail.person.callContact")} variant="secondary" icon="call-outline" onPress={() => open(callUrl(contactNumber))} />
+                <Button title={t("trail.person.callContact", { name: selected.emergency_contact?.name?.split(" ")[0] ?? "" })} variant="secondary" icon="call-outline" onPress={() => open(callUrl(contactNumber))} />
               ) : null}
             </View>
             {number ? (
