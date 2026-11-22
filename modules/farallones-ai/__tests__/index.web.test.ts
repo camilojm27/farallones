@@ -130,8 +130,23 @@ it('uses a stable debug App Check token when there is no reCAPTCHA key', async (
     expect(ai.getConfig()).toEqual({ appCheckProvider: 'debug', platform: 'web' });
 });
 
-it('uses reCAPTCHA Enterprise and no debug token when a site key is set', async () => {
-    const ai = load({ EXPO_PUBLIC_FIREBASE_RECAPTCHA_SITE_KEY: 'site-key' }).FarallonesAi!;
-    expect(await ai.getAppCheckDebugToken()).toBeNull();
-    expect(ai.getConfig().appCheckProvider).toBe('recaptcha_enterprise');
+describe('with a reCAPTCHA site key', () => {
+    const dev = (globalThis as { __DEV__?: boolean }).__DEV__;
+    afterEach(() => {
+        (globalThis as { __DEV__?: boolean }).__DEV__ = dev;
+    });
+
+    it('uses reCAPTCHA Enterprise and no debug token in the published build', async () => {
+        (globalThis as { __DEV__?: boolean }).__DEV__ = false;
+        const ai = load({ EXPO_PUBLIC_FIREBASE_RECAPTCHA_SITE_KEY: 'site-key' }).FarallonesAi!;
+        expect(await ai.getAppCheckDebugToken()).toBeNull();
+        expect(ai.getConfig().appCheckProvider).toBe('recaptcha_enterprise');
+    });
+
+    it('keeps the debug token in development, where the key (bound to the public domain) cannot work', async () => {
+        (globalThis as { __DEV__?: boolean }).__DEV__ = true;
+        const ai = load({ EXPO_PUBLIC_FIREBASE_RECAPTCHA_SITE_KEY: 'site-key' }).FarallonesAi!;
+        expect(await ai.getAppCheckDebugToken()).toMatch(/[0-9a-f-]{36}/);
+        expect(ai.getConfig().appCheckProvider).toBe('debug');
+    });
 });

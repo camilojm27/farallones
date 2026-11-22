@@ -21,9 +21,11 @@ export * from './types';
  * sentence reader and AI diagnostics work unchanged.
  *
  * Configuration comes from public EXPO_PUBLIC_FIREBASE_* values (a web app
- * registered in the Firebase project). App Check: reCAPTCHA Enterprise when
- * a site key is set, otherwise the debug provider with a token kept in
- * localStorage, which AI diagnostics shows for registering in the console.
+ * registered in the Firebase project). App Check: reCAPTCHA Enterprise in the
+ * published web build; in development (`__DEV__`, or without a site key) the
+ * debug provider, with a token kept in localStorage that AI diagnostics shows
+ * for registering in the console. The reCAPTCHA key is bound to the public
+ * domain and never to localhost, so development cannot use it.
  * Without the Firebase config the module is null, like on Expo Go.
  */
 
@@ -36,6 +38,9 @@ const env = {
 };
 
 const DEBUG_TOKEN_KEY = 'farallones.appCheckDebugToken';
+
+/** Debug App Check in development, or whenever there is no reCAPTCHA key. */
+const useDebugAppCheck = () => (typeof __DEV__ !== 'undefined' && __DEV__) || !env.recaptchaSiteKey;
 
 /**
  * The on-device session declares text in English (instructions) and
@@ -90,7 +95,7 @@ function setup() {
         ? getApp()
         : initializeApp({ apiKey: env.apiKey, appId: env.appId, projectId: env.projectId, messagingSenderId: env.messagingSenderId });
     let provider: NativeConfig['appCheckProvider'] = 'recaptcha_enterprise';
-    if (!env.recaptchaSiteKey) {
+    if (useDebugAppCheck()) {
         // The App Check SDK reads this global before its first token request.
         (globalThis as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string }).FIREBASE_APPCHECK_DEBUG_TOKEN = appCheckDebugToken();
         provider = 'debug';
@@ -116,7 +121,7 @@ const listeners = new Set<(progress: NativeDownloadProgress) => void>();
 const emit = (progress: NativeDownloadProgress) => listeners.forEach((listener) => listener(progress));
 
 const web: FarallonesAiNativeModule = {
-    getConfig: () => ({ appCheckProvider: firebase?.provider ?? (env.recaptchaSiteKey ? 'recaptcha_enterprise' : 'debug'), platform: 'web' }),
+    getConfig: () => ({ appCheckProvider: firebase?.provider ?? (useDebugAppCheck() ? 'debug' : 'recaptcha_enterprise'), platform: 'web' }),
 
     async getAvailability() {
         const api = promptApi();
