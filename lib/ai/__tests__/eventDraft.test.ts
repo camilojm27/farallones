@@ -52,6 +52,12 @@ describe('parseMeetingPoint', () => {
         expect(parseMeetingPoint('la laguna', 'Travesía hasta la laguna el viernes')).toBeNull();
     });
 
+    it('drops places nobody can meet at (seen in Chrome and in the cloud)', () => {
+        expect(parseMeetingPoint('la ciudad', 'Paseo en bici por la ciudad el lunes')).toBeNull();
+        expect(parseMeetingPoint('Virtual', 'Reunión virtual de planeación el martes')).toBeNull();
+        expect(parseMeetingPoint('Google Meet', 'Reunión por Google Meet')).toBeNull();
+    });
+
     it('keeps a meeting place or the place where the activity happens', () => {
         expect(parseMeetingPoint('la bomba de Pance', 'al Pico de Loro, nos vemos en la bomba de Pance')).toBe('la bomba de Pance');
         expect(parseMeetingPoint('el parque', 'Yoga en el parque este jueves')).toBe('el parque');

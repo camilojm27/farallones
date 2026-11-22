@@ -47,6 +47,8 @@ type SampleRun = { sample: number; checks: SampleCheck[]; source: string; ms: nu
 type SampleLang = "all" | "es" | "en";
 const SAMPLE_LANGS: SampleLang[] = ["all", "es", "en"];
 const SAMPLE_REPEATS = [1, 3, 5] as const;
+/** Waits before retrying a reading the cloud turned away for its rate limit. */
+const BUSY_RETRY_MS = [5000, 15000, 30000];
 
 const SAMPLE_LANG_TEXT: Record<SampleLang, string> = {
   all: "aiDiagnostics.samples.langAll",
@@ -176,12 +178,18 @@ export default function AiDiagnostics() {
     const now = new Date();
     for (let round = 0; round < repeats; round++) {
       for (const { sample, index } of chosenSamples) {
-        let run: SampleRun;
-        try {
-          const { draft, source, ms } = await draftEventFromPhrase(sample.phrase, { now, mode });
-          run = { sample: index, checks: checkSample(sample, draft, now), source, ms };
-        } catch (e) {
-          run = { sample: index, error: errorCode(e) };
+        let run: SampleRun = { sample: index, error: "unknown" };
+        // The cloud's free tier limits requests per minute: wait and retry, so
+        // the report measures the reading and not the quota.
+        for (const wait of [0, ...BUSY_RETRY_MS]) {
+          if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+          try {
+            const { draft, source, ms } = await draftEventFromPhrase(sample.phrase, { now, mode });
+            run = { sample: index, checks: checkSample(sample, draft, now), source, ms };
+          } catch (e) {
+            run = { sample: index, error: errorCode(e) };
+          }
+          if (!("error" in run) || run.error !== "busy") break;
         }
         setSamples((previous) => [...previous, run]);
       }

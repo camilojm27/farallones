@@ -208,6 +208,9 @@ function parseDifficulty(value: unknown, phrase: string): EventDifficulty | null
     return DIFFICULTY_CUES.test(phrase) ? (code as EventDifficulty) : null;
 }
 
+/** Not a place anyone can meet at: "por la ciudad", a virtual meeting. */
+const GENERIC_PLACES = /^((la|the)\s+)?(ciudad|city|virtual|en\s+l[ií]nea|online|internet|zoom|google\s+meet|meet|teams)$/i;
+
 /**
  * A place the sentence names as where people go ("al Cerro de las Tres
  * Cruces", "hasta la laguna") is a destination, never the meeting point,
@@ -215,7 +218,7 @@ function parseDifficulty(value: unknown, phrase: string): EventDifficulty | null
  */
 export function parseMeetingPoint(value: unknown, phrase: string): string | null {
     const place = cleanText(value, 255);
-    if (!place) return null;
+    if (!place || GENERIC_PLACES.test(place)) return null;
     const lowerPhrase = phrase.toLocaleLowerCase('es');
     const candidates = [place, place.replace(/^(el|la|los|las)\s+/i, '')].map((c) => c.toLocaleLowerCase('es'));
     for (const candidate of candidates) {

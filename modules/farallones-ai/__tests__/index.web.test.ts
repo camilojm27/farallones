@@ -106,6 +106,7 @@ it.each([
     ['fetch-error', 'Failed to fetch', 'ERR_NETWORK'],
     ['error', 'Firebase App Check token is invalid', 'ERR_APP_CHECK'],
     ['response-error', 'firebasevertexai.googleapis.com has not been used in project', 'ERR_SERVICE_DISABLED'],
+    ['fetch-error', 'Error fetching from https://firebasevertexai.googleapis.com/v1beta/...: [429 ] Resource exhausted', 'ERR_BUSY'],
 ])('maps SDK error %s to %s', async (code, message, expected) => {
     mockGenerateContent.mockRejectedValue(new MockAIError(code, message));
     const error = await load().FarallonesAi!.generate({ ...OPTIONS, mode: 'prefer_on_device', prompt: 'Salida secreta' }).catch((e) => e);
