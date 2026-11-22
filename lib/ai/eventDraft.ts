@@ -39,7 +39,7 @@ export const eventDraftSchema = z.object({
     relative_day: text().describe('today, tomorrow or day_after_tomorrow when the sentence says so. Otherwise null.'),
     start_time: text().describe('Departure or meeting time as 24-hour HH:MM. null if not stated.'),
     end_time: text().describe('Return or end time as 24-hour HH:MM. null if not stated.'),
-    meeting_point: text().describe('Where people meet, as written. null if not stated.'),
+    meeting_point: text().describe('Where people meet, as written; or the place where the activity happens if it stays in one place. Never a destination. null if not stated.'),
     capacity: z.union([z.number(), z.string()]).nullable().optional().describe('Maximum number of people as an integer. null if not stated.'),
     equipment: text().describe('What to bring, as a short comma-separated list in the language of the sentence. null if not stated.'),
 });
@@ -76,6 +76,7 @@ export function buildEventDraftSystem(now: Date): string {
         'Copy only what the sentence says. Never invent or assume a value: every field the sentence does not state is null.',
         'Keep names, places and gear in the language of the sentence. Times use 24-hour HH:MM (6:30 am is 06:30, 2 pm is 14:00).',
         'Difficulty: easy for low, basic or beginner; moderate for medium or intermediate; hard for high, demanding or advanced.',
+        'Meeting point: where people gather. When none is given but the activity happens at one place (yoga in a park, a run along a boulevard), use that place. A destination people travel to (a peak, a river, a lagoon) is never the meeting point.',
         'Sentence:',
     ].join('\n');
 }
@@ -172,6 +173,26 @@ function parseDifficulty(value: unknown, phrase: string): EventDifficulty | null
     return DIFFICULTY_CUES.test(phrase) ? (code as EventDifficulty) : null;
 }
 
+/**
+ * A place the sentence names as where people go ("al Cerro de las Tres
+ * Cruces", "hasta la laguna") is a destination, never the meeting point,
+ * however the model labels it.
+ */
+export function parseMeetingPoint(value: unknown, phrase: string): string | null {
+    const place = cleanText(value, 255);
+    if (!place) return null;
+    const lowerPhrase = phrase.toLocaleLowerCase('es');
+    const candidates = [place, place.replace(/^(el|la|los|las)\s+/i, '')].map((c) => c.toLocaleLowerCase('es'));
+    for (const candidate of candidates) {
+        const at = lowerPhrase.indexOf(candidate);
+        if (at === -1) continue;
+        const before = lowerPhrase.slice(0, at);
+        if (/\b(al|a|hacia|hasta|to)\s+((el|la|los|las|the)\s+)?$/.test(before)) return null;
+        break;
+    }
+    return place;
+}
+
 /** Turns the model's answer into form values, dropping anything unreadable or unsupported. */
 export function normalizeDraft(raw: RawEventDraft, phrase: string, now: Date): EventDraft {
     const startTime = parseTime(raw.start_time);
@@ -184,7 +205,7 @@ export function normalizeDraft(raw: RawEventDraft, phrase: string, now: Date): E
         startTime,
         endTime,
         endDayOffset: overnight ? 1 : 0,
-        meetingPoint: cleanText(raw.meeting_point, 255),
+        meetingPoint: parseMeetingPoint(raw.meeting_point, phrase),
         capacity: parseCapacity(raw.capacity, phrase),
         equipment: cleanText(raw.equipment, 500),
     };

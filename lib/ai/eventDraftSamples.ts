@@ -9,7 +9,9 @@ import type { EventDraft } from './eventDraft';
  *
  * `expect` lists only what the sentence states. A field left out must come
  * back empty: that is the "never invented" half of the criterion.
- * Days are relative to the moment the check runs.
+ * Days are relative to the moment the check runs. An activity that stays in
+ * one place (yoga in the park) has that place as its meeting point; a
+ * destination (the Pance river) never does.
  */
 
 export type ExpectedDay = { weekday: number } | { offsetDays: number } | { month: number; day: number };
@@ -51,7 +53,7 @@ export const EVENT_DRAFT_SAMPLES: EventDraftSample[] = [
     },
     {
         phrase: 'Trote suave por el Bulevar del Río el miércoles a las 6 de la mañana',
-        expect: { titleIncludes: 'Bulevar', day: { weekday: 3 }, startTime: '06:00' },
+        expect: { titleIncludes: 'Trote', day: { weekday: 3 }, startTime: '06:00', meetingPointIncludes: 'Bulevar' },
     },
     {
         phrase: 'Avistamiento de aves en el Km 18 pasado mañana, nos encontramos a las 5:30 en la entrada de la reserva, máximo 8 personas, traer binoculares',
@@ -63,7 +65,7 @@ export const EVENT_DRAFT_SAMPLES: EventDraftSample[] = [
     },
     {
         phrase: 'Yoga en el parque este jueves, sesión para principiantes, 25 cupos',
-        expect: { titleIncludes: 'Yoga', difficulty: 'easy', day: { weekday: 4 }, capacity: 25 },
+        expect: { titleIncludes: 'Yoga', difficulty: 'easy', day: { weekday: 4 }, meetingPointIncludes: 'parque', capacity: 25 },
     },
     {
         phrase: 'Salida al Chicoral hoy a las 2 pm desde la iglesia de La Buitrera, de 12 personas máximo',

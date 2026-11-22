@@ -3,6 +3,7 @@ import {
     draftEventFromPhrase,
     filledFields,
     normalizeDraft,
+    parseMeetingPoint,
     parseTime,
     resolveDay,
     type RawEventDraft,
@@ -42,6 +43,19 @@ describe('parseTime', () => {
 
     it.each(['6', '25:00', '13 pm', 'temprano', null, 7])('drops %p', (value) => {
         expect(parseTime(value)).toBeNull();
+    });
+});
+
+describe('parseMeetingPoint', () => {
+    it('drops a destination the sentence travels to', () => {
+        expect(parseMeetingPoint('Cerro de las Tres Cruces', 'Caminata fácil al Cerro de las Tres Cruces mañana')).toBeNull();
+        expect(parseMeetingPoint('la laguna', 'Travesía hasta la laguna el viernes')).toBeNull();
+    });
+
+    it('keeps a meeting place or the place where the activity happens', () => {
+        expect(parseMeetingPoint('la bomba de Pance', 'al Pico de Loro, nos vemos en la bomba de Pance')).toBe('la bomba de Pance');
+        expect(parseMeetingPoint('el parque', 'Yoga en el parque este jueves')).toBe('el parque');
+        expect(parseMeetingPoint('Parque del Perro', 'salimos 7:00 desde el Parque del Perro')).toBe('Parque del Perro');
     });
 });
 
