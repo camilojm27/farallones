@@ -51,5 +51,12 @@ export interface FarallonesAiNativeModule {
     prepare(options: NativeModelOptions): Promise<boolean>;
     generate(request: NativeGenerateRequest): Promise<NativeGenerateResult>;
     getAppCheckDebugToken(): Promise<string | null>;
+    /**
+     * Optional (web only for now): loads the on-device model ahead of a
+     * request and keeps it in memory until `release()`, so the first reading
+     * does not pay for loading it.
+     */
+    warmUp?(): Promise<void>;
+    release?(): void;
     addListener(event: 'onDownloadProgress', listener: (progress: NativeDownloadProgress) => void): EventSubscription;
 }

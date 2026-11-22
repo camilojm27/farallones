@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,7 +10,7 @@ import { makeFactStyles } from "../../../../../components/event";
 import { useEvent } from "../../../../../hooks/useEvent";
 import { useAiAvailability, useTrailMode } from "../../../../../hooks/useTrail";
 import { useThemedStyles } from "../../../../../hooks/useThemedStyles";
-import { prepare, type DownloadProgress } from "../../../../../lib/ai";
+import { prepare, release, warmUp, type DownloadProgress } from "../../../../../lib/ai";
 import { searchRoster } from "../../../../../lib/trail/names";
 import { callUrl, internationalNumber, smsUrl, whatsAppUrl } from "../../../../../utils/phone";
 import { textStyles } from "../../../../../constants/typography";
@@ -64,6 +64,13 @@ export default function TrailModeScreen() {
   const here = attendees.filter((a) => current[a.attendee_id] === true).length;
   const missing = attendees.filter((a) => current[a.attendee_id] === false).length;
   const contactError = () => toast.show(t("trail.contactError"));
+
+  // Keep the phone model loaded while this screen is open, so the roll call answers at once.
+  useEffect(() => {
+    if (!aiReady || !pack) return;
+    void warmUp();
+    return release;
+  }, [aiReady, pack]);
 
   const downloadPack = () =>
     trail.download.mutate(undefined, {

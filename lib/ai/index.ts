@@ -179,6 +179,20 @@ export async function generate<T = never>({ prompt, system, mode, schema }: Gene
     return { text: result.text, json, source: result.source, ms: result.ms };
 }
 
+/** Loads the on-device model ahead of time where the platform supports it. Never throws. */
+export async function warmUp(): Promise<void> {
+    try {
+        await FarallonesAi?.warmUp?.();
+    } catch {
+        // Warming is an optimization; a reading still works without it.
+    }
+}
+
+/** Lets the platform unload the model warmed by `warmUp()`. */
+export function release(): void {
+    FarallonesAi?.release?.();
+}
+
 export function getAiConfig() {
     return FarallonesAi?.getConfig() ?? { appCheckProvider: 'none' as const, platform: null };
 }

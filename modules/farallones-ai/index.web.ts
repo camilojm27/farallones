@@ -137,6 +137,9 @@ function model(options: NativeModelOptions, mode: NativeGenerateRequest['mode'],
     });
 }
 
+/** A session held open by `warmUp()`: while it lives, Chrome keeps the model loaded. */
+let warmSession: { destroy(): void } | null = null;
+
 const listeners = new Set<(progress: NativeDownloadProgress) => void>();
 const emit = (progress: NativeDownloadProgress) => listeners.forEach((listener) => listener(progress));
 
@@ -182,6 +185,23 @@ const web: FarallonesAiNativeModule = {
         } catch (error) {
             throw toNativeError(error, request.mode);
         }
+    },
+
+    async warmUp() {
+        const api = promptApi() as (PromptApi & { create?(options?: unknown): Promise<{ destroy(): void }> }) | undefined;
+        if (!api?.create || warmSession) return;
+        try {
+            // Only when the model is already on this machine: create() would otherwise start a download.
+            if ((await api.availability(ON_DEVICE_PARAMS?.createOptions)) !== 'available') return;
+            warmSession = await api.create(ON_DEVICE_PARAMS?.createOptions);
+        } catch {
+            warmSession = null;
+        }
+    },
+
+    release() {
+        warmSession?.destroy();
+        warmSession = null;
     },
 
     async getAppCheckDebugToken() {
