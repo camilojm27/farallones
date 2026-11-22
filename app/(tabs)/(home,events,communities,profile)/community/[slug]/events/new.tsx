@@ -21,12 +21,14 @@ import { MediaService } from '../../../../../../services/MediaService';
 import { useCommunity, useCommunityEvents } from '../../../../../../hooks/useCommunity';
 import type { PreparedImage } from '../../../../../../hooks/useImageUpload';
 import i18n from '../../../../../../i18n';
-import type {
-    EventDetail,
-    EventFormPayload,
-    EventMode,
-    EventRegistrationPolicy,
-    EventVisibility,
+import {
+    EVENT_DIFFICULTIES,
+    type EventDetail,
+    type EventDifficulty,
+    type EventFormPayload,
+    type EventMode,
+    type EventRegistrationPolicy,
+    type EventVisibility,
 } from '../../../../../../types';
 import { useThemedStyles } from '../../../../../../hooks/useThemedStyles';
 import { useTheme } from '../../../../../../hooks/useTheme';
@@ -38,6 +40,9 @@ import { DateBlock } from '../../../../../../components/brand';
 import { ProgressMarks, StepFooter, StepTopBar } from '../../../../../../components/eventForm/StepChrome';
 import { SelectCards } from '../../../../../../components/eventForm/SelectCard';
 import { WheelPickerModal } from '../../../../../../components/eventForm/WheelPickerModal';
+import { PhraseDraftCard, phraseDraftSupported } from '../../../../../../components/eventForm/PhraseDraftCard';
+import type { EventDraft } from '../../../../../../lib/ai/eventDraft';
+import { difficultyLabel } from '../../../../../../utils/labels';
 import { DISPLAY_MAX_FONT_SCALE, fonts, textStyles } from '../../../../../../constants/typography';
 import { spacing } from '../../../../../../constants/spacing';
 import { radii } from '../../../../../../constants/radii';
@@ -173,6 +178,8 @@ function EventForm({
     const [capacity, setCapacity] = useState(event?.capacity != null ? String(event.capacity) : '');
     const [allowWaitlist, setAllowWaitlist] = useState(!!event?.allow_waitlist);
     const [requiresTransport, setRequiresTransport] = useState(!!event?.requires_transport);
+    const [difficulty, setDifficulty] = useState<EventDifficulty | null>(event?.difficulty ?? null);
+    const [equipment, setEquipment] = useState(event?.equipment ?? '');
     const [errors, setErrors] = useState<StepErrors>({});
     const [picker, setPicker] = useState<PickerTarget>(null);
     const [copiedId, setCopiedId] = useState<number | null>(null);
@@ -192,7 +199,7 @@ function EventForm({
     const snapshot = JSON.stringify([
         title, description, mode, locationName, locationAddress, virtualUrl, startsAt, endsAt, visibility,
         registrationPolicy, autoInvite, capacityEnabled, capacity, allowWaitlist, requiresTransport,
-        coverKey ?? null, preparedCover !== null,
+        difficulty, equipment, coverKey ?? null, preparedCover !== null,
     ]);
     const [initialSnapshot] = useState(snapshot);
     const dirty = snapshot !== initialSnapshot;
@@ -216,6 +223,8 @@ function EventForm({
         location_name: showLocation ? locationName.trim() || null : null,
         location_address: showLocation ? locationAddress.trim() || null : null,
         virtual_url: showVirtual ? virtualUrl.trim() || null : null,
+        difficulty: showLocation ? difficulty : null,
+        equipment: showLocation ? equipment.trim() || null : null,
         starts_at: startsAt,
         ends_at: endsAt,
         timezone: event?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -323,10 +332,37 @@ function EventForm({
         setCapacity(copy.capacity);
         setAllowWaitlist(copy.allowWaitlist);
         setRequiresTransport(copy.requiresTransport);
+        setDifficulty(copy.difficulty);
+        setEquipment(copy.equipment);
         // The date stays as the user left it (empty on a fresh form).
         setStartTime(copy.startTime);
         setEndTime(copy.endTime);
         setEndDayOffset(copy.endDayOffset);
+        setErrors({});
+    };
+
+    /**
+     * FARA-75 — fills the form from a sentence. Only what the sentence gave
+     * is written; everything else keeps what the organizer already set.
+     */
+    const applyDraft = (draft: EventDraft) => {
+        setCopiedId(null);
+        if (draft.title) setTitle(draft.title);
+        if (draft.difficulty) setDifficulty(draft.difficulty);
+        if (draft.day) setDay(draft.day);
+        if (draft.meetingPoint) setLocationName(draft.meetingPoint);
+        if (draft.equipment) setEquipment(draft.equipment);
+        if (draft.capacity !== null) {
+            setCapacityEnabled(true);
+            setCapacity(String(draft.capacity));
+        }
+        if (draft.startTime) {
+            setStartTime(draft.startTime);
+            const end = draft.endTime ? { time: draft.endTime, offsetDays: draft.endDayOffset } : defaultEnd(draft.startTime);
+            setEndTime(end.time);
+            setEndDayOffset(end.offsetDays);
+        }
+        if (draft.meetingPoint || draft.difficulty || draft.equipment) setMode((current) => (current === 'virtual' ? 'in_person' : current));
         setErrors({});
     };
 
@@ -353,6 +389,8 @@ function EventForm({
 
     const renderStep1 = () => (
         <>
+            {!isEdit && phraseDraftSupported() && <PhraseDraftCard onDraft={applyDraft} />}
+
             {!isEdit && recentEvents.length > 0 && (
                 <View style={styles.group}>
                     <Text style={styles.supportText}>{t('eventForm.repeatLabel')}</Text>
@@ -480,6 +518,29 @@ function EventForm({
                     })}
                 </View>
             </View>
+
+            {showLocation && (
+                <View style={styles.group}>
+                    <Text style={styles.fieldLabel}>{t('eventForm.difficulty')}</Text>
+                    <View style={styles.modeRow}>
+                        {EVENT_DIFFICULTIES.map((level) => {
+                            const selected = difficulty === level;
+                            return (
+                                <Pressable
+                                    key={level}
+                                    accessibilityRole="button"
+                                    accessibilityState={{ selected }}
+                                    style={[styles.modeChip, selected && styles.modeChipSelected]}
+                                    // Tapping the chosen level again clears it: the field is optional.
+                                    onPress={() => setDifficulty(selected ? null : level)}
+                                >
+                                    <Text style={[styles.modeChipText, selected && styles.modeChipTextSelected]}>{difficultyLabel(level)}</Text>
+                                </Pressable>
+                            );
+                        })}
+                    </View>
+                </View>
+            )}
         </>
     );
 
@@ -545,6 +606,16 @@ function EventForm({
                 numberOfLines={4}
                 style={styles.textArea}
             />
+            {showLocation && (
+                <FormTextField
+                    label={t('eventForm.equipmentLabel')}
+                    value={equipment}
+                    onChangeText={setEquipment}
+                    placeholder={t('eventForm.equipmentPlaceholder')}
+                    maxLength={500}
+                    multiline
+                />
+            )}
             <ImagePickerField
                 label={t('eventForm.coverLabel')}
                 purpose="event_cover"

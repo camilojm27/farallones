@@ -51,6 +51,7 @@ import { useTheme } from "../../../../../hooks/useTheme";
 import { registrationOutcome, spotsLeft, type RegistrationOutcome } from "../../../../../utils/events";
 import { formatStampDate, mapsUrl, stampKindFor, ticketBarContent, type TicketAction } from "../../../../../utils/eventPresentation";
 import { shareMessage } from "../../../../../utils/share";
+import { difficultyLabel } from "../../../../../utils/labels";
 import { addEventToCalendar } from "../../../../../utils/calendar";
 import type { EventAttendee } from "../../../../../types";
 import type { ThemeTokens } from "../../../../../theme";
@@ -381,6 +382,10 @@ export default function EventDetailScreen() {
                   action={{ label: t("eventDetail.openLink"), onPress: openVirtual }}
                 />
               )}
+              {event.difficulty && (
+                <FactRow title={difficultyLabel(event.difficulty)} detail={t("eventDetail.difficulty")} />
+              )}
+              {event.equipment && <FactRow title={event.equipment} detail={t("eventDetail.equipment")} />}
               {event.description && (
                 <View style={fact.row}>
                   <Text style={fact.title}>{t("event.description")}</Text>

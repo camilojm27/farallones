@@ -669,7 +669,37 @@
     "endModalTitle": "Return time",
     "meetingPoint": "Meeting point",
     "summaryCapacity": "Spots: {{n}}",
-    "summaryNoCapacity": "No spot limit"
+    "summaryNoCapacity": "No spot limit",
+    "difficulty": "Difficulty",
+    "equipmentLabel": "What to bring",
+    "equipmentPlaceholder": "Water, sunscreen and a rain jacket",
+    "ai": {
+      "title": "Describe your outing in one sentence",
+      "hint": "Type or dictate the basics and we fill in the form. You review it before publishing.",
+      "placeholder": "Moderate hike to Pico de Loro this Sunday at 6:30 am from the Pance gas station, 15 spots max, bring water",
+      "fill": "Fill in the form",
+      "filled": "I filled in {{fields}}. Check each one before you continue.",
+      "and": "and",
+      "nothingFound": "I found no outing details in that sentence. Try the place, the day and the time.",
+      "sourceOnDevice": "Read on this phone; the sentence never left it",
+      "sourceCloud": "Read in the cloud",
+      "fields": {
+        "title": "the title",
+        "difficulty": "the difficulty",
+        "day": "the day",
+        "startTime": "the departure time",
+        "endTime": "the return time",
+        "meetingPoint": "the meeting point",
+        "capacity": "the spots",
+        "equipment": "what to bring"
+      },
+      "errors": {
+        "network": "This phone cannot read the sentence offline. Connect or fill in the form yourself.",
+        "busy": "The phone model is busy. Try again in a moment.",
+        "invalid_format": "I could not read the sentence this time. Try again or word it differently.",
+        "unknown": "I could not read the sentence. Try again or fill in the form yourself."
+      }
+    }
   },
   "admin": {
     "manage": "Manage",
@@ -1129,6 +1159,11 @@
       "document_type": "Document type",
       "document_number": "Number",
       "country_code": "Country"
+    },
+    "difficulty": {
+      "easy": "Easy",
+      "moderate": "Moderate",
+      "hard": "Hard"
     }
   },
   "image": {
@@ -1333,7 +1368,9 @@
     "whenOnly": "{{when}}.",
     "openLink": "Open",
     "whoIsGoing": "Who's going",
-    "addToCalendar": "Calendar"
+    "addToCalendar": "Calendar",
+    "difficulty": "Difficulty",
+    "equipment": "What to bring"
   },
   "aiDiagnostics": {
     "title": "AI diagnostics",
@@ -1363,7 +1400,7 @@
       "only_in_cloudHint": "Always the cloud. Needs a connection."
     },
     "json": "Ask for a JSON answer",
-    "jsonHint": "Asks for title, date, time and seats, and checks the format is valid.",
+    "jsonHint": "Uses the \"Create an outing from a sentence\" schema and checks the format is valid.",
     "run": "Try it",
     "result": {
       "title": "Answer",
@@ -1387,6 +1424,24 @@
       "tokenHint": "Register this token in Firebase, under App Check, “Manage debug tokens”.",
       "noToken": "No token yet. Run a cloud test and load it again.",
       "load": "Show token"
+    },
+    "samples": {
+      "title": "Outing sentences",
+      "hint": "Runs the {{count}} test sentences of \"Create an outing from a sentence\" in the mode chosen above and checks each field.",
+      "run": "Test the sentences",
+      "summary": "{{passed}} of {{total}} sentences came out right.",
+      "allOk": "Every field came out right.",
+      "fieldFailed": "Failed: {{field}}.",
+      "fields": {
+        "title": "title",
+        "difficulty": "difficulty",
+        "day": "day",
+        "startTime": "departure time",
+        "endTime": "return time",
+        "meetingPoint": "meeting point",
+        "capacity": "spots",
+        "equipment": "what to bring"
+      }
     }
   }
 }
