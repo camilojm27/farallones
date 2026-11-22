@@ -296,4 +296,11 @@ describe('values the sentence never gave', () => {
         expect(normalizeDraft({ capacity: 60 }, 'Rodada de 60 km el jueves, salida 5:15 am', NOW).capacity).toBeNull();
         expect(normalizeDraft({ capacity: 15 }, 'Salida el sábado, 15 cupos', NOW).capacity).toBe(15);
     });
+
+    it('does not take the activity, the title or a day for the meeting point', () => {
+        expect(parseMeetingPoint('Rodada de 60 km', 'Rodada de 60 km el jueves, salida 5:15 am')).toBeNull();
+        expect(parseMeetingPoint('Photography walk', 'A walk today at 4 pm', 'Photography walk')).toBeNull();
+        expect(parseMeetingPoint('hoy', 'Senderismo nivel medio hoy a las 3 de la tarde')).toBeNull();
+        expect(parseMeetingPoint('Parque del Perro', 'Yoga mañana en el Parque del Perro', 'Yoga en el parque')).toBe('Parque del Perro');
+    });
 });

@@ -218,16 +218,19 @@ const fold = (text: string) => text.toLocaleLowerCase('es').normalize('NFD').rep
 const PLACE_FILLER = new Set(['del', 'los', 'las', 'the', 'entrada', 'frente', 'punto', 'encuentro']);
 
 /** Not a place anyone can meet at: "por la ciudad", a virtual meeting. */
-const GENERIC_PLACES = /^((la|the)\s+)?(ciudad|city|virtual|en\s+l[ií]nea|online|internet|zoom|google\s+meet|meet|teams)$/i;
+const GENERIC_PLACES = /^((la|the)\s+)?(ciudad|city|virtual|en\s+l[ií]nea|online|internet|zoom|google\s+meet|meet|teams|hoy|ma[ñn]ana|today|tomorrow|tonight)$/i;
 
 /**
  * A place the sentence names as where people go ("al Cerro de las Tres
  * Cruces", "hasta la laguna") is a destination, never the meeting point,
  * however the model labels it.
  */
-export function parseMeetingPoint(value: unknown, phrase: string): string | null {
+export function parseMeetingPoint(value: unknown, phrase: string, title?: string | null): string | null {
     const place = cleanText(value, 255);
     if (!place || GENERIC_PLACES.test(place)) return null;
+    // Small models copy the activity into every free field: "Rodada de 60 km"
+    // as the meeting point of "Rodada de 60 km el jueves".
+    if ((title && fold(title) === fold(place)) || fold(phrase).startsWith(fold(place))) return null;
     // A place the sentence never names is made up.
     const words = fold(place).match(/[a-z0-9]{3,}/g) ?? [];
     if (!words.some((word) => !PLACE_FILLER.has(word) && fold(phrase).includes(word.slice(0, 5)))) return null;
@@ -300,7 +303,7 @@ export function normalizeDraft(raw: RawEventDraft, phrase: string, now: Date): E
         startTime,
         endTime,
         endDayOffset: overnight ? 1 : 0,
-        meetingPoint: parseMeetingPoint(raw.meeting_point, phrase),
+        meetingPoint: parseMeetingPoint(raw.meeting_point, phrase, cleanText(raw.title, 160)),
         capacity: parseCapacity(raw.capacity, phrase),
         equipment: equipmentInPhrase(raw.equipment, phrase),
     };
