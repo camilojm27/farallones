@@ -242,7 +242,25 @@ public class FarallonesAiModule: Module {
 
   // MARK: - Cloud (Gemini through Firebase AI Logic)
 
+  /// Gemini sometimes never answers when it is overloaded; a reading must not hang.
+  private static let cloudTimeout: UInt64 = 30_000_000_000
+
   private func cloud(_ request: GenerateRequest) async throws -> String {
+    try await withThrowingTaskGroup(of: String.self) { group in
+      group.addTask { try await self.callCloud(request) }
+      group.addTask {
+        try await Task.sleep(nanoseconds: Self.cloudTimeout)
+        throw AiException("ERR_BUSY", "The cloud model did not answer in time")
+      }
+      defer { group.cancelAll() }
+      guard let text = try await group.next() else {
+        throw AiException("ERR_UNKNOWN", "No answer")
+      }
+      return text
+    }
+  }
+
+  private func callCloud(_ request: GenerateRequest) async throws -> String {
     guard FirebaseApp.app() != nil else {
       throw AiException("ERR_NOT_CONFIGURED", "Firebase is not configured for iOS (GoogleService-Info.plist)")
     }
