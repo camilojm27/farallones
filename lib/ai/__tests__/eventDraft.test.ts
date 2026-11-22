@@ -286,4 +286,14 @@ describe('values the sentence never gave', () => {
         expect(parseMeetingPoint('Pance', 'Paseo al río Pance')).toBeNull();
         expect(parseMeetingPoint('Parque del Perro', 'Rodada el sábado, salimos 7:00 desde el Parque del Perro')).toBe('Parque del Perro');
     });
+
+    it('drops a meeting point the sentence never names', () => {
+        expect(parseMeetingPoint('Parque principal', 'Senderismo nivel medio hoy a las 3 de la tarde')).toBeNull();
+        expect(parseMeetingPoint('la bomba de Pance', 'nos vemos en la bomba de Pance')).toBe('la bomba de Pance');
+    });
+
+    it('does not read a distance as a capacity', () => {
+        expect(normalizeDraft({ capacity: 60 }, 'Rodada de 60 km el jueves, salida 5:15 am', NOW).capacity).toBeNull();
+        expect(normalizeDraft({ capacity: 15 }, 'Salida el sábado, 15 cupos', NOW).capacity).toBe(15);
+    });
 });

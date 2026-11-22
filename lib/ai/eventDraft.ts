@@ -198,8 +198,10 @@ const CAPACITY_CUES = /cupo|plaza|puesto|persona|participante|m[aá]ximo|l[ií]m
 function parseCapacity(value: unknown, phrase: string): number | null {
     const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value.trim()) : NaN;
     if (!Number.isInteger(n) || n < 1 || n > MAX_CAPACITY) return null;
-    // A number the sentence never wrote, with no word about spots, is a guess.
-    if (!new RegExp(`\\b${n}\\b`).test(phrase) && !CAPACITY_CUES.test(phrase)) return null;
+    // A number the sentence never wrote (or wrote as a distance, a time),
+    // with no word about spots, is a guess: "Rodada de 60 km" has no capacity.
+    const written = new RegExp(`\\b${n}\\b(?!\\s*(km|kms|kil[oó]metros?|k\\b|m\\b|metros?|mi\\b|millas?|miles?|h\\b|horas?|hours?|min|am\\b|pm\\b|:))`, 'i');
+    if (!written.test(phrase) && !CAPACITY_CUES.test(phrase)) return null;
     return n;
 }
 
@@ -208,6 +210,12 @@ function parseDifficulty(value: unknown, phrase: string): EventDifficulty | null
     if (!code || !(EVENT_DIFFICULTIES as readonly string[]).includes(code)) return null;
     return DIFFICULTY_CUES.test(phrase) ? (code as EventDifficulty) : null;
 }
+
+/** Lowercase without accents, to compare the model's words with the sentence's. */
+const fold = (text: string) => text.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/** Words that do not name a place by themselves. */
+const PLACE_FILLER = new Set(['del', 'los', 'las', 'the', 'entrada', 'frente', 'punto', 'encuentro']);
 
 /** Not a place anyone can meet at: "por la ciudad", a virtual meeting. */
 const GENERIC_PLACES = /^((la|the)\s+)?(ciudad|city|virtual|en\s+l[ií]nea|online|internet|zoom|google\s+meet|meet|teams)$/i;
@@ -220,6 +228,9 @@ const GENERIC_PLACES = /^((la|the)\s+)?(ciudad|city|virtual|en\s+l[ií]nea|onlin
 export function parseMeetingPoint(value: unknown, phrase: string): string | null {
     const place = cleanText(value, 255);
     if (!place || GENERIC_PLACES.test(place)) return null;
+    // A place the sentence never names is made up.
+    const words = fold(place).match(/[a-z0-9]{3,}/g) ?? [];
+    if (!words.some((word) => !PLACE_FILLER.has(word) && fold(phrase).includes(word.slice(0, 5)))) return null;
     const lowerPhrase = phrase.toLocaleLowerCase('es');
     const candidates = [place, place.replace(/^(el|la|los|las)\s+/i, '')].map((c) => c.toLocaleLowerCase('es'));
     for (const candidate of candidates) {
@@ -232,8 +243,6 @@ export function parseMeetingPoint(value: unknown, phrase: string): string | null
     }
     return place;
 }
-
-const fold = (text: string) => text.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 /**
  * A time counts only when the sentence writes its hour ("6", "18h30", "6 pm"
