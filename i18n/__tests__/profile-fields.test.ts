@@ -41,6 +41,7 @@ const CATALOG = [
   'blood_type',
   'health_coverage',
   'emergency_contact',
+  'allergies',
   'dietary_restrictions',
 ];
 

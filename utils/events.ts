@@ -67,7 +67,7 @@ export function hasLiveRegistration(event: Pick<EventDetail, 'registration'>): b
 }
 
 /** Lowercase without accents, so "caminata" finds "Caminata" and "páramo" finds "paramo". */
-function fold(text: string): string {
+export function fold(text: string): string {
     return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 

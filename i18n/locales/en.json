@@ -369,6 +369,9 @@
       },
       "dietary_restrictions": {
         "label": "Dietary restrictions"
+      },
+      "allergies": {
+        "label": "Allergies"
       }
     },
     "settings": "Settings",
@@ -979,7 +982,9 @@
     "leaveWaitlistMessage": "You'll lose your place in line. If you change your mind, you'll need to register again.",
     "cancelRegistration": "Cancel registration",
     "cancelRegistrationTitle": "Cancel your registration?",
-    "cancelRegistrationMessage": "If you change your mind, you'll need to register again."
+    "cancelRegistrationMessage": "If you change your mind, you'll need to register again.",
+    "trailMode": "Trail mode",
+    "trailModeHint": "The list for the day of the outing, without signal: roll call and safety details."
   },
   "invite": {
     "loginCta": "Sign in",
@@ -1456,6 +1461,149 @@
         "missed": "the sentence said it and it came back empty",
         "invented": "the sentence did not say it and it came back filled",
         "wrong": "it came back with another value"
+      }
+    },
+    "trail": {
+      "title": "Trail mode (phone only)",
+      "hint": "{{rollCalls}} roll calls and {{questions}} safety questions on a made-up list. Always read on the phone, never in the cloud.",
+      "rollCalls": "Roll call",
+      "questions": "Safety questions",
+      "run_one": "Run {{count}} reading",
+      "run_other": "Run {{count}} readings",
+      "failure": {
+        "missed": "not marked",
+        "invented": "marked without the sentence saying so",
+        "wrong": "the wrong way round"
+      },
+      "safetyFailure": {
+        "field": "Wrong detail",
+        "person": "Wrong person",
+        "blood_type": "Wrong blood type"
+      },
+      "tally": "{{failure}}: {{count}}",
+      "unplaced_one": "{{count}} name not placed on the list",
+      "unplaced_other": "{{count}} names not placed on the list",
+      "personFailed": "{{name}}: {{failure}}",
+      "notPlaced": "Couldn't place \"{{name}}\""
+    }
+  },
+  "trail": {
+    "title": "Trail mode",
+    "intro": "The outing's list stays on this phone and works without signal. Health data never leaves it.",
+    "noPermission": "Only people who organize or review attendees can use Trail mode.",
+    "contactError": "We couldn't open that on this phone.",
+    "status": {
+      "here": "Here",
+      "missing": "Missing",
+      "unmarked": "Not marked"
+    },
+    "row": {
+      "openHint": "Opens their safety and contact details.",
+      "call": "Call {{name}}",
+      "whatsapp": "Message {{name}} on WhatsApp",
+      "markHere": "Mark {{name}} as here",
+      "unmarkHere": "Clear {{name}}'s arrival"
+    },
+    "prep": {
+      "title": "Before you leave",
+      "packReady_one": "List saved: {{count}} person",
+      "packReady_other": "List saved: {{count}} people",
+      "packDetail": "Downloaded {{saved}}. Deleted from this phone {{deleted}}.",
+      "packMissing": "List not downloaded",
+      "packHint": "Download it while you have signal. It brings everyone confirmed, with their phone, emergency contact, blood type and allergies.",
+      "download": "Download list",
+      "update": "Update list",
+      "downloaded_one": "List saved on this phone with {{count}} person.",
+      "downloaded_other": "List saved on this phone with {{count}} people.",
+      "downloadError": "We couldn't download the list. Check your signal and try again.",
+      "modelChecking": "Checking whether this phone has the local assistant.",
+      "modelReady": "Assistant ready on this phone",
+      "modelReadyHint": "Understands sentences like \"everyone's here except Mateo\" and safety questions, offline.",
+      "modelMissing": "Assistant not downloaded",
+      "modelMissingHint": "Download it with signal to take the roll call with one sentence on the trail.",
+      "modelDownload": "Download assistant",
+      "modelProgress": "Downloading the assistant: {{percent}}%.",
+      "modelError": "We couldn't download the assistant. You can take the roll call by hand.",
+      "standardTitle": "Standard mode",
+      "standardHint": "This phone has no local model, so you take the roll call by hand with the search box. Everything else works without signal."
+    },
+    "rollCall": {
+      "title": "Roll call",
+      "label": "Who is here?",
+      "hint": "Type or dictate with the keyboard. It's read on this phone, offline.",
+      "placeholder": "Everyone's here except Mateo and Laura",
+      "read": "Take roll call",
+      "reviewTitle": "Check before saving",
+      "changeHint": "Tap someone to change them.",
+      "flipHint": "Switches between \"Here\" and \"Missing\".",
+      "whichHere": "Which {{name}} is here?",
+      "whichMissing": "Which {{name}} is missing?",
+      "pickFirst": "Pick the person before saving.",
+      "unknown": "I couldn't find \"{{name}}\" on the list.",
+      "nothing": "The sentence changes no one on the list. Try the names as they appear below.",
+      "save_one": "Save roll call ({{count}} change)",
+      "save_other": "Save roll call ({{count}} changes)",
+      "discard": "Discard",
+      "saved": "Roll call saved on this phone."
+    },
+    "safety": {
+      "title": "Safety question",
+      "label": "Ask about a detail",
+      "hint": "For example: \"Who is allergic?\" or \"What's Laura's blood type?\".",
+      "placeholder": "Who is allergic?",
+      "ask": "Ask",
+      "phone": "Phone",
+      "call": "Call",
+      "notShared": "Not shared when signing up.",
+      "notUnderstood": "I didn't get which detail you need. Ask about allergies, blood type, emergency contact, phone or health coverage.",
+      "unknownPerson": "I couldn't find \"{{name}}\" on the list.",
+      "bloodTypeTitle": "Blood type {{type}}",
+      "noAllergies": "No one on the list reported allergies.",
+      "noBloodType": "No one on the list has blood type {{type}}.",
+      "empty": "Nothing to show.",
+      "othersNone_one": "The other person reported no allergies.",
+      "othersNone_other": "The other {{count}} people reported no allergies.",
+      "source": "Answered from the list saved on this phone. Every detail is exactly as the person shared it."
+    },
+    "list": {
+      "title": "List",
+      "summary": "{{here}} of {{total}} are here.",
+      "missing_one": "{{count}} missing.",
+      "missing_other": "{{count}} missing.",
+      "search": "Search by name",
+      "noResults": "No one on the list has that name.",
+      "markAll": "Mark everyone else as here"
+    },
+    "sync": {
+      "synced": "Attendance uploaded to the server.",
+      "pending": "Waiting to upload. It uploads by itself when signal returns.",
+      "rejected": "We couldn't upload the attendance: the list changed. Update the list with signal."
+    },
+    "person": {
+      "here": "Here",
+      "missing": "Missing",
+      "call": "Call",
+      "sms": "Text message",
+      "whatsapp": "WhatsApp",
+      "callContact": "Call emergency contact",
+      "noPhone": "No phone on file."
+    },
+    "delete": {
+      "action": "Delete the list from this phone",
+      "title": "Delete the list from this phone?",
+      "message": "The attendees' details are deleted from this phone. The attendance is already on the server.",
+      "messagePending": "The attendees' details are deleted from this phone. Attendance waiting to upload stays until it uploads.",
+      "confirm": "Delete list",
+      "done": "List deleted from this phone."
+    },
+    "ai": {
+      "onDevice": "Read on this phone, offline, in {{seconds}} s.",
+      "errors": {
+        "unavailable": "The local assistant isn't available right now. Take the roll call by hand.",
+        "invalidFormat": "I couldn't read the sentence. Try saying it another way or take the roll call by hand.",
+        "invalidRequest": "Write a sentence first.",
+        "busy": "The assistant is busy. Try again in a moment.",
+        "unknown": "I couldn't read the sentence. Take the roll call by hand."
       }
     }
   }

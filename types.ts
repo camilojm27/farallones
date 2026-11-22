@@ -608,3 +608,38 @@ export interface NotificationPreferencesUpdate {
     categories?: Partial<Record<NotificationCategory, Partial<NotificationChannels>>>;
     communities?: { id: number; news: boolean }[];
 }
+
+/**
+ * FARA-73 — one confirmed attendee in the trail pack. Health data is the
+ * registration's `extra_data` snapshot, never the live profile.
+ */
+export interface TrailAttendee {
+    attendee_id: number;
+    user_id: number;
+    first_name: string | null;
+    last_name: string | null;
+    phone_number: string | null;
+    country_code: string | null;
+    blood_type: string | null;
+    allergies: string[];
+    health_coverage: string | null;
+    emergency_contact: { name: string | null; phone: string | null; relationship: string | null } | null;
+    attended: boolean | null;
+    attendance_marked_at: string | null;
+}
+
+/** FARA-73 — what `GET /events/{slug}/trail-pack` returns; kept only on the phone. */
+export interface TrailPack {
+    event: { id: number; slug: string; title: string; starts_at: string; ends_at: string; timezone: string | null };
+    generated_at: string;
+    /** The phone deletes the pack after this moment (ends_at + 24 h). */
+    delete_after: string;
+    attendees: TrailAttendee[];
+}
+
+/** One roll-call mark as `PUT /events/{slug}/attendance` takes it. */
+export interface AttendanceMarkPayload {
+    attendee_id: number;
+    attended: boolean | null;
+    marked_at: string;
+}

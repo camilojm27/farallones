@@ -56,6 +56,7 @@ const ICONS = {
   "car-sport": ["steeringwheel", "airline_seat_recline_normal", "filled"],
   "car-sport-outline": ["steeringwheel", "airline_seat_recline_normal"],
   "card-outline": ["creditcard", "credit_card"],
+  "chatbubble-outline": ["message", "chat"],
   checkbox: ["checkmark.square.fill", "check_box", "filled"],
   checkmark: ["checkmark", "check"],
   "checkmark-circle": ["checkmark.circle.fill", "check_circle", "filled"],

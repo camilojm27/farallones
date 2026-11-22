@@ -369,6 +369,9 @@
       },
       "dietary_restrictions": {
         "label": "Restricciones alimentarias"
+      },
+      "allergies": {
+        "label": "Alergias"
       }
     },
     "settings": "Ajustes",
@@ -979,7 +982,9 @@
     "leaveWaitlistMessage": "Perderás tu lugar en la fila. Si cambias de opinión, tendrás que inscribirte de nuevo.",
     "cancelRegistration": "Cancelar inscripción",
     "cancelRegistrationTitle": "¿Cancelar tu inscripción?",
-    "cancelRegistrationMessage": "Si cambias de opinión, tendrás que inscribirte de nuevo."
+    "cancelRegistrationMessage": "Si cambias de opinión, tendrás que inscribirte de nuevo.",
+    "trailMode": "Modo Sendero",
+    "trailModeHint": "La lista para el día de la salida, sin señal: llamado a lista y datos de seguridad."
   },
   "invite": {
     "loginCta": "Iniciar sesión",
@@ -1456,6 +1461,149 @@
         "missed": "la frase lo decía y quedó vacío",
         "invented": "la frase no lo decía y lo llenó",
         "wrong": "lo llenó con otro valor"
+      }
+    },
+    "trail": {
+      "title": "Modo Sendero (solo teléfono)",
+      "hint": "{{rollCalls}} llamados a lista y {{questions}} preguntas de seguridad sobre una lista inventada. Siempre se leen en el teléfono, nunca en la nube.",
+      "rollCalls": "Llamado a lista",
+      "questions": "Preguntas de seguridad",
+      "run_one": "Probar {{count}} lectura",
+      "run_other": "Probar {{count}} lecturas",
+      "failure": {
+        "missed": "sin marcar",
+        "invented": "marcada sin que la frase lo diga",
+        "wrong": "al revés"
+      },
+      "safetyFailure": {
+        "field": "Dato equivocado",
+        "person": "Persona equivocada",
+        "blood_type": "Tipo de sangre equivocado"
+      },
+      "tally": "{{failure}}: {{count}}",
+      "unplaced_one": "{{count}} nombre sin ubicar en la lista",
+      "unplaced_other": "{{count}} nombres sin ubicar en la lista",
+      "personFailed": "{{name}}: {{failure}}",
+      "notPlaced": "No ubicó a «{{name}}»"
+    }
+  },
+  "trail": {
+    "title": "Modo Sendero",
+    "intro": "La lista de la salida queda en este teléfono y funciona sin señal. Los datos de salud nunca salen de aquí.",
+    "noPermission": "Solo quien organiza o revisa a los asistentes puede usar el Modo Sendero.",
+    "contactError": "No pudimos abrir esa opción en este teléfono.",
+    "status": {
+      "here": "Llegó",
+      "missing": "Falta",
+      "unmarked": "Sin marcar"
+    },
+    "row": {
+      "openHint": "Abre sus datos de seguridad y contacto.",
+      "call": "Llamar a {{name}}",
+      "whatsapp": "Escribir a {{name}} por WhatsApp",
+      "markHere": "Marcar que {{name}} llegó",
+      "unmarkHere": "Quitar la marca de llegada de {{name}}"
+    },
+    "prep": {
+      "title": "Antes de salir",
+      "packReady_one": "Lista guardada: {{count}} persona",
+      "packReady_other": "Lista guardada: {{count}} personas",
+      "packDetail": "Descargada el {{saved}}. Se borra del teléfono el {{deleted}}.",
+      "packMissing": "Lista sin descargar",
+      "packHint": "Descárgala mientras tengas señal. Trae a los confirmados con su teléfono, contacto de emergencia, tipo de sangre y alergias.",
+      "download": "Descargar lista",
+      "update": "Actualizar lista",
+      "downloaded_one": "Lista guardada en el teléfono con {{count}} persona.",
+      "downloaded_other": "Lista guardada en el teléfono con {{count}} personas.",
+      "downloadError": "No pudimos descargar la lista. Revisa la señal e intenta de nuevo.",
+      "modelChecking": "Revisando si este teléfono tiene el asistente local.",
+      "modelReady": "Asistente listo en el teléfono",
+      "modelReadyHint": "Entiende frases como «llegaron todos menos Mateo» y preguntas de seguridad, sin conexión.",
+      "modelMissing": "Asistente sin descargar",
+      "modelMissingHint": "Descárgalo con señal para pasar lista con una frase en el sendero.",
+      "modelDownload": "Descargar asistente",
+      "modelProgress": "Descargando el asistente: {{percent}} %.",
+      "modelError": "No pudimos descargar el asistente. Puedes pasar lista a mano.",
+      "standardTitle": "Modo estándar",
+      "standardHint": "Este teléfono no tiene el modelo local, así que pasas lista a mano con el buscador. Todo lo demás funciona sin señal."
+    },
+    "rollCall": {
+      "title": "Llamado a lista",
+      "label": "¿Quién llegó?",
+      "hint": "Escribe o dicta con el teclado. Se lee en el teléfono, sin conexión.",
+      "placeholder": "Llegaron todos menos Mateo y Laura",
+      "read": "Pasar lista",
+      "reviewTitle": "Revisa antes de guardar",
+      "changeHint": "Toca a una persona para cambiarla.",
+      "flipHint": "Cambia entre «Llegó» y «Falta».",
+      "whichHere": "¿Cuál {{name}} llegó?",
+      "whichMissing": "¿Cuál {{name}} falta?",
+      "pickFirst": "Elige a la persona antes de guardar.",
+      "unknown": "No encontré a «{{name}}» en la lista.",
+      "nothing": "La frase no cambia a nadie de la lista. Prueba con los nombres como aparecen abajo.",
+      "save_one": "Guardar llamado a lista ({{count}} cambio)",
+      "save_other": "Guardar llamado a lista ({{count}} cambios)",
+      "discard": "Descartar",
+      "saved": "Llamado a lista guardado en el teléfono."
+    },
+    "safety": {
+      "title": "Consulta de seguridad",
+      "label": "Pregunta por un dato",
+      "hint": "Por ejemplo: «¿Quién es alérgico?» o «¿Qué tipo de sangre tiene Laura?».",
+      "placeholder": "¿Quién es alérgico?",
+      "ask": "Consultar",
+      "phone": "Teléfono",
+      "call": "Llamar",
+      "notShared": "No lo compartió al inscribirse.",
+      "notUnderstood": "No entendí qué dato buscas. Pregunta por alergias, tipo de sangre, contacto de emergencia, teléfono o cobertura de salud.",
+      "unknownPerson": "No encontré a «{{name}}» en la lista.",
+      "bloodTypeTitle": "Tipo de sangre {{type}}",
+      "noAllergies": "Nadie en la lista registró alergias.",
+      "noBloodType": "Nadie en la lista tiene tipo de sangre {{type}}.",
+      "empty": "No hay datos para mostrar.",
+      "othersNone_one": "La otra persona no registró alergias.",
+      "othersNone_other": "Las otras {{count}} personas no registraron alergias.",
+      "source": "Respondido con la lista guardada en este teléfono. Cada dato está tal como lo compartió la persona."
+    },
+    "list": {
+      "title": "Lista",
+      "summary": "Llegaron {{here}} de {{total}}.",
+      "missing_one": "Falta {{count}}.",
+      "missing_other": "Faltan {{count}}.",
+      "search": "Buscar por nombre",
+      "noResults": "Nadie en la lista se llama así.",
+      "markAll": "Marcar a los demás como llegaron"
+    },
+    "sync": {
+      "synced": "Asistencia subida al servidor.",
+      "pending": "Pendiente de subir. Se sube sola cuando vuelva la señal.",
+      "rejected": "No pudimos subir la asistencia: la lista cambió. Actualiza la lista con señal."
+    },
+    "person": {
+      "here": "Llegó",
+      "missing": "Falta",
+      "call": "Llamar",
+      "sms": "Mensaje de texto",
+      "whatsapp": "WhatsApp",
+      "callContact": "Llamar al contacto de emergencia",
+      "noPhone": "No dejó teléfono."
+    },
+    "delete": {
+      "action": "Borrar la lista del teléfono",
+      "title": "¿Borrar la lista del teléfono?",
+      "message": "Se borran los datos de los asistentes de este teléfono. La asistencia ya está en el servidor.",
+      "messagePending": "Se borran los datos de los asistentes de este teléfono. La asistencia pendiente se queda hasta subirse.",
+      "confirm": "Borrar lista",
+      "done": "Lista borrada del teléfono."
+    },
+    "ai": {
+      "onDevice": "Leído en el teléfono, sin conexión, en {{seconds}} s.",
+      "errors": {
+        "unavailable": "El asistente local no está disponible ahora. Pasa lista a mano.",
+        "invalidFormat": "No pude leer la frase. Intenta decirla de otra forma o pasa lista a mano.",
+        "invalidRequest": "Escribe una frase primero.",
+        "busy": "El asistente está ocupado. Intenta de nuevo en un momento.",
+        "unknown": "No pude leer la frase. Pasa lista a mano."
       }
     }
   }

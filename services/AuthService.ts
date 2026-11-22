@@ -2,6 +2,7 @@ import axios from "../utils/axios";
 import { User } from "../context/AuthContext";
 import { setToken, setCachedUser, getCachedUser } from "./TokenService";
 import { Platform } from "react-native";
+import { clearAllTrailData } from "../lib/trail/storage";
 
 export class ServiceUnavailableError extends Error {
   constructor(public readonly cachedUser: User | null) {
@@ -41,6 +42,8 @@ export async function logout() {
   }
   await setToken(null);
   await setCachedUser(null);
+  // FARA-73 — the next person on this phone never sees another organizer's trail packs.
+  await clearAllTrailData().catch(() => {});
 }
 
 export async function register(info: {

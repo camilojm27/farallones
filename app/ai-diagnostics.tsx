@@ -34,6 +34,7 @@ import {
   type SampleFailure,
   type SampleField,
 } from "../lib/ai/eventDraftSamples";
+import { TrailSamplesRunner } from "../components/trail/TrailSamplesRunner";
 import type { ThemeTokens } from "../theme";
 
 /**
@@ -353,6 +354,8 @@ export default function AiDiagnostics() {
             )}
           </Card>
         ))}
+
+        <TrailSamplesRunner errorText={ERROR_TEXT} />
 
         {config.appCheckProvider !== "none" ? (
           <>

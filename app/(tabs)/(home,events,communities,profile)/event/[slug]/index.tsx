@@ -201,6 +201,7 @@ export default function EventDetailScreen() {
   };
 
   const openAttendeeList = () => router.push(`/event/${slug}/attendees` as any);
+  const openTrailMode = () => router.push(`/event/${slug}/trail` as any);
   const openTransport = (mode?: "offer") =>
     router.push(`/event/${slug}/transport${mode ? `?mode=${mode}` : ""}` as any);
 
@@ -392,6 +393,10 @@ export default function EventDetailScreen() {
                   <Text style={styles.description}>{event.description}</Text>
                 </View>
               )}
+              {/* FARA-73 — only people who already see attendee details get the offline list. */}
+              {canSeeDetails && event.status !== "cancelled" && !event.has_ended && (
+                <FactRow title={t("event.trailMode")} detail={t("event.trailModeHint")} onPress={openTrailMode} chevron />
+              )}
               {event.requires_transport && !isGoing && (
                 <FactRow
                   title={t("eventDetail.transportTitle")}
@@ -516,6 +521,7 @@ export default function EventDetailScreen() {
         {event.viewer?.can_edit && <ListItem leading="create-outline" title={t('event.editEvent')} onPress={() => { setOrganizerMenuOpen(false); handleEdit(); }} />}
         {event.viewer?.can_cancel && event.status !== 'cancelled' && <ListItem leading="close-circle-outline" title={t('event.cancelEventConfirm')} onPress={() => { setOrganizerMenuOpen(false); handleCancelEvent(); }} />}
         {canSeeDetails && <ListItem leading="people-outline" title={t('event.viewAttendeeList')} onPress={() => { setOrganizerMenuOpen(false); openAttendeeList(); }} />}
+        {canSeeDetails && <ListItem leading="trail-sign" title={t('event.trailMode')} onPress={() => { setOrganizerMenuOpen(false); openTrailMode(); }} />}
         {event.viewer?.can_delete && <ListItem leading="trash-outline" title={t('event.deleteEventTitle')} onPress={() => { setOrganizerMenuOpen(false); handleDeleteEvent(); }} />}
       </Sheet>
     </View>

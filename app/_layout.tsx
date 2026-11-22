@@ -10,6 +10,7 @@ import SplashScreen from "./splash";
 import { StatusBar } from "expo-status-bar";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PushNotificationsBridge } from "../components/PushNotificationsBridge";
+import { useTrailBackgroundSync } from "../hooks/useTrail";
 import { ToastProvider } from "../components/ui/Toast";
 import { ThemeProvider as NavigationThemeProvider } from "expo-router/react-navigation";
 import { queryClient } from "../lib/queryClient";
@@ -125,6 +126,7 @@ function RootNavigator() {
           <StatusBar style={isDark ? "light" : "dark"} />
           {/* Push lives on the phone; the web build (AI diagnostics in Chrome) has none. */}
           {Platform.OS !== "web" && <PushNotificationsBridge />}
+          {user && <TrailSyncBridge />}
           {/*
             The session decides which screens exist. Signed in, the login
             screens are gone from the stack, so Back from Home can never land
@@ -155,3 +157,9 @@ function RootNavigator() {
 }
 
 export default Sentry.wrap(Layout);
+
+/** FARA-73 — deletes expired trail packs and uploads pending roll calls when signal returns. */
+function TrailSyncBridge() {
+  useTrailBackgroundSync(true);
+  return null;
+}
