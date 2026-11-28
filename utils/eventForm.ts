@@ -1,4 +1,4 @@
-import type { CommunityEvent, EventMode, EventRegistrationPolicy, EventVisibility } from '../types';
+import type { CommunityEvent, EventDifficulty, EventMode, EventRegistrationPolicy, EventVisibility } from '../types';
 
 /**
  * The decisions behind the three-step event form, kept free of React so they
@@ -48,7 +48,7 @@ export function defaultEnd(time: TimeParts): { time: TimeParts; offsetDays: numb
 }
 
 /** A previous event as the list endpoint returns it; the extra settings may be absent. */
-export type CopySource = Pick<CommunityEvent, 'title' | 'description' | 'mode' | 'location' | 'visibility' | 'starts_at' | 'ends_at'> & {
+export type CopySource = Pick<CommunityEvent, 'title' | 'description' | 'mode' | 'location' | 'visibility' | 'starts_at' | 'ends_at' | 'difficulty' | 'equipment'> & {
     registration_policy?: EventRegistrationPolicy;
     capacity?: number | null;
     allow_waitlist?: boolean;
@@ -67,6 +67,8 @@ export type CopiedFields = {
     capacity: string;
     allowWaitlist: boolean;
     requiresTransport: boolean;
+    difficulty: EventDifficulty | null;
+    equipment: string;
     /** Always null: the organizer picks the new date. */
     day: null;
     startTime: TimeParts | null;
@@ -90,6 +92,8 @@ export function copyFromEvent(source: CopySource): CopiedFields {
         capacity: source.capacity != null ? String(source.capacity) : '',
         allowWaitlist: !!source.allow_waitlist,
         requiresTransport: !!source.requires_transport,
+        difficulty: source.difficulty ?? null,
+        equipment: source.equipment ?? '',
         day: null,
         startTime: start?.time ?? null,
         endTime: end?.time ?? null,

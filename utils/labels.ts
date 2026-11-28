@@ -59,6 +59,10 @@ export function vehicleTypeLabel(code?: string | null): string {
   return resolveEnum("vehicleType", code);
 }
 
+export function difficultyLabel(code?: string | null): string {
+  return resolveEnum("difficulty", code);
+}
+
 export function visibilityLabel(code?: string | null): string {
   return resolveEnum("visibility", code);
 }

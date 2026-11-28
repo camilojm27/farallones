@@ -92,6 +92,10 @@ export interface CommunityEvent {
         lng: number | null;
     };
     virtual_url: string | null;
+    /** FARA-75 — how hard the outing is; null when the organizer did not say. */
+    difficulty?: EventDifficulty | null;
+    /** FARA-75 — what to bring, free text. */
+    equipment?: string | null;
     starts_at: string;
     ends_at: string | null;
     timezone: string | null;
@@ -163,6 +167,8 @@ export interface PublicEventAttendee {
 }
 
 export type EventMode = 'in_person' | 'virtual' | 'hybrid';
+export type EventDifficulty = 'easy' | 'moderate' | 'hard';
+export const EVENT_DIFFICULTIES: readonly EventDifficulty[] = ['easy', 'moderate', 'hard'];
 export type EventVisibility =
     | 'members_only'
     | 'public_with_community_membership'
@@ -218,6 +224,8 @@ export interface EventFormPayload {
     location_lat?: number | null;
     location_lng?: number | null;
     virtual_url?: string | null;
+    difficulty?: EventDifficulty | null;
+    equipment?: string | null;
     starts_at: string;
     ends_at: string;
     timezone?: string | null;

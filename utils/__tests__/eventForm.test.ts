@@ -45,6 +45,11 @@ describe('copyFromEvent', () => {
         expect(copy.description).toBe('');
     });
 
+    it('copies difficulty and what to bring (FARA-75), empty when the source has none', () => {
+        expect(copyFromEvent({ ...source, difficulty: 'hard', equipment: 'Linterna' })).toMatchObject({ difficulty: 'hard', equipment: 'Linterna' });
+        expect(copyFromEvent(source)).toMatchObject({ difficulty: null, equipment: '' });
+    });
+
     it('keeps an overnight end as a day offset', () => {
         const copy = copyFromEvent({ ...source, ends_at: local(2, 0, 11) });
         expect(copy.endDayOffset).toBe(1);

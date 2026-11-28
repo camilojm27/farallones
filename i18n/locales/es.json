@@ -669,7 +669,37 @@
     "endModalTitle": "Hora de regreso",
     "meetingPoint": "Punto de encuentro",
     "summaryCapacity": "Cupo: {{n}}",
-    "summaryNoCapacity": "Sin límite de cupo"
+    "summaryNoCapacity": "Sin límite de cupo",
+    "difficulty": "Nivel de dificultad",
+    "equipmentLabel": "Qué llevar",
+    "equipmentPlaceholder": "Hidratación, bloqueador y ropa impermeable",
+    "ai": {
+      "title": "Describe tu salida en una frase",
+      "hint": "Escribe o dicta lo básico y llenamos el formulario. Lo revisas antes de publicar.",
+      "placeholder": "Salida nivel medio al Pico de Loro este domingo a las 6:30 a. m. desde la bomba de Pance, máximo 15 cupos, llevar hidratación",
+      "fill": "Llenar el formulario",
+      "filled": "Llené {{fields}}. Revisa cada dato antes de seguir.",
+      "and": "y",
+      "nothingFound": "No encontré datos de la salida en esa frase. Prueba con el lugar, el día y la hora.",
+      "sourceOnDevice": "Leída en el teléfono, sin enviar la frase",
+      "sourceCloud": "Leída en la nube",
+      "fields": {
+        "title": "el título",
+        "difficulty": "el nivel",
+        "day": "el día",
+        "startTime": "la hora de salida",
+        "endTime": "la hora de regreso",
+        "meetingPoint": "el punto de encuentro",
+        "capacity": "los cupos",
+        "equipment": "qué llevar"
+      },
+      "errors": {
+        "network": "Este teléfono no puede leer la frase sin conexión. Conéctate o llena el formulario a mano.",
+        "busy": "El modelo del teléfono está ocupado. Intenta de nuevo en un momento.",
+        "invalid_format": "No pude leer la frase esta vez. Intenta de nuevo o escríbela de otra forma.",
+        "unknown": "No pude leer la frase. Intenta de nuevo o llena el formulario a mano."
+      }
+    }
   },
   "admin": {
     "manage": "Administrar",
@@ -1129,6 +1159,11 @@
       "document_type": "Tipo de documento",
       "document_number": "Número",
       "country_code": "País"
+    },
+    "difficulty": {
+      "easy": "Fácil",
+      "moderate": "Media",
+      "hard": "Difícil"
     }
   },
   "image": {
@@ -1333,7 +1368,9 @@
     "whenOnly": "{{when}}.",
     "openLink": "Abrir",
     "whoIsGoing": "Quién va",
-    "addToCalendar": "Calendario"
+    "addToCalendar": "Calendario",
+    "difficulty": "Nivel de dificultad",
+    "equipment": "Qué llevar"
   },
   "aiDiagnostics": {
     "title": "Diagnóstico de IA",
@@ -1345,6 +1382,7 @@
       "downloading": "El modelo se está descargando.",
       "unavailable": "Este teléfono no tiene modelo local. Las respuestas vendrán de la nube.",
       "progress": "Descargado {{done}} de {{total}}.",
+      "progressPercent": "Descargado el {{percent}} %.",
       "download": "Descargar modelo"
     },
     "prompt": {
@@ -1363,7 +1401,7 @@
       "only_in_cloudHint": "Siempre la nube. Necesita conexión."
     },
     "json": "Pedir respuesta en JSON",
-    "jsonHint": "Pide título, fecha, hora y cupos, y revisa que el formato sea válido.",
+    "jsonHint": "Usa el esquema de «Crear salida con una frase» y revisa que el formato sea válido.",
     "run": "Probar",
     "result": {
       "title": "Respuesta",
@@ -1387,6 +1425,38 @@
       "tokenHint": "Registra este token en Firebase, en App Check, «Administrar tokens de depuración».",
       "noToken": "Aún no hay token. Haz una prueba con la nube y vuelve a cargarlo.",
       "load": "Ver token"
+    },
+    "samples": {
+      "title": "Frases de salida",
+      "hint": "Corre las {{count}} frases de prueba de «Crear salida con una frase» con el modo elegido arriba y revisa cada dato. El modelo del teléfono no responde igual dos veces: repite para medir.",
+      "run": "Probar {{count}} lecturas",
+      "summary": "{{passed}} de {{total}} lecturas salieron completas.",
+      "fieldFailed": "Falló {{field}}: {{failure}}.",
+      "fields": {
+        "title": "título",
+        "difficulty": "nivel",
+        "day": "día",
+        "startTime": "hora de salida",
+        "endTime": "hora de regreso",
+        "meetingPoint": "punto de encuentro",
+        "capacity": "cupos",
+        "equipment": "qué llevar"
+      },
+      "langAll": "Todas",
+      "langEs": "Español",
+      "langEn": "Inglés",
+      "repeats_one": "{{count}} vez",
+      "repeats_other": "{{count}} veces",
+      "progress": "Van {{done}} de {{total}} lecturas.",
+      "sources": "Respondió el teléfono {{device}} veces y la nube {{cloud}}, en {{ms}} ms en promedio.",
+      "errors_one": "{{count}} lectura falló antes de revisarla.",
+      "errors_other": "{{count}} lecturas fallaron antes de revisarlas.",
+      "fieldTally": "{{field}}: {{ok}} de {{total}} bien. Faltó {{missed}}, inventó {{invented}} y erró {{wrong}}.",
+      "failure": {
+        "missed": "la frase lo decía y quedó vacío",
+        "invented": "la frase no lo decía y lo llenó",
+        "wrong": "lo llenó con otro valor"
+      }
     }
   }
 }

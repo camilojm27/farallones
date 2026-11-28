@@ -135,6 +135,12 @@ export function buildPrompt(prompt: string, system?: string, schema?: z.ZodType<
     return parts.join('\n\n');
 }
 
+/** The schema as plain JSON Schema for the models, without the `$schema` meta key they reject. */
+export function responseSchemaFor(schema: z.ZodType<unknown>): Record<string, unknown> {
+    const { $schema: _meta, ...json } = z.toJSONSchema(schema) as Record<string, unknown>;
+    return json;
+}
+
 /** Pulls the JSON object out of a model answer (tolerates code fences or stray prose). */
 export function extractJson(text: string): unknown {
     const unfenced = text.replace(/```(?:json)?/gi, '');
@@ -154,7 +160,12 @@ export async function generate<T = never>({ prompt, system, mode, schema }: Gene
 
     let result: NativeGenerateResult;
     try {
-        result = await module.generate({ ...modelOptions, mode, prompt: buildPrompt(prompt, system, schema) });
+        result = await module.generate({
+            ...modelOptions,
+            mode,
+            prompt: buildPrompt(prompt, system, schema),
+            ...(schema ? { responseSchema: responseSchemaFor(schema) } : {}),
+        });
     } catch (error) {
         throw toAiError(error);
     }
