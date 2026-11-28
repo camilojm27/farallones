@@ -27,7 +27,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://farallones.vestigio.tech/api",
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.farallones.vestigio.tech/api",
         "EXPO_PUBLIC_AI_DIAGNOSTICS": "true",
         "FARALLONES_APP_CHECK_PROVIDER": "debug",
         "SENTRY_DISABLE_AUTO_UPLOAD": "true"
