@@ -209,8 +209,8 @@ class FarallonesAiModule : Module() {
         text.contains("code: 403") ||
         text.contains("Permission denied", ignoreCase = true) ->
         AiException("ERR_APP_CHECK", "Firebase rejected the request (App Check or project permissions)", error)
-      text.contains("BUSY") || text.contains("QUOTA_EXCEEDED") ->
-        AiException("ERR_BUSY", "The on-device model is busy; try again", error)
+      text.contains("BUSY") || text.contains("QUOTA_EXCEEDED") || text.contains("high demand", ignoreCase = true) || text.contains("RESOURCE_EXHAUSTED") ->
+        AiException("ERR_BUSY", "The model is busy; try again", error)
       chain.any { it.javaClass.simpleName == "FirebaseAIOnDeviceNotAvailableException" } || mode == "only_on_device" ->
         AiException("ERR_ON_DEVICE_UNAVAILABLE", "The on-device model is not available", error)
       chain.any { it is IOException } || text.contains("Unable to resolve host", ignoreCase = true) ->

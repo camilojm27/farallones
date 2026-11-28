@@ -74,6 +74,7 @@ export function buildEventDraftSystem(now: Date): string {
         'You extract the details of a group outing (a hike, ride or meetup) from one sentence written by its organizer.',
         `Today is ${weekday} ${isoDay(now)} (${zone}).`,
         'Copy only what the sentence says. Never invent or assume a value: every field the sentence does not state is null.',
+        'Title: the activity and the place the sentence names, in a few words ("Caminata al Cerro de las Tres Cruces", not just "Caminata fácil").',
         'Keep names, places and gear in the language of the sentence. Times use 24-hour HH:MM (6:30 am is 06:30, 2 pm is 14:00).',
         'Difficulty: easy for low, basic or beginner; moderate for medium or intermediate; hard for high, demanding or advanced.',
         'Meeting point: where people gather. When none is given but the activity happens at one place (yoga in a park, a run along a boulevard), use that place. A destination people travel to (a peak, a river, a lagoon) is never the meeting point.',
@@ -197,8 +198,10 @@ const CAPACITY_CUES = /cupo|plaza|puesto|persona|participante|m[aá]ximo|l[ií]m
 function parseCapacity(value: unknown, phrase: string): number | null {
     const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value.trim()) : NaN;
     if (!Number.isInteger(n) || n < 1 || n > MAX_CAPACITY) return null;
-    // A number the sentence never wrote, with no word about spots, is a guess.
-    if (!new RegExp(`\\b${n}\\b`).test(phrase) && !CAPACITY_CUES.test(phrase)) return null;
+    // A number the sentence never wrote (or wrote as a distance, a time),
+    // with no word about spots, is a guess: "Rodada de 60 km" has no capacity.
+    const written = new RegExp(`\\b${n}\\b(?!\\s*(km|kms|kil[oó]metros?|k\\b|m\\b|metros?|mi\\b|millas?|miles?|h\\b|horas?|hours?|min|am\\b|pm\\b|:))`, 'i');
+    if (!written.test(phrase) && !CAPACITY_CUES.test(phrase)) return null;
     return n;
 }
 
@@ -208,33 +211,90 @@ function parseDifficulty(value: unknown, phrase: string): EventDifficulty | null
     return DIFFICULTY_CUES.test(phrase) ? (code as EventDifficulty) : null;
 }
 
+/** Lowercase without accents, to compare the model's words with the sentence's. */
+const fold = (text: string) => text.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/** Words that do not name a place by themselves. */
+const PLACE_FILLER = new Set(['del', 'los', 'las', 'the', 'entrada', 'frente', 'punto', 'encuentro']);
+
 /** Not a place anyone can meet at: "por la ciudad", a virtual meeting. */
-const GENERIC_PLACES = /^((la|the)\s+)?(ciudad|city|virtual|en\s+l[ií]nea|online|internet|zoom|google\s+meet|meet|teams)$/i;
+const GENERIC_PLACES = /^((la|the)\s+)?(ciudad|city|virtual|en\s+l[ií]nea|online|internet|zoom|google\s+meet|meet|teams|hoy|ma[ñn]ana|today|tomorrow|tonight)$/i;
 
 /**
  * A place the sentence names as where people go ("al Cerro de las Tres
  * Cruces", "hasta la laguna") is a destination, never the meeting point,
  * however the model labels it.
  */
-export function parseMeetingPoint(value: unknown, phrase: string): string | null {
+export function parseMeetingPoint(value: unknown, phrase: string, title?: string | null): string | null {
     const place = cleanText(value, 255);
     if (!place || GENERIC_PLACES.test(place)) return null;
+    // Small models copy the activity into every free field: "Rodada de 60 km"
+    // as the meeting point of "Rodada de 60 km el jueves".
+    if ((title && fold(title) === fold(place)) || fold(phrase).startsWith(fold(place))) return null;
+    // A place the sentence never names is made up.
+    const words = fold(place).match(/[a-z0-9]{3,}/g) ?? [];
+    if (!words.some((word) => !PLACE_FILLER.has(word) && fold(phrase).includes(word.slice(0, 5)))) return null;
     const lowerPhrase = phrase.toLocaleLowerCase('es');
     const candidates = [place, place.replace(/^(el|la|los|las)\s+/i, '')].map((c) => c.toLocaleLowerCase('es'));
     for (const candidate of candidates) {
         const at = lowerPhrase.indexOf(candidate);
         if (at === -1) continue;
         const before = lowerPhrase.slice(0, at);
-        if (/\b(al|a|hacia|hasta|to)\s+((el|la|los|las|the)\s+)?$/.test(before)) return null;
+        // "al río Pance" with the model's "Pance": one common noun may sit in between.
+        if (/\b(al|a|hacia|hasta|to)\s+((el|la|los|las|the)\s+)?([a-záéíóúñ]+\s+)?$/.test(before)) return null;
         break;
     }
     return place;
 }
 
-/** Turns the model's answer into form values, dropping anything unreadable or unsupported. */
+/**
+ * A time counts only when the sentence writes its hour ("6", "18h30", "6 pm"
+ * for 18:00) or says noon or midnight. Small models fill a usual start time
+ * for sentences that give none.
+ */
+export function timeInPhrase(time: TimeParts | null, phrase: string): TimeParts | null {
+    if (!time) return null;
+    const text = fold(phrase);
+    if (time.minute === 0 && time.hour === 12 && /mediodia|\bnoon\b/.test(text)) return time;
+    if (time.minute === 0 && time.hour === 0 && /medianoche|midnight/.test(text)) return time;
+    const hours = new Set([time.hour, time.hour % 12 || 12]);
+    return [...hours].some((hour) => new RegExp(`(^|[^0-9])0?${hour}([^0-9]|$)`).test(text)) ? time : null;
+}
+
+/** Words that say nothing about the item itself. */
+const GEAR_FILLER = new Set(['los', 'las', 'del', 'con', 'una', 'uno', 'unos', 'unas', 'tus', 'sus', 'para', 'the', 'and', 'your', 'for', 'with', 'some']);
+
+/** Words that ask people to bring something. */
+const GEAR_CUE = /\b(llev[a-z]*|tra(e|er|igan?|igas)|bring|pack|necesit[a-z]*|need)\b/;
+
+/**
+ * Keeps the items of the gear list that the sentence asks people to bring:
+ * after "llevar", "traer", "bring"…, by the start of one of their words. So
+ * "llevar agua y bloqueador" keeps both, an invented "gorra" goes, and so does
+ * "bici" from "Rodada en bici". Null when nothing is left.
+ */
+export function equipmentInPhrase(value: unknown, phrase: string): string | null {
+    const list = cleanText(value, 500);
+    if (!list) return null;
+    const folded = fold(phrase);
+    const cue = folded.match(GEAR_CUE);
+    if (cue?.index === undefined) return null;
+    const text = folded.slice(cue.index);
+    const kept = list
+        .split(/\s*(?:,|;|\by\b|\band\b|\be\b)\s*/i)
+        .map((item) => item.trim())
+        .filter((item) =>
+            fold(item)
+                .match(/[a-z]{3,}/g)
+                ?.some((word) => !GEAR_FILLER.has(word) && text.includes(word.slice(0, 5))),
+        );
+    return kept.length ? kept.join(', ') : null;
+}
+
+/** Turns the model's answer into form values, dropping anything unreadable, unsupported or not in the sentence. */
 export function normalizeDraft(raw: RawEventDraft, phrase: string, now: Date): EventDraft {
-    const startTime = parseTime(raw.start_time);
-    const endTime = startTime ? parseTime(raw.end_time) : null;
+    const startTime = timeInPhrase(parseTime(raw.start_time), phrase);
+    const endTime = startTime ? timeInPhrase(parseTime(raw.end_time), phrase) : null;
     const overnight = !!(startTime && endTime && endTime.hour * 60 + endTime.minute <= startTime.hour * 60 + startTime.minute);
     return {
         title: cleanText(raw.title, 160),
@@ -243,9 +303,9 @@ export function normalizeDraft(raw: RawEventDraft, phrase: string, now: Date): E
         startTime,
         endTime,
         endDayOffset: overnight ? 1 : 0,
-        meetingPoint: parseMeetingPoint(raw.meeting_point, phrase),
+        meetingPoint: parseMeetingPoint(raw.meeting_point, phrase, cleanText(raw.title, 160)),
         capacity: parseCapacity(raw.capacity, phrase),
-        equipment: cleanText(raw.equipment, 500),
+        equipment: equipmentInPhrase(raw.equipment, phrase),
     };
 }
 

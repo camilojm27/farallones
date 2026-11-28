@@ -20,8 +20,9 @@ export interface NativeGenerateRequest extends NativeModelOptions {
     mode: NativeInferenceMode;
     /**
      * JSON Schema the answer must follow. The web build enforces it on both
-     * models (Chrome's responseConstraint, Gemini's responseJsonSchema); the
-     * Android module ignores it for now and relies on the prompt.
+     * models (Chrome's responseConstraint, Gemini's responseJsonSchema), and
+     * so does iOS (Apple's guided generation, Gemini's responseJsonSchema);
+     * the Android module ignores it for now and relies on the prompt.
      */
     responseSchema?: Record<string, unknown>;
 }
@@ -41,7 +42,7 @@ export interface NativeDownloadProgress {
 }
 
 export interface NativeConfig {
-    appCheckProvider: 'debug' | 'play_integrity' | 'recaptcha_enterprise' | 'none';
+    appCheckProvider: 'debug' | 'play_integrity' | 'app_attest' | 'recaptcha_enterprise' | 'none';
     platform: 'android' | 'ios' | 'web';
 }
 
@@ -52,7 +53,7 @@ export interface FarallonesAiNativeModule {
     generate(request: NativeGenerateRequest): Promise<NativeGenerateResult>;
     getAppCheckDebugToken(): Promise<string | null>;
     /**
-     * Optional (web only for now): loads the on-device model ahead of a
+     * Optional (web and iOS): loads the on-device model ahead of a
      * request and keeps it in memory until `release()`, so the first reading
      * does not pay for loading it.
      */

@@ -1,4 +1,6 @@
 import {
+    equipmentInPhrase,
+    timeInPhrase,
     buildEventDraftSystem,
     draftEventFromPhrase,
     filledFields,
@@ -144,7 +146,7 @@ describe('normalizeDraft', () => {
     });
 
     it('marks a return past midnight and ignores a return with no departure', () => {
-        expect(normalizeDraft({ start_time: '20:00', end_time: '02:00' }, 'x', NOW)).toMatchObject({
+        expect(normalizeDraft({ start_time: '20:00', end_time: '02:00' }, 'salimos a las 8 pm y volvemos a las 2', NOW)).toMatchObject({
             startTime: { hour: 20, minute: 0 },
             endTime: { hour: 2, minute: 0 },
             endDayOffset: 1,
@@ -234,13 +236,14 @@ describe('the sample sentences', () => {
 
     it('flags a field the model invented', () => {
         const sample = EVENT_DRAFT_SAMPLES.find((s) => s.phrase === 'Paseo al río Pance')!;
-        const draft = normalizeDraft({ title: 'Paseo al río Pance', start_time: '07:00' }, sample.phrase, NOW);
+        // normalizeDraft would drop this time (no hour in the sentence); the checker sees it as the model wrote it.
+        const draft = { ...normalizeDraft({ title: 'Paseo al río Pance' }, sample.phrase, NOW), startTime: { hour: 7, minute: 0 } };
         expect(checkSample(sample, draft, NOW).filter((check) => !check.ok)).toEqual([{ field: 'startTime', ok: false, failure: 'invented' }]);
     });
 
     it('tells a missed field from a wrong one', () => {
         const sample = EVENT_DRAFT_SAMPLES.find((s) => s.phrase.startsWith('Rodada en bici a Dapa'))!;
-        const draft = normalizeDraft({ title: 'Rodada a Dapa', start_time: '08:00', capacity: 20 }, sample.phrase, NOW);
+        const draft = { ...normalizeDraft({ title: 'Rodada a Dapa', capacity: 20 }, sample.phrase, NOW), startTime: { hour: 8, minute: 0 } };
         const failures = checkSample(sample, draft, NOW).filter((check) => !check.ok);
         expect(failures).toEqual([
             { field: 'startTime', ok: false, failure: 'wrong' },
@@ -251,10 +254,53 @@ describe('the sample sentences', () => {
     it('totals readings per field and kind of failure', () => {
         const sample = EVENT_DRAFT_SAMPLES.find((s) => s.phrase === 'Paseo al río Pance')!;
         const good = checkSample(sample, normalizeDraft({ title: 'Paseo al río Pance' }, sample.phrase, NOW), NOW);
-        const invented = checkSample(sample, normalizeDraft({ title: 'Paseo al río Pance', start_time: '07:00' }, sample.phrase, NOW), NOW);
+        const invented = checkSample(sample, { ...normalizeDraft({ title: 'Paseo al río Pance' }, sample.phrase, NOW), startTime: { hour: 7, minute: 0 } }, NOW);
         const report = tallyReadings([good, invented, null]);
         expect(report).toMatchObject({ readings: 3, perfect: 1, errors: 1 });
         expect(report.fields.startTime).toEqual({ ok: 1, missed: 0, invented: 1, wrong: 0 });
         expect(report.fields.title).toEqual({ ok: 2, missed: 0, invented: 0, wrong: 0 });
+    });
+});
+
+describe('values the sentence never gave', () => {
+    it('keeps a time only when the sentence writes its hour, noon or midnight', () => {
+        expect(timeInPhrase({ hour: 6, minute: 30 }, 'salimos 6:30 am')).toEqual({ hour: 6, minute: 30 });
+        expect(timeInPhrase({ hour: 18, minute: 0 }, 'a las 6 de la tarde')).toEqual({ hour: 18, minute: 0 });
+        expect(timeInPhrase({ hour: 18, minute: 30 }, 'salida 18h30')).toEqual({ hour: 18, minute: 30 });
+        expect(timeInPhrase({ hour: 12, minute: 0 }, 'almuerzo al mediodía')).toEqual({ hour: 12, minute: 0 });
+        expect(timeInPhrase({ hour: 7, minute: 0 }, 'Yoga en el parque este jueves, 25 cupos')).toBeNull();
+        expect(timeInPhrase({ hour: 5, minute: 0 }, 'cupo para 15')).toBeNull();
+    });
+
+    it('keeps only the gear the sentence mentions', () => {
+        expect(equipmentInPhrase('agua, bloqueador solar', 'traer agua y bloqueador')).toBe('agua, bloqueador solar');
+        expect(equipmentInPhrase('agua y gorra', 'lleva agua')).toBe('agua');
+        expect(equipmentInPhrase('tu mat', 'trae tu mat')).toBe('tu mat');
+        expect(equipmentInPhrase('linterna frontal', 'Ciclopaseo nocturno el viernes, cupo para 30')).toBeNull();
+        expect(equipmentInPhrase('binoculars', 'Bring binoculars and water')).toBe('binoculars');
+        expect(equipmentInPhrase('bici', 'Rodada en bici a Dapa el sábado, cupo para 20')).toBeNull();
+        expect(equipmentInPhrase('bici, casco', 'Paseo en bici el lunes, llevar casco')).toBe('casco');
+    });
+
+    it('treats a place named after "al <noun>" as a destination', () => {
+        expect(parseMeetingPoint('Pance', 'Paseo al río Pance')).toBeNull();
+        expect(parseMeetingPoint('Parque del Perro', 'Rodada el sábado, salimos 7:00 desde el Parque del Perro')).toBe('Parque del Perro');
+    });
+
+    it('drops a meeting point the sentence never names', () => {
+        expect(parseMeetingPoint('Parque principal', 'Senderismo nivel medio hoy a las 3 de la tarde')).toBeNull();
+        expect(parseMeetingPoint('la bomba de Pance', 'nos vemos en la bomba de Pance')).toBe('la bomba de Pance');
+    });
+
+    it('does not read a distance as a capacity', () => {
+        expect(normalizeDraft({ capacity: 60 }, 'Rodada de 60 km el jueves, salida 5:15 am', NOW).capacity).toBeNull();
+        expect(normalizeDraft({ capacity: 15 }, 'Salida el sábado, 15 cupos', NOW).capacity).toBe(15);
+    });
+
+    it('does not take the activity, the title or a day for the meeting point', () => {
+        expect(parseMeetingPoint('Rodada de 60 km', 'Rodada de 60 km el jueves, salida 5:15 am')).toBeNull();
+        expect(parseMeetingPoint('Photography walk', 'A walk today at 4 pm', 'Photography walk')).toBeNull();
+        expect(parseMeetingPoint('hoy', 'Senderismo nivel medio hoy a las 3 de la tarde')).toBeNull();
+        expect(parseMeetingPoint('Parque del Perro', 'Yoga mañana en el Parque del Perro', 'Yoga en el parque')).toBe('Parque del Perro');
     });
 });

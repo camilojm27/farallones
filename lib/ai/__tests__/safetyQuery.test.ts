@@ -30,6 +30,17 @@ const pack = [
 const roster = pack.map((a) => ({ id: a.attendee_id, firstName: a.first_name, lastName: a.last_name }));
 
 describe('resolveSafetyQuery', () => {
+    it('ignores a blood type or "who" copied into the person slot', () => {
+        // Seen from Apple's on-device model on iOS (FARA-77).
+        expect(resolveSafetyQuery({ field: 'blood_type', person: 'O negativo' }, '¿Quién tiene sangre O negativo?', roster)).toEqual({
+            kind: 'ask',
+            field: 'blood_type',
+            ids: null,
+            bloodType: 'O-',
+        });
+        expect(resolveSafetyQuery({ field: 'allergies', person: 'Who' }, 'Who is allergic?', roster)).toMatchObject({ kind: 'ask', ids: null });
+    });
+
     it('reads who is allergic as a question about everyone', () => {
         expect(resolveSafetyQuery({ field: 'allergies', person: null }, '¿Quién es alérgico?', roster)).toEqual({ kind: 'ask', field: 'allergies', ids: null, bloodType: null });
     });

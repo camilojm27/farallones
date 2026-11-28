@@ -42,11 +42,8 @@ function joinList(items: string[], and: string): string {
     return `${items.slice(0, -1).join(', ')} ${and} ${items[items.length - 1]}`;
 }
 
-/** Builds with the AI module (Android, and web with Firebase configured) can read a sentence; iOS waits for FARA-77. */
-export const phraseDraftSupported = () => {
-    const platform = getAiConfig().platform;
-    return platform === 'android' || platform === 'web';
-};
+/** Builds with the AI module (Android, iOS, and web with Firebase configured) can read a sentence. */
+export const phraseDraftSupported = () => getAiConfig().platform !== null;
 
 export function PhraseDraftCard({ onDraft }: { onDraft: (draft: EventDraft) => void }) {
     const { t } = useTranslation();

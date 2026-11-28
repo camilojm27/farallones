@@ -74,6 +74,9 @@ export type SafetyQuery =
     | { kind: 'unknown_person'; field: SafetyField; mention: string }
     | { kind: 'ask'; field: SafetyField; ids: number[] | null; bloodType: string | null };
 
+/** Words a model may copy into the person slot that name nobody. */
+const NOT_A_PERSON = /^(quien(es)?|who|alguien|someone|anyone|nadie|nobody|todos|everyone)$/;
+
 /** Checks the model's reading against the question and matches the person to the pack. */
 export function resolveSafetyQuery(raw: RawSafetyQuery, question: string, roster: RosterPerson[]): SafetyQuery {
     const folded = fold(question);
@@ -84,7 +87,9 @@ export function resolveSafetyQuery(raw: RawSafetyQuery, question: string, roster
     if (!field && cued.length === 1) field = cued[0];
     if (!field) return { kind: 'not_understood' };
 
-    const said = typeof raw.person === 'string' ? backedBySentence(raw.person, question) : '';
+    let said = typeof raw.person === 'string' ? backedBySentence(raw.person, question) : '';
+    // Seen from Apple's on-device model: "O negativo" or "quién" as the person.
+    if (said && (bloodTypeIn(said) || NOT_A_PERSON.test(fold(said)))) said = '';
     let ids: number[] | null = null;
     if (said) {
         const match = matchName(said, roster);
