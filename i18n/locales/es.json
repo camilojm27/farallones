@@ -11,7 +11,8 @@
     "loadFailed": "No pudimos cargar tu información. Revisa tu conexión.",
     "network": "No pudimos conectar con el servidor. Revisa tu conexión.",
     "unexpected": "Ocurrió un error inesperado. Intenta de nuevo.",
-    "credentials": "Revisa tus credenciales."
+    "credentials": "Revisa tus credenciales.",
+    "tooManyAttempts": "Demasiados intentos. Espera un minuto e intenta de nuevo."
   },
   "playground": {
     "title": "Cartel y sello",

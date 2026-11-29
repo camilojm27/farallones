@@ -56,6 +56,8 @@ export default function ForgotPassword() {
         } else {
           setError("email", { message: t("auth.validation.emailInvalid") });
         }
+      } else if (error.response?.status === 429) {
+        setGeneralError(t("errors.tooManyAttempts"));
       } else if (!error.response) {
         setGeneralError(t("errors.network"));
       } else {

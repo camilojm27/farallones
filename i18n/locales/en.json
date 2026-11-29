@@ -11,7 +11,8 @@
     "loadFailed": "We couldn't load your information. Check your connection.",
     "network": "We couldn't reach the server. Check your connection.",
     "unexpected": "An unexpected error occurred. Please try again.",
-    "credentials": "Please check your credentials."
+    "credentials": "Please check your credentials.",
+    "tooManyAttempts": "Too many attempts. Wait a minute and try again."
   },
   "playground": {
     "title": "Poster and stamp",

@@ -69,6 +69,8 @@ export default function Login() {
     } catch (error: any) {
       if (error.response?.status === 422 || error.response?.status === 401) {
         setGeneralError(t(["auth.login.credentials", "errors.credentials"]));
+      } else if (error.response?.status === 429) {
+        setGeneralError(t("errors.tooManyAttempts"));
       } else if (!error.response) {
         setGeneralError(t("errors.network"));
       } else {

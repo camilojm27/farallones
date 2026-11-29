@@ -85,6 +85,8 @@ export default function Register() {
           if (apiErrors?.[name]?.[0]) setError(name, { message: apiErrors[name][0] });
         }
         setGeneralError(t(apiErrors?.email ? "auth.register.emailTaken" : "auth.register.checkData"));
+      } else if (error.response?.status === 429) {
+        setGeneralError(t("errors.tooManyAttempts"));
       } else if (!error.response) {
         setGeneralError(t("errors.network"));
       } else {
