@@ -701,7 +701,8 @@
         "network": "This phone cannot read the sentence offline. Connect or fill in the form yourself.",
         "busy": "The phone model is busy. Try again in a moment.",
         "invalid_format": "I could not read the sentence this time. Try again or word it differently.",
-        "unknown": "I could not read the sentence. Try again or fill in the form yourself."
+        "unknown": "I could not read the sentence. Try again or fill in the form yourself.",
+        "app_check": "The cloud rejected this copy of the app (App Check). Fill in the form by hand or use a registered build."
       }
     }
   },

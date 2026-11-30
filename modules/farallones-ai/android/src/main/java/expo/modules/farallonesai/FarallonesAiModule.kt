@@ -6,6 +6,7 @@ import android.util.Log
 import android.os.SystemClock
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.DownloadStatus
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.InferenceMode
@@ -33,6 +34,12 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 private const val PROVIDER_META_KEY = "tech.vestigio.farallones.APP_CHECK_PROVIDER"
+private const val DEBUG_SECRET_META_KEY = "tech.vestigio.farallones.APP_CHECK_DEBUG_SECRET"
+
+// Where the App Check debug provider keeps its secret (firebase-appcheck-debug
+// StorageHelper). Not a public API; checked against 20.1.0.
+private const val DEBUG_SECRET_PREFS = "com.google.firebase.appcheck.debug.store.%s"
+private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
 
 /** What JS asks for. Mode and model names match `lib/ai/types.ts`. */
 class GenerateRequest : Record {
@@ -150,10 +157,14 @@ class FarallonesAiModule : Module() {
 
   private fun installAppCheck() {
     val context = appContext.reactContext?.applicationContext ?: return
-    appCheckProvider = runCatching {
-      val info = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
-      info.metaData?.getString(PROVIDER_META_KEY)
-    }.getOrNull() ?: "play_integrity"
+    val metaData = runCatching {
+      context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA).metaData
+    }.getOrNull()
+    appCheckProvider = metaData?.getString(PROVIDER_META_KEY) ?: "play_integrity"
+
+    if (appCheckProvider == "debug") {
+      metaData?.getString(DEBUG_SECRET_META_KEY)?.let { presetDebugSecret(context, it) }
+    }
 
     val factory = if (appCheckProvider == "debug") {
       DebugAppCheckProviderFactory.getInstance()
@@ -161,6 +172,22 @@ class FarallonesAiModule : Module() {
       PlayIntegrityAppCheckProviderFactory.getInstance()
     }
     Firebase.appCheck.installAppCheckProviderFactory(factory)
+  }
+
+  /**
+   * The judges' APK ships one debug secret, registered once in the console,
+   * so the cloud works on any judge's phone without registering each one.
+   * The debug provider only generates a random secret when none is stored,
+   * so writing it first is enough. Written on every start, so a rebuilt APK
+   * with a rotated secret takes over.
+   */
+  private fun presetDebugSecret(context: android.content.Context, secret: String) {
+    if (secret.isBlank()) return
+    val persistenceKey = runCatching { FirebaseApp.getInstance().persistenceKey }.getOrNull() ?: return
+    context.getSharedPreferences(DEBUG_SECRET_PREFS.format(persistenceKey), android.content.Context.MODE_PRIVATE)
+      .edit()
+      .putString(DEBUG_SECRET_KEY, secret)
+      .commit()
   }
 
   private fun model(mode: String, cloudModel: String, onDeviceModel: String): GenerativeModel {

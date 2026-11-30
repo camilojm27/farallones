@@ -701,7 +701,8 @@
         "network": "Este teléfono no puede leer la frase sin conexión. Conéctate o llena el formulario a mano.",
         "busy": "El modelo del teléfono está ocupado. Intenta de nuevo en un momento.",
         "invalid_format": "No pude leer la frase esta vez. Intenta de nuevo o escríbela de otra forma.",
-        "unknown": "No pude leer la frase. Intenta de nuevo o llena el formulario a mano."
+        "unknown": "No pude leer la frase. Intenta de nuevo o llena el formulario a mano.",
+        "app_check": "La nube rechazó esta copia de la app (App Check). Llena el formulario a mano o usa una versión registrada."
       }
     }
   },

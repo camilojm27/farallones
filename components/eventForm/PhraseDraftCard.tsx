@@ -22,6 +22,7 @@ const ERROR_KEYS: Partial<Record<AiErrorCode, string>> = {
     network: 'eventForm.ai.errors.network',
     busy: 'eventForm.ai.errors.busy',
     invalid_format: 'eventForm.ai.errors.invalid_format',
+    app_check: 'eventForm.ai.errors.app_check',
     on_device_unavailable: 'eventForm.ai.errors.network',
 };
 

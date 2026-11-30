@@ -12,6 +12,9 @@ const { AndroidConfig, withAndroidManifest, withEntitlementsPlist, withGradlePro
  *   Attest) for store builds, `debug` for development builds and the judges'
  *   APK. FARALLONES_APP_CHECK_PROVIDER wins (`debug`, or the store provider);
  *   otherwise only the EAS `production` profile gets the store provider.
+ * - Android debug builds can ship a fixed App Check debug secret
+ *   (FARALLONES_APP_CHECK_DEBUG_SECRET, an EAS secret, never in git), so the
+ *   judges' APK works on any phone after registering that one token.
  * - iOS (FARA-77): App Attest builds get the App Attest entitlement, and
  *   `GoogleService-Info.plist` in the project root is used when present.
  *   Without it the iOS app still runs Apple's on-device model; only the
@@ -23,6 +26,8 @@ const MIN_SDK = 26;
 // compiler cannot read it.
 const KOTLIN_VERSION = '2.4.0';
 const PROVIDER_KEY = 'tech.vestigio.farallones.APP_CHECK_PROVIDER';
+const DEBUG_SECRET_KEY = 'tech.vestigio.farallones.APP_CHECK_DEBUG_SECRET';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IOS_PROVIDER_KEY = 'FarallonesAppCheckProvider';
 const PROVIDERS = ['debug', 'play_integrity', 'app_attest'];
 const IOS_FIREBASE_CONFIG = 'GoogleService-Info.plist';
@@ -38,6 +43,14 @@ function appCheckProvider(platform) {
         return explicit === 'debug' ? 'debug' : store;
     }
     return process.env.EAS_BUILD_PROFILE === 'production' ? store : 'debug';
+}
+
+/** The fixed debug secret for debug builds, or null. Store builds never get one. */
+function appCheckDebugSecret(provider) {
+    const secret = process.env.FARALLONES_APP_CHECK_DEBUG_SECRET?.trim();
+    if (!secret || provider !== 'debug') return null;
+    if (!UUID.test(secret)) throw new Error('FARALLONES_APP_CHECK_DEBUG_SECRET must be a UUID (uuidgen)');
+    return secret;
 }
 
 function compareVersions(a, b) {
@@ -70,7 +83,14 @@ const withMinSdk = (config) =>
 const withAppCheckProvider = (config) =>
     withAndroidManifest(config, (mod) => {
         const application = AndroidConfig.Manifest.getMainApplicationOrThrow(mod.modResults);
-        AndroidConfig.Manifest.addMetaDataItemToMainApplication(application, PROVIDER_KEY, appCheckProvider('android'));
+        const provider = appCheckProvider('android');
+        AndroidConfig.Manifest.addMetaDataItemToMainApplication(application, PROVIDER_KEY, provider);
+        const secret = appCheckDebugSecret(provider);
+        if (secret) {
+            AndroidConfig.Manifest.addMetaDataItemToMainApplication(application, DEBUG_SECRET_KEY, secret);
+        } else {
+            AndroidConfig.Manifest.removeMetaDataItemFromMainApplication(application, DEBUG_SECRET_KEY);
+        }
         return mod;
     });
 
@@ -101,4 +121,5 @@ module.exports = function withFarallonesAi(config) {
 
 // For tests.
 module.exports.appCheckProvider = appCheckProvider;
+module.exports.appCheckDebugSecret = appCheckDebugSecret;
 module.exports.withIosFirebaseConfig = withIosFirebaseConfig;
