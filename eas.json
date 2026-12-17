@@ -35,9 +35,11 @@
     },
     "production": {
       "autoIncrement": true,
+      "environment": "production",
       "env": {
         "EXPO_PUBLIC_BACKEND_URL": "https://farallones.vestigio.tech/api",
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+        "EXPO_PUBLIC_SENTRY_DSN": "https://8238c7e28d09bc6dad75222e3b4d8cc0@o4512614071205888.ingest.us.sentry.io/4512614085492736",
+        "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "production"
       }
     }
   },

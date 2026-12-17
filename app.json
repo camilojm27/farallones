@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "farallones",
+    "name": "Farallones",
     "slug": "farallones",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -55,7 +55,13 @@
     },
     "plugins": [
       "expo-router",
-      "@sentry/react-native/expo",
+      [
+        "@sentry/react-native/expo",
+        {
+          "organization": "vestigio",
+          "project": "farallones-app"
+        }
+      ],
       [
         "expo-dev-client",
         {
